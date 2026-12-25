@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-const base = import.meta.env.BASE_URL;
+const base = "../";
 const image = (file) => `${base}media/${file}`;
 
 const artworks = [

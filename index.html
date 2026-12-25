@@ -2,17 +2,47 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Links to the old one-page site, such as #/case/rag, still work.
+      if (/^#(\/case\/|work|research|worlds|about|cv|contact)/.test(location.hash))
+        location.replace("web/" + location.hash);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111311" />
-    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
-    <meta name="description" content="The work of Rihhadatul (Sebas) Aimi: evidence-grounded AI, financial systems, and 3D worlds." />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Rihhadatul Aimi | AI, finance, and 3D work</title>
+    <meta name="description" content="The work of Rihhadatul (Sebas) Aimi in AI, finance and 3D. Read the website or play the game." />
+    <link rel="canonical" href="https://rihhadatul-aimi-portfolio.vercel.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rihhadatul-aimi-portfolio.vercel.app/" />
+    <meta property="og:title" content="Rihhadatul Aimi" />
+    <meta property="og:description" content="AI, finance and 3D work. Read the website or play the game." />
+    <meta property="og:image" content="https://rihhadatul-aimi-portfolio.vercel.app/media/share.png" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <title>Rihhadatul Aimi | AI, finance, and 3D work</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <main class="gate">
+      <h1 class="who">Rihhadatul Aimi</h1>
+      <a class="side side-web" href="web/">
+        <span class="copy">
+          <strong>Read the website</strong>
+          <span>Projects, case studies, 3D work and CVs, all on one page.</span>
+          <b>Open the website</b>
+        </span>
+        <img src="/media/web-peek.webp" alt="" width="1200" height="750" />
+      </a>
+      <a class="side side-game" href="game/">
+        <span class="stage" aria-hidden="true"><canvas></canvas><span class="bubbles"></span></span>
+        <span class="copy">
+          <strong>Play the game</strong>
+          <span>Walk me through a small town at night and check my work yourself.</span>
+          <b>Start playing</b>
+        </span>
+      </a>
+    </main>
+    <script type="module" src="/src/home/main.js"></script>
   </body>
 </html>

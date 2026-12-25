@@ -15,7 +15,7 @@ import { useGSAP } from "@gsap/react";
 import "./style.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
-const base = import.meta.env.BASE_URL;
+const base = "../";
 const media = (file) => `${base}media/${file}`;
 const external = { target: "_blank", rel: "noopener noreferrer" };
 const CaseStudy = lazy(() => import("./CaseStudy.jsx"));

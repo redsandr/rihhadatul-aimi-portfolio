@@ -1,0 +1,220 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #111311;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+}
+.gate {
+  position: relative;
+  display: flex;
+  min-height: 100dvh;
+  overflow: hidden;
+}
+.who {
+  position: absolute;
+  z-index: 3;
+  top: clamp(1.2rem, 3vw, 2.2rem);
+  left: clamp(1.2rem, 4vw, 3.4rem);
+  margin: 0;
+  color: #111311;
+  font-size: 1.15rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.side {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-decoration: none;
+  transition: flex-grow 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.copy {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: min(30rem, 50vw);
+  padding: 0 clamp(1.2rem, 4vw, 3.4rem);
+  font-size: 1.12rem;
+  line-height: 1.5;
+}
+.copy > * {
+  display: block;
+}
+.copy strong {
+  font-weight: 400;
+  text-wrap: balance;
+}
+.copy b {
+  width: fit-content;
+  margin-top: 1.5rem;
+  padding: 0.85rem 1.4rem;
+}
+
+/* The website's own colors and type */
+.side-web {
+  background: #eae8df;
+  color: #111311;
+}
+.side-web .copy {
+  padding-top: clamp(6rem, 17vh, 10rem);
+}
+.side-web strong {
+  margin-bottom: 1rem;
+  font:
+    400 clamp(3.2rem, 6.4vw, 6rem) / 0.92 "Instrument Serif",
+    Georgia,
+    serif;
+  letter-spacing: -0.02em;
+}
+.side-web b {
+  background: #111311;
+  color: #ddfa89;
+}
+.side-web:is(:hover, :focus-visible) b {
+  background: #ddfa89;
+  color: #111311;
+}
+.side-web img {
+  position: absolute;
+  left: clamp(1.2rem, 4vw, 3.4rem);
+  top: max(31rem, 62vh);
+  width: max(46rem, 56vw);
+  max-width: none;
+  height: auto;
+  border: 1px solid #111311;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.side-web:is(:hover, :focus-visible) img {
+  transform: translateY(-1.5rem);
+}
+
+/* The game's */
+.side-game {
+  background: #22283d;
+  color: #f2e4c4;
+}
+.stage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.stage.is-ready {
+  opacity: 1;
+}
+.stage canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+.bubbles {
+  position: absolute;
+  inset: 0;
+}
+.bubble {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  width: max-content;
+  max-width: 250px;
+  padding: 0.3rem 0.65rem 0.35rem;
+  border-radius: 4px;
+  background: #f2e4c4;
+  color: #2b2029;
+  font:
+    400 1.15rem/1.1 "Jersey 20",
+    monospace;
+  text-align: center;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 5px);
+  top: 100%;
+  border: 5px solid transparent;
+  border-top-color: #f2e4c4;
+  border-bottom: 0;
+}
+.bubble.is-going {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.side-game .copy {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  padding-top: 8rem;
+  padding-bottom: clamp(1.8rem, 6vh, 3.6rem);
+  background: linear-gradient(transparent, #15111bd9 45%, #15111bf2);
+}
+.side-game .copy > span {
+  max-width: 26rem;
+}
+.side-game strong {
+  margin-bottom: 0.8rem;
+  font:
+    400 clamp(3.4rem, 6.4vw, 6rem) / 0.85 "Jersey 20",
+    monospace;
+  color: #ffc66d;
+}
+.side-game b {
+  border-radius: 4px;
+  background: #a8352a;
+  color: #fff3dc;
+  box-shadow: inset 0 -4px 0 #6b2430;
+}
+.side-game:is(:hover, :focus-visible) b {
+  background: #bd4a3c;
+}
+.side:focus-visible {
+  outline: none;
+}
+.side-web:focus-visible b {
+  outline: 3px solid #111311;
+  outline-offset: 3px;
+}
+.side-game:focus-visible b {
+  outline: 3px solid #ffc66d;
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (min-width: 800px) {
+  .side:is(:hover, :focus-visible) {
+    flex-grow: 1.22;
+  }
+}
+@media (max-width: 799px) {
+  .gate {
+    flex-direction: column;
+  }
+  .side {
+    min-height: 50dvh;
+  }
+  .copy {
+    width: 100%;
+    font-size: 1.05rem;
+  }
+  .copy b {
+    margin-top: 1rem;
+  }
+  .side-web .copy {
+    padding-top: 4.2rem;
+    padding-bottom: 1.5rem;
+  }
+  .side-web strong {
+    margin-bottom: 0.6rem;
+  }
+  .side-web img {
+    top: 17rem;
+    width: 118vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

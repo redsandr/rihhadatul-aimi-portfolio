@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-const asset = (file) => `${import.meta.env.BASE_URL}media/${file}`;
+const asset = (file) => `../media/${file}`;
 const artstation = {
   witch: "https://www.artstation.com/artwork/yJG409",
   corridor: "https://www.artstation.com/artwork/2qVVEa",

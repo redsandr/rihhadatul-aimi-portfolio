@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      if (!/(\/|\.html)$/.test(location.pathname))
+        location.replace(location.pathname + "/" + location.search + location.hash);
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111311" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="description" content="The work of Rihhadatul (Sebas) Aimi: evidence-grounded AI, financial systems, and 3D worlds." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title>Rihhadatul Aimi | AI, finance, and 3D work</title>
+    <style>
+      /* The way over to the game. Kept here so the site's own code stays as it was. */
+      .to-game {
+        position: fixed;
+        z-index: 40;
+        left: clamp(18px, 3.35vw, 48px);
+        bottom: max(14px, env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 0 18px 0 13px;
+        background: #ddfa89;
+        color: #111311;
+        border: 1px solid #111311;
+        font: 600 16px "DM Sans", sans-serif;
+        text-decoration: none;
+      }
+      .to-game:is(:hover, :focus-visible) {
+        background: #111311;
+        color: #ddfa89;
+      }
+      .to-game:focus-visible {
+        outline: 3px solid #111311;
+        outline-offset: 3px;
+      }
+      .to-game svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+      @media print {
+        .to-game {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <a class="to-game" href="../game/">
+      <svg viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+        <path d="M2 3h8v1h1v4h1v2h-3V9H8V8H4v1H3v1H0V8h1V4h1zM3 5v1h1v1h1V6h1V5H5V4H4v1zM8 4v1h1V4zM9 6v1h1V6z" fill-rule="evenodd" />
+      </svg>
+      Play the game
+    </a>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
