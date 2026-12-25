@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      if (!/(\/|\.html)$/.test(location.pathname))
+        location.replace(location.pathname + "/" + location.search + location.hash);
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#15111b" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Sebas works late | Rihhadatul Aimi</title>
+    <meta name="description" content="A small pixel town at night. Walk Sebas around and check six claims about his work in accounting, AI and 3D." />
+    <meta property="og:title" content="Sebas works late" />
+    <meta property="og:description" content="Walk through a small pixel town and check six claims about my work." />
+    <meta property="og:image" content="https://rihhadatul-aimi-portfolio.vercel.app/media/share.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>The game needs JavaScript. <a href="../web/">Open the website</a> or write to aimirihad@gmail.com.</noscript>
+    <script type="module" src="/src/game/main.jsx"></script>
+  </body>
+</html>

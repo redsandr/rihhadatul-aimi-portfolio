@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState } from "react";
+import { carried, keepsakes, picture } from "./bag.js";
+import { play } from "./sfx.js";
+import { callOf } from "./talk.js";
+
+const Picture = ({ thing }) => (
+  <img src={picture(thing.art || thing.id)} alt="" width="28" height="28" />
+);
+
+// Everything he was given, and whose hands it came from.
+export default function Bag({ flags, seen, onSeen, receipts, count }) {
+  const [tab, setTab] = useState("things");
+  const [id, setId] = useState(null);
+  const [n, setN] = useState(0);
+  const [used, setUsed] = useState(null);
+  const card = useRef(null);
+  const all = carried(flags);
+  // Opening the bag is what makes a new thing an old one.
+  const fresh = useRef(all.filter((t) => !seen.includes(t.id)).map((t) => t.id));
+  useEffect(() => {
+    if (fresh.current.length) onSeen(all.map((t) => t.id));
+  }, []);
+  const now = all.filter((t) => t.now);
+  const kept = all.filter((t) => !t.now);
+  const thing = all.find((t) => t.id === id);
+  const open = (t) => {
+    play("cloth");
+    setN(t.id === id ? n + 1 : 0);
+    setUsed(null);
+    setId(t.id);
+    requestAnimationFrame(() => card.current?.scrollIntoView({ block: "nearest" }));
+  };
+  const grid = (list) => (
+    <ul className="bag-grid">
+      {list.map((t) => (
+        <li key={t.id}>
+          <button type="button" aria-pressed={t.id === id} onClick={() => open(t)}>
+            <Picture thing={t} />
+            <span>{t.name}</span>
+            {fresh.current.includes(t.id) && <b>New</b>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="bag">
+      <p className="panel-place">Bag</p>
+      <div className="bag-tabs" role="tablist" aria-label="What’s in the bag">
+        {[
+          ["things", `Things ${all.length}`],
+          ["receipts", `Receipts ${count}`],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => {
+              play("tap");
+              setTab(key);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {tab === "receipts" ? (
+        receipts
+      ) : (
+        <>
+          <h2 tabIndex={-1}>
+            {all.length ? "What people gave me." : "Empty, for now."}
+          </h2>
+          <p className="panel-task">
+            {all.length
+              ? "Pick something up to have a look at it."
+              : "People here give you things when you’ve helped them. Everything they hand you ends up in this bag."}
+          </p>
+          {thing && (
+            <article className="bag-card" ref={card} aria-live="polite">
+              <div className="bag-art">
+                <Picture thing={thing} />
+              </div>
+              <div>
+                <h3>{thing.name}</h3>
+                <p className="bag-from">
+                  {thing.to
+                    ? `For ${callOf(thing.to, flags)}`
+                    : thing.from
+                      ? `From ${callOf(thing.from, flags)}`
+                      : "I picked these myself"}
+                  {". "}
+                  {thing.note}
+                </p>
+                {thing.says && <blockquote>“{thing.says}”</blockquote>}
+                <p>{used ?? thing.looks[n % thing.looks.length]}</p>
+                <div className="bag-do">
+                  {thing.use && (
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() => {
+                        const [, sound, lines] = thing.use;
+                        play(sound);
+                        const k = lines.indexOf(used);
+                        setUsed(lines[(k + 1) % lines.length]);
+                      }}
+                    >
+                      {thing.use[0]}
+                    </button>
+                  )}
+                  {thing.looks.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn-plain"
+                      onClick={() => {
+                        play("cloth");
+                        setUsed(null);
+                        setN(n + 1);
+                      }}
+                    >
+                      Look closer
+                    </button>
+                  )}
+                </div>
+              </div>
+            </article>
+          )}
+          {now.length > 0 && (
+            <>
+              <h3 className="bag-head">To hand over</h3>
+              {grid(now)}
+            </>
+          )}
+          {kept.length > 0 && (
+            <>
+              <h3 className="bag-head">
+                Mine to keep <span>{kept.length} of {keepsakes}</span>
+              </h3>
+              {grid(kept)}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
