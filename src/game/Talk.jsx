@@ -1,7 +1,12 @@
+import { urgent } from "./order.js";
 import { useEffect, useRef, useState } from "react";
 import { moment, shade } from "./music.js";
 import { play } from "./sfx.js";
+import { Portrait } from "./Portrait.jsx";
+import { fetchFace, drawn, open as faceOpen } from "./town/muka.js";
+import { between, feels, tempo } from "./mood.js";
 import { LEVELS } from "./bonds.js";
+import { looks } from "./town/looks.js";
 import { lives } from "./lives.js";
 import {
   asksOf,
@@ -19,22 +24,44 @@ import {
 const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// How long a line stays before anybody can go on. Sad ones stay longer.
+const PAUSE = { sad: 0.9, tired: 0.7, scared: 0.6 };
 // Words arrive at the speed of speech. A click on them brings the rest.
-function useSpeech(text, pitch) {
-  const [n, setN] = useState(0);
+function useSpeech(text, pitch, pace) {
+  // How far they are, and in which sentence: a new one starts from nothing,
+  // even in the instant before the effect below has run.
+  const [far, setFar] = useState({ text: null, n: 0 });
+  const [hush, setHush] = useState(false);
+  const clock = useRef(0);
+  const setN = (n) => setFar({ text, n });
+  const finish = () => {
+    clearInterval(clock.current);
+    setHush(false);
+    setN(text.length);
+  };
   useEffect(() => {
     if (!pitch || still()) return setN(text.length);
     setN(0);
     let i = 0;
-    const timer = setInterval(() => {
+    let hold = 0;
+    const timer = (clock.current = setInterval(() => {
+      // Nobody reads their own sentences out in one go.
+      if (hold > 0) return --hold || setHush(false);
+      const bit = text.slice(i, i + 2);
+      hold = /\.\.\.\s*$/.test(text.slice(0, i + 2)) ? 9 : /[.!?]\s?$/.test(bit) && !/\.\.$/.test(text.slice(0, i + 2)) ? 5 : /,\s?$/.test(bit) ? 2 : 0;
+      if (i + 2 >= text.length) hold = 0;
+      if (hold > 4) setHush(true);
       i += 2;
       if (i % 6 === 0 && /\w/.test(text[i] || "")) play("voice", pitch);
       setN(i);
       if (i >= text.length) clearInterval(timer);
-    }, 34);
-    return () => clearInterval(timer);
+    }, pace));
+    return () => {
+      clearInterval(timer);
+      setHush(false);
+    };
   }, [text, pitch]);
-  return [Math.min(n, text.length), () => setN(text.length)];
+  return [far.text === text ? Math.min(far.n, text.length) : 0, finish, hush];
 }
 
 export function Dialogue({
@@ -52,15 +79,31 @@ export function Dialogue({
   onSpeech,
 }) {
   const box = useRef(null);
-  const [shown, finish] = useSpeech(text, pitch);
+  const [shown, finish, hush] = useSpeech(text, pitch, tempo(mood));
   const talking = shown < text.length;
-  useEffect(() => onSpeech?.(talking), [talking, text]);
+  // First they finish talking, then it has a moment to land, and only then does
+  // the next answer open. Pressing early brings the words, never the next line.
+  const [open, setOpen] = useState(false);
+  const ready = open === text && !talking;
+  useEffect(() => {
+    if (talking) return;
+    const wait = (PAUSE[mood] || 0.35) * 1000;
+    const timer = setTimeout(() => setOpen(text), wait);
+    return () => clearTimeout(timer);
+  }, [talking, text]);
+  const when = (go) => () => {
+    if (talking) return finish();
+    if (ready) go();
+  };
+  useEffect(() => onSpeech?.(talking && !hush), [talking, text, hush]);
   useEffect(
     () => box.current?.querySelector("button")?.focus({ preventScroll: true }),
     [text],
   );
   useEffect(() => {
     const key = (e) => {
+      // A key that is held down is not an answer.
+      if (e.repeat && /^(Enter|Space|NumpadEnter)$/.test(e.code)) return e.preventDefault();
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       const buttons = box.current.querySelectorAll(".dialogue-options button");
       const n = e.code === "KeyE" ? 0 : Number(e.key) - 1;
@@ -78,7 +121,7 @@ export function Dialogue({
       aria-label={name === "Sebas" ? "Sebas is talking" : `Talking to ${name}`}
       ref={box}
     >
-      {face && <img src={face} alt="" />}
+      {face && <Portrait src={face} />}
       <div>
         <header>
           <strong>{name}</strong>
@@ -101,19 +144,20 @@ export function Dialogue({
             <span className="unsaid">{text.slice(shown)}</span>
           </span>
         </p>
-        <div className="dialogue-options">
+        <div className={ready ? "dialogue-options" : "dialogue-options is-waiting"}>
           {options.map(([target, label, kind]) => (
             <button
               type="button"
               key={target}
               className={kind || ""}
-              onClick={() => onChoose(target)}
+              aria-disabled={!ready}
+              onClick={when(() => onChoose(target))}
             >
               {label}
             </button>
           ))}
           {end && (
-            <button type="button" className="is-end" onClick={onClose}>
+            <button type="button" className="is-end" aria-disabled={!ready} onClick={when(onClose)}>
               {end}
             </button>
           )}
@@ -127,8 +171,15 @@ export function Dialogue({
 // else is in the room may join in.
 export function FolkTalk({ id, town, onClose, onGo }) {
   const faces = useRef({});
-  const face = (who, ...how) =>
-    (faces.current[[who, ...how]] ||= town.headOf(who, ...how));
+  const [, setCame] = useState(0);
+  // Until the near face has arrived, the small one stands in, and isn't kept.
+  const face = (who, ...how) => {
+    const on = [who, ...how, looks(town, who), town.wornBy(who)?.coat, town.wornBy(who)?.scarf, (town.chews?.[who] || 0) > town.time];
+    if (!drawn(who) || faceOpen(who)) return (faces.current[on] ||= town.headOf(who, ...how, false, true));
+    fetchFace(who).then(() => setCame((n) => n + 1));
+    return town.headOf(who, ...how);
+  };
+  const felt = useRef({});
   const [speaking, setSpeaking] = useState(false);
   const [beat, setBeat] = useState(0);
   const [page, setPage] = useState(0);
@@ -153,7 +204,8 @@ export function FolkTalk({ id, town, onClose, onGo }) {
     const settle = () => {
       while (rest[0] && !rest[0].text && !rest[0].picks) {
         const { flag, fx } = rest.shift();
-        if (flag) town.on.flag(flag);
+        if (flag?.startsWith("ans-")) town.answer = flag.slice(4);
+        else if (flag) town.on.flag(flag);
         if (fx) town.act(id, fx);
       }
     };
@@ -161,13 +213,17 @@ export function FolkTalk({ id, town, onClose, onGo }) {
     const line = rest[0]?.text ? rest.shift() : last;
     if (rest.every((l) => l.flag && !l.text)) {
       settle();
-      town.on.flag(seen);
+      if (seen) town.on.flag(seen);
     }
     return { line, rest, seen };
   };
   const [now, setNow] = useState(null);
+  // They have only just said something. The next subject is for later.
+  const [resting] = useState(() => town.rests(id));
   useEffect(() => {
-    const talk = nextTalk(id, town.know());
+    // Something said here and now, which isn’t kept in anybody’s book.
+    const words = town.words?.id === id && town.words;
+    const talk = words ? { lines: words.lines, seen: null } : resting ? null : nextTalk(id, town.know());
     setNow(
       talk
         ? run(talk.lines, talk.seen)
@@ -176,10 +232,20 @@ export function FolkTalk({ id, town, onClose, onGo }) {
   }, []);
   const who = now?.line.who || id;
   // Whatever the line used to look like, his face has stopped doing it.
-  const said = now && (now.line.mood || moodOf(who, town.know()));
-  const mood = who === "sebas" && low(town.know()) ? fallen(said) : said;
+  // Whatever was felt a moment ago is still there, and it changes slowly.
+  if (now && felt.current.now !== now) {
+    const base = moodOf(who, town.know());
+    const said = feels(town.hearts, town.time, who, now.line, base, [who === "sebas" ? id : "sebas"]);
+    const mood = who === "sebas" && low(town.know()) ? fallen(said) : said;
+    const from = felt.current.last?.[who];
+    felt.current = { now, mood, at: beat, from, via: between(from, mood), last: { ...felt.current.last, [who]: mood } };
+  }
+  const { mood, from: old, via, at = 0 } = felt.current;
+  // The old face, a blink, something in between, and then the new one.
+  const turned = beat - at;
+  const seenAs = old && old !== mood && !still() ? (turned < 2 ? old : via && turned < 5 ? via : mood) : mood;
   useEffect(() => {
-    if (now) town.feel(who, mood, speaking);
+    if (now) town.feel(who, mood, speaking, who === "sebas" ? id : "sebas", now);
   }, [now, speaking]);
   // Between friends, a longer talk gets its own quiet tune.
   useEffect(() => {
@@ -195,16 +261,22 @@ export function FolkTalk({ id, town, onClose, onGo }) {
   const know = town.know();
   const picks = rest[0]?.picks && daring(rest[0].picks, know);
   // In the middle of a scene they say their part, and the scene goes on.
-  const staged = Boolean(town.cut);
-  const more = !rest.length && !go && !staged && nextTalk(id, know);
-  const asks = rest.length || go || staged
+  const staged = Boolean(town.cut) || urgent(id, know.flags);
+  // One subject at a time. When something real has been said, that was the
+  // talk, and the rest of it is for another moment. Cats have no subjects.
+  const cat = id === "cat";
+  const over = rest.length || go || staged;
+  const hello = now.seen?.includes("-hello-");
+  const chat = /-(chat|out|low)-/.test(now.seen || "");
+  const more = !over && (cat || hello) && nextTalk(id, know);
+  // Questions are for when they have nothing of their own to tell him.
+  const asks = over || more?.key || (!cat && (resting || (now.seen && !hello)))
     ? []
-    : asksOf(id, know).sort(
-        (a, b) => know.flags.has(a.seen) - know.flags.has(b.seen),
-      );
-  const acts = rest.length || go || staged ? [] : doing(id, know);
-  // Never more than three things to say at once, whatever kind they are. New
-  // ones come first, and what fits this moment comes before small talk.
+    : asksOf(id, know).filter((a) => cat || !know.flags.has(a.seen));
+  // A thing to do together can follow small talk, but not a serious moment.
+  const acts = over || more?.key || (!cat && now.seen && !hello && !chat) ? [] : doing(id, know);
+  // Never more than three things to say at once, whatever kind they are, and
+  // what fits this moment comes before small talk.
   const pool = [
     ...asks.map((a, i) => [`ask:${i}`, a.q, know.flags.has(a.seen), "is-mine"]),
     ...acts.map((a, i) => [
@@ -216,7 +288,7 @@ export function FolkTalk({ id, town, onClose, onGo }) {
     ]),
   ].sort((a, b) => Boolean(b[4]) - Boolean(a[4]) || a[2] - b[2]);
   const PAGE = more ? 2 : 3;
-  const pages = Math.ceil(pool.length / PAGE) || 1;
+  const pages = cat ? Math.ceil(pool.length / PAGE) || 1 : 1;
   const from = (page % pages) * PAGE;
   const choose = (target) => {
     play("tap");
@@ -283,8 +355,8 @@ export function FolkTalk({ id, town, onClose, onGo }) {
     <Dialogue
       face={face(
         who,
-        mood,
-        !speaking && beat > 30 ? [1, 2, 1][beat % 31] || 0 : 0,
+        seenAs,
+        old && old !== mood && turned === 2 ? 2 : !speaking && beat > 30 ? [1, 2, 1][beat % 31] || 0 : 0,
         speaking ? [0, 1, 2, 1][beat % 4] : 0,
       )}
       mood={mood}
@@ -309,7 +381,10 @@ export function FolkTalk({ id, town, onClose, onGo }) {
               : "See you around"
       }
       onChoose={choose}
-      onClose={() => (go && !rest.length ? onGo(go.id) : onClose())}
+      onClose={() => {
+        if (now.seen && !cat && !town.cut) town.lastTalk = { id, hop: town.hop, at: town.time };
+        return go && !rest.length ? onGo(go.id) : onClose();
+      }}
     />
   );
 }

@@ -342,7 +342,7 @@ export const last = {
     },
     { text: "Go home. She’s waiting", at: { scene: "home", x: 206, y: 290 }, done: phase(5) },
     // Nothing leads him to bed.
-    { text: "It’s quiet", at: {}, done: phase(6) },
+    { text: "It’s quiet", at: { say: "Nothing on the list. ... I could sit down on the bed for a minute." }, done: phase(6) },
     { text: "Switch the console on", at: { scene: "home", x: 172, y: 302 }, done: f("eaten") },
     { text: "Go home", at: { scene: "home", x: 256, y: 300 }, done: f("knock") },
     { text: "It’s Friday afternoon. Do whatever you like", at: {}, done: (p) => Number(p.vars?.slept) > 0 },

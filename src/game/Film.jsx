@@ -180,6 +180,7 @@ export default function Film({ id, town, onDone, onSkip }) {
             onContextMenu={(e) => e.preventDefault()}
           >
             <span>{(shot.hold || shot.tap).label}</span>
+            <small>{shot.hold ? "Hold it down" : "Press it again and again"}</small>
           </button>
         ) : shot.mute ? null : (
           <button type="button" className="btn" ref={next} onClick={go}>

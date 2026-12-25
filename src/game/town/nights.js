@@ -1,5 +1,6 @@
 // The nights after the last knock. He sleeps, he dreams, he lies there; he
 // tells himself to eat. Nothing here is a mission, and none of it is marked.
+import { atBed, bedside } from "./bed.js";
 import { canvas } from "./brush.js";
 import { dist, near, on, partOf } from "./way.js";
 
@@ -197,7 +198,8 @@ const AWAKE = [
   ["I had something to tell somebody. It was quite funny.", "... No. It’s gone.", "It wasn’t that funny."],
 ];
 const DOZE = ["Ten minutes.", "I’ll just lie here till I’m tired. Or till I’m not.", "Early night. There’s nothing keeping me up.", "Goodnight. ... I still say it. I don’t know who’s meant to say it back."];
-const MORNING = ["Morning. ... Another one.", "I slept. It didn’t help, but I slept.", "It’s light. I thought I’d be better at this by now.", "Get up. Wash your face. Eat something. That’s three things. That’s a day."];
+const MORNING = ["Morning. ... Another one.", "I slept. It didn’t help, but I slept.", "It’s light. I thought I’d be better at this by now.", "Get up. Wash your face. Eat something. That’s three things. That’s a day.",
+  "Grey. Not raining. Just grey.", "I woke up before the alarm. I haven’t set an alarm in weeks.", "The kettle first. Then I’ll see.", "I had a good reason to get up, a minute ago. It’ll come back.", "Somebody’s frying onions. So there’s a town.", "I made the bed. Nobody asked me to. I think that’s progress."];
 // Dreams first, with a bad night in between, and then whatever comes.
 const plan = (n) => (n % 3 === 1 ? { awake: AWAKE[((n - 1) / 3) % AWAKE.length] } : { dream: DREAMS[(n - Math.floor((n + 1) / 3)) % DREAMS.length] });
 
@@ -371,9 +373,11 @@ const MEALS = [
 ];
 export function bedroom({ home, street, crossroad, mill }) {
   home.props.push(
-    {
-      id: "lie", x: 444, y: 304, reach: 34, first: true, quiet: true,
-      gone: (s, t) => !low(t) || Boolean(t.me.sit) || Boolean(t.night),
+    bedside(dull),
+    atBed({
+      id: "lie", first: true,
+      // Sitting down on it comes first. Then there is only the rest of it.
+      gone: (s, t) => !low(t) || !t.me.sit?.edge || Boolean(t.night),
       verb: "Lie down",
       act: (s, t) => {
         lieIn(t, false);
@@ -381,7 +385,7 @@ export function bedroom({ home, street, crossroad, mill }) {
         t.night.run = night(t, t.night);
         return ["cloth", ""];
       },
-    },
+    }),
     {
       id: "cook", x: 398, y: 330, reach: 24, first: true, quiet: true,
       gone: (s, t) => !low(t) || count(t, "ate") > 0 || Boolean(t.night),
@@ -434,7 +438,7 @@ export const LOWSKY = {
   storm: "Thunder. Eleven nights ago I’d have run outside. ... It’s only weather, this time.",
   fog: "Fog. You can’t see the end of the street. I know what’s there, though. It’s just the end of the street.",
   wind: "It’s windy. Every door on the street’s moving, and none of them are opening.",
-  frost: "Snow. ... I looked at the trees. I looked for quite a long time. It’s only snow.",
+  flurry: "Snow. ... I looked at the trees. I looked for quite a long time. It’s only snow.",
 };
 const CUPS = ["Coffee. For supper. ... I know. I KNOW.", "I made it for something to hold.", "It’s gone cold. I was looking at it."];
 export const lowCup = (t) => (low(t) ? next(t, "lowcup", CUPS) : null);

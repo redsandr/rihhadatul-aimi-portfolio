@@ -496,7 +496,7 @@ const people = (list) => (p) => {
 const MARKS = ["gl-1", "gl-2", "gl-3"];
 const TEA = [["fp-cup", "barista", "warung"], ["fp-cloth", "nenek", "street"], ["fp-sweet", "cook", "street"]];
 const THANKS = [["tp-1", "nurse", "street"], ["tp-2", "guard", "street"], ["tp-3", "student", "warung"]];
-export const FEET = [[214, 392], [246, 404], [230, 380]];
+export const FEET = [[134, 392], [158, 404], [142, 380]];
 const doctor = (p) => ({ npc: "tenma", scene: p.flags.has("case-name") ? "street" : "archive" });
 
 export const guestQuests = [

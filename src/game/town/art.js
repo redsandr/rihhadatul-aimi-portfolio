@@ -3,6 +3,7 @@
 import { Brush, INK, RAMP, random, sprite } from "./brush.js";
 import { artworks } from "../content.js";
 import { gild } from "./frame.js";
+import { place } from "./kota.js";
 import { bathroom, tidy } from "./rooms.js";
 import { guardDesk } from "./props.js";
 
@@ -46,35 +47,7 @@ export function buildGallery() {
   const W = 1140;
   const H = 300;
   const b = new Brush(W, H);
-  b.r(0, 0, W, H, "#15111b")
-    .r(8, 14, W - 16, 96, "#3a3545")
-    .r(8, 14, W - 16, 30, "#332e3f")
-    .r(8, 100, W - 16, 10, wood[1])
-    .r(8, 100, W - 16, 1, wood[3]);
-  planks(
-    b,
-    8,
-    110,
-    W - 16,
-    H - 126,
-    ["#3f2c30", "#6b4a42", "#734f45", "#7a554a"],
-    84,
-    13,
-  );
-  b.r(8, 110, W - 16, 5, "#1d172455")
-    .r(0, 6, W, 9, wood[1])
-    .r(0, 6, W, 2, wood[3]);
-  for (const x of [0, W - 8]) b.r(x, 6, 8, H - 14, wood[1]);
-  b.r(0, H - 17, W, 9, wood[1])
-    .r(0, H - 17, W, 2, wood[3])
-    .r(0, H - 8, W, 8, wood[0]);
-  // A long runner under the pictures.
-  b.r(40, 128, W - 80, 30, red[1])
-    .r(40, 131, W - 80, 1, "#c4a05a")
-    .r(40, 154, W - 80, 1, "#c4a05a");
-  b.r(W / 2 - 20, H - 17, 40, 17, "#3d3040")
-    .r(W / 2 - 18, H - 30, 36, 12, red[2])
-    .r(W / 2 - 16, H - 28, 32, 8, red[1]);
+  b.c.getContext("2d").drawImage(place("galeri", W, H), 0, 0);
   const size = (a) =>
     a.tall
       ? [38, 66]

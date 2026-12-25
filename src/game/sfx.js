@@ -318,6 +318,11 @@ const sounds = {
     else if (floor === "wet") {
       thump(0, 0.07, 620 + r * 200, 0.08);
       thump(0.012, 0.11, 3000 + r * 1600, 0.045, "bandpass", 1.6);
+    } else if (floor === "snow") {
+      // A creak under the crunch
+      thump(0, 0.1, 1900 + r * 700, 0.07, "bandpass", 1.2);
+      thump(0.05, 0.07, 3400 + r * 900, 0.035, "bandpass");
+      tone(210 + r * 40, 0.02, 0.06, { gain: 0.006, type: "triangle", to: 160 });
     } else if (floor === "tile") {
       thump(0, 0.035, 1500 + r * 500, 0.1);
       tone(620 + r * 90, 0, 0.03, { gain: 0.007 });
@@ -421,6 +426,11 @@ const sounds = {
     [0, 0.2, 0.4].forEach((t) =>
       tone(190 + t * 90, t, 0.3, { to: 235, type: "sawtooth", gain: 0.012 }),
     ),
+  // A deputy's whistle, and a coin that has made up its mind.
+  whistle: () => {
+    for (const d of [0, 0.03]) tone(2350 + d * 900, 0, 0.62, { to: 2480, type: "square", gain: 0.018 });
+  },
+  coin: () => [0, 0.09, 0.17, 0.24, 0.3].forEach((t, i) => tone(1870 + i * 60, t, 0.5 - t, { gain: 0.045 - i * 0.005 })),
   bell: () => {
     for (const [f, g] of [
       [392, 0.09],

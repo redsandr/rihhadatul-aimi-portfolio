@@ -1,31 +1,33 @@
 // The few things that are bigger than the town: an envelope, two cups, a loaf,
 // a photograph, and a screen that finally says something else.
 import { reaching, resting } from "./hands.js";
+import { WHO } from "./town/orang.data.js";
 import { CRACK, H, NIGHT, PAPER, W, WARM, WOOD, clamp, clock, during, glow, put, rain, shade, still } from "./drawing.js";
 
 const HIS = [["#17141f", "#322b3e", "#443b52"], ["#f2e4c4", "#d8c19a"]];
-const wear = (a, b, c, cuff = ["#f2e4c4", "#d8c19a"], skin) => [[a, b, c], cuff, skin];
+// The same sleeve they wear on the street.
+const wear = (id, cuff = ["#f2e4c4", "#d8c19a"], skin) => [[WHO[id].arm.shade, WHO[id].arm.upper, WHO[id].arm.cuff], cuff, skin];
 const TAN = ["#9c6248", "#c98d68", "#e6b58e"];
 const DEEP = ["#6f4433", "#96634a", "#b98363"];
 export const SLEEVES = {
   sebas: HIS,
-  cook: wear("#8c2f27", "#b8443a", "#d9705c", ["#f2e4c4", "#d8c19a"], TAN),
-  barista: wear("#23423a", "#34604f", "#5a8a6f", ["#e9e6ee", "#c9c4d2"], TAN),
-  archivist: wear("#3a3350", "#544a72", "#776b98"),
-  courier: wear("#9c5a22", "#cf8238", "#eba85c", ["#33466e", "#24345a"], TAN),
-  nurse: wear("#7fa3a8", "#a9cbd0", "#d3e8ea", ["#ffffff", "#d8e4ea"]),
-  guard: wear("#22304f", "#33466e", "#50689a", ["#cda95a", "#a4803a"], DEEP),
-  fisher: wear("#2f4a44", "#47695f", "#69907f", ["#b98a5e", "#8a6a55"], DEEP),
-  nenek: wear("#7a2f45", "#a34a60", "#c97386", ["#f2e4c4", "#d8c19a"], TAN),
-  driver: wear("#1f4a38", "#2f6b4f", "#4f9270", ["#17141f", "#0f0c14"], DEEP),
-  photographer: wear("#2b2733", "#443e50", "#665e76", ["#c5402f", "#8c2f27"]),
-  student: wear("#5b4a78", "#7d6a9c", "#a694c2"),
-  keeper: wear("#6a5233", "#94764a", "#bb9c6b", ["#e9dcc0", "#c9b48c"], TAN),
-  stars: wear("#1f2a55", "#33447c", "#5468a6"),
-  rider: wear("#5a2a22", "#84443a", "#ac6656", ["#cda95a", "#a4803a"], ["#a98678", "#d0b0a0", "#ead2c4"]),
-  theresa: wear("#d8c9b0", "#f1e8d6", "#fffaf0", ["#fffaf0", "#d8c9b0"]),
-  ciri: wear("#b9b2a4", "#e4dfd4", "#fbf8f0", ["#6a473d", "#49332f"]),
-  sebastian: wear("#33302e", "#524c47", "#746c64", ["#e9e6ee", "#c9c4d2"]),
+  cook: wear("cook", ["#f2e4c4", "#d8c19a"], TAN),
+  barista: wear("barista", ["#e9e6ee", "#c9c4d2"], TAN),
+  archivist: wear("archivist"),
+  courier: wear("courier", ["#33466e", "#24345a"], TAN),
+  nurse: wear("nurse", ["#ffffff", "#d8e4ea"]),
+  guard: wear("guard", ["#cda95a", "#a4803a"], DEEP),
+  fisher: wear("fisher", ["#b98a5e", "#8a6a55"], DEEP),
+  nenek: wear("nenek", ["#f2e4c4", "#d8c19a"], TAN),
+  driver: wear("driver", ["#17141f", "#0f0c14"], DEEP),
+  photographer: wear("photographer", ["#c5402f", "#8c2f27"]),
+  student: wear("student"),
+  keeper: wear("keeper", ["#e9dcc0", "#c9b48c"], TAN),
+  stars: wear("stars"),
+  rider: wear("rider", ["#cda95a", "#a4803a"], ["#a98678", "#d0b0a0", "#ead2c4"]),
+  theresa: wear("theresa", ["#fffaf0", "#d8c9b0"]),
+  ciri: wear("ciri", ["#6a473d", "#49332f"]),
+  sebastian: wear("sebastian", ["#e9e6ee", "#c9c4d2"]),
 };
 const tilt = (b, img, x, y, angle, flip) => {
   const { g } = b;

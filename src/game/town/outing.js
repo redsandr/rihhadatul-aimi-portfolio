@@ -4,7 +4,7 @@
 import { sprite } from "./brush.js";
 import { friends } from "../bonds.js";
 import { DROPS } from "./jobs.js";
-import { PUDDLES } from "./scenes.js";
+import { nearestWater } from "./ground.js";
 import { drawGoat } from "./wilds.js";
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -366,7 +366,7 @@ const who = (id) => (t) => {
   return p ? [[p.x, p.y - 26]] : [];
 };
 const SHOTS = [
-  { scene: "street", text: "“The whole street, twice.” It’s wet, and it’s on the ground.", at: () => PUDDLES.map(([x, y]) => [x, y]) },
+  { scene: "street", text: "“The whole street, twice.” It’s wet, and it’s on the ground.", when: (t) => t.skies.town.soak > 0.3, at: (t) => [nearestWater(t, t.me, 120)].filter(Boolean).map((p) => [p.x, p.y]) },
   { scene: "street", text: "“Something red that has waited up all night.”", at: () => [[470, 384]] },
   { scene: "street", text: "“Two wheels, and nobody on them.”", at: (t) => (t.bike.on ? [] : [[t.bike.x, t.bike.y - 16]]) },
   { scene: "street", text: "“A man in his own smoke, happy about it.”", at: who("cook") },
@@ -386,7 +386,7 @@ const frame = (t) => {
 };
 function* photographer(t, trip) {
   const map = t.flags.has("has-map");
-  const orders = mix(SHOTS.filter((s) => map || !s.map)).slice(0, 3);
+  const orders = mix(SHOTS.filter((s) => (map || !s.map) && (!s.when || s.when(t)))).slice(0, 3);
   let stars = 0;
   trip.paint = (g, ox, oy) => {
     // What the camera sees: four corners, and they turn gold when it's right.

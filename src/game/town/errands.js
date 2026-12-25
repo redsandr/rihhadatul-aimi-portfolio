@@ -102,9 +102,32 @@ function* caught(t, w) {
 
 // ------------------------------------- Cahara: following somebody who follows
 const DOOR = { x: 544, y: 236 };
+const coins = sprite(5, 5, (b) => b.ell(2, 2, 2, 2, "#d9a03a").r(1, 1, 1, 1, "#ffe08a"));
 function* tail(t, w) {
-  const p = t.actor("cahara", 1210, 300, { face: "left", mute: true });
-  t.think("Leather, a sack, and he’s walking on the sides of his feet. That’s him.");
+  // First the coin, then the man who lost it. He comes out from behind the last
+  // house, where the street ends, and he takes his time about it.
+  const coin = { x: 1290, y: 312 };
+  t.stop();
+  t.on.sound("jingle");
+  t.think("... Something small, rolling. On cobbles.");
+  t.look = { x: Math.max(t.me.x, 1000), y: 300 };
+  w.extras = () => [{ img: coins, x: coin.x, y: coin.y, z: coin.y }];
+  let next = 0;
+  yield (dt) => {
+    if ((next -= dt) < 0) (next = 0.22), t.on.sound("tap");
+    return (coin.x -= 62 * dt) < 1188;
+  };
+  yield 0.7;
+  const p = t.actor("cahara", 1330, 306, { face: "left", mute: true });
+  yield t.goes(p, 1206, 306, 74);
+  w.extras = null;
+  t.on.sound("jingle");
+  t.show(p, "note");
+  yield 0.8;
+  t.cry(p, ["♪ Only a man, only a sack, only a lovely evening. ♪"]);
+  t.look = null;
+  yield 1.4;
+  t.think("Leather, a sack, and he’s walking on the sides of his feet. That’s him. Not too close.");
   let look = 2.6;
   let turned = 0;
   let from = p.x;

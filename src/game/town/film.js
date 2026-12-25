@@ -2,6 +2,7 @@
 // lamps, long shadows that fall away from whatever is burning, haze, a wet or
 // polished floor, one colour for the dark and one for the light, and something
 // out of focus close to the lens.
+import { bough, cable, drizzle, LEAFY } from "./wet.js";
 import { canvas, random } from "./brush.js";
 
 const DARK = "#0d0a15";
@@ -15,15 +16,15 @@ const PALE = "220,232,255";
 // near: what stands between us and the room. night: fades out in daylight.
 export const FILM = {
   street: {
-    grade: ["#223a78", "#b0572f", 0.34],
+    grade: ["#1f3d5c", "#a8683a", 0.26],
     fog: ["126,142,196", 0.1, 230, 470],
     cones: true,
-    near: [["branch", 60, 1], ["fern", 330, 0], ["branch", 700, 1], ["fern", 1060, 0], ["branch", 1330, 1]],
+    near: [["palm", 60, 1], ["fern", 330, 0], ["palm", 640, 1], ["fern", 1060, 0], ["palm", 1330, -1]],
+    wire: true,
     beams: [
-      beam(465, 178, 62, 62, -26, 34, "255,176,88", 0.24),
-      beam(623, 178, 62, 62, 26, 34, "255,176,88", 0.24),
-      beam(855, 178, 62, 60, -24, 32, "255,186,100", 0.2),
-      beam(1001, 178, 62, 60, 24, 32, "255,186,100", 0.2),
+      beam(545, 143, 16, 76, 0, 44, "255,206,130", 0.22),
+      beam(856, 180, 62, 60, -24, 32, "255,186,100", 0.2),
+      beam(1003, 180, 62, 60, 24, 32, "255,186,100", 0.2),
       beam(1216, 186, 150, 76, 0, 60, "255,70,56", 0.26),
       beam(1400, 176, 30, 60, 8, 34, "255,186,100", 0.2),
     ],
@@ -73,7 +74,7 @@ export const FILM = {
     grade: ["#4a3a86", "#c0705a", 0.32],
     spots: true,
     near: [["rope", 180, 0], ["rope", 620, 0], ["rope", 1000, 0]],
-    mirror: [112, 0.34],
+    mirror: [112, 0.14],
   },
   tidy: {
     base: [80, 82, 116],
@@ -115,17 +116,12 @@ export const FILM = {
     mirror: [116, 0.1],
   },
   inside: {
-    base: [88, 76, 108],
-    grade: ["#4a3a8a", "#c04a4a", 0.34],
-    beams: [
-      beam(236, 60, 26, 100, 0, 96, "255,214,150", 0.24, { hum: 0.6 }),
-      beam(430, 120, 34, 170, -40, 60, "170,190,240", 0.2),
-      beam(90, 300, 34, 140, 30, 60, "220,60,50", 0.24),
-      beam(560, 210, 34, 170, -20, 60, "220,60,50", 0.2),
-    ],
-    lights: [light(236, 158, 72, "255,210,150", 0.8), light(400, 280, 76, "150,172,230", 0.7), light(112, 420, 80, "230,70,56", 0.8), light(545, 370, 84, "230,70,56", 0.7)],
-    fog: ["120,96,140", 0.11, 200, 460],
-    mirror: [100, 0.16],
+    base: [186, 188, 176],
+    grade: ["#7a8a70", "#c0a07a", 0.16],
+    // Four tubes, all on, all humming. Nothing in here has a proper shadow.
+    beams: [96, 236, 376, 516].map((x, i) => beam(x, 12, 60, 190, 0, 26, "238,246,220", 0.12, { hum: i === 2 ? 0.5 : 0.12 })),
+    lights: [light(236, 130, 110, "236,240,214", 0.35), light(420, 280, 110, "236,240,214", 0.3), light(120, 320, 110, "236,240,214", 0.3), light(560, 400, 90, "236,240,214", 0.3)],
+    mirror: [100, 0.1],
   },
   grave: {
     base: [134, 92, 116],
@@ -163,10 +159,10 @@ export const FILM = {
     lanterns: [[254, 200, 330, 236], [330, 236, 406, 200]],
     flies: 16,
     fog: ["150,170,214", 0.09, 190, 420],
-    near: [["grass", 60, 0], ["branch", 20, 1], ["grass", 420, 0], ["branch", 600, 1]],
+    near: [["grass", 60, 0], ["twig", 20, 1], ["grass", 420, 0], ["twig", 600, 1]],
   },
   crossroad: {
-    base: [98, 112, 162],
+    base: [134, 140, 176],
     grade: ["#4060b0", "#a08a4a", 0.3],
     beams: [
       beam(617, 40, 40, 400, -60, 130, "176,200,255", 0.14, { night: true }),
@@ -177,10 +173,10 @@ export const FILM = {
     glitter: [617, 345, 470, 60],
     flies: 18,
     fog: ["150,176,224", 0.12, 150, 470],
-    near: [["grass", 90, 0], ["grass", 420, 0], ["grass", 700, 0], ["branch", 560, 1]],
+    near: [["grass", 90, 0], ["grass", 420, 0], ["grass", 700, 0], ["palm", 560, 1]],
   },
   forest: {
-    base: [92, 116, 148],
+    base: [128, 142, 162],
     grade: ["#3a8a96", "#5a58b0", 0.3],
     beams: [
       beam(180, 40, 40, 300, 60, 60, "150,214,224", 0.2, { night: true }),
@@ -193,13 +189,13 @@ export const FILM = {
     lights: [light(500, 420, 84, "120,190,210", 0.55), light(160, 540, 84, "130,190,230", 0.6), light(240, 260, 74, "130,200,210", 0.5), light(430, 640, 76, "130,190,220", 0.5)],
     flies: 22,
     fog: ["136,190,206", 0.15, 120, 730],
-    near: [["trunk", 40, 0], ["fern", 260, 0], ["branch", 300, 1], ["fern", 560, 0], ["trunk", 790, 0], ["branch", 720, 1]],
+    near: [["trunk", 40, 0], ["fern", 260, 0], ["pine", 300, 1], ["fern", 560, 0], ["trunk", 790, 0], ["pine", 720, 1]],
   },
   hill: {
-    base: [100, 108, 168],
+    base: [134, 136, 178],
     grade: ["#5a50b0", "#c88a5a", 0.3],
     beams: [beam(300, 0, 200, 210, 60, 160, "150,160,240", 0.09, { night: true })],
-    lights: [light(340, 232, 72, WARM, 0.85, 0.05), light(200, 190, 150, "255,180,96", 0.35)],
+    lights: [light(340, 232, 72, WARM, 0.85, 0.05), light(189, 154, 16, WARM, 1), light(282, 158, 34, "255,170,96", 0.7), light(107, 160, 30, WARM, 0.5), light(350, 162, 24, "255,120,84", 0.6), light(398, 152, 24, WARM, 0.6), light(236, 164, 16, WARM, 0.7)],
     flies: 16,
     fog: ["160,170,226", 0.09, 150, 400],
     near: [["grass", 60, 0], ["grass", 330, 0], ["grass", 590, 0]],
@@ -216,7 +212,7 @@ export const FILM = {
     mirror: [110, 0.2],
   },
   dungeon: {
-    base: [78, 68, 92],
+    base: [92, 80, 104],
     grade: ["#3a5aa0", "#d07a3a", 0.34],
     beams: [
       beam(388, 40, 36, 190, -20, 90, "150,184,240", 0.28),
@@ -248,15 +244,14 @@ const NEAR = {
   grass: () => paint(130, 38, (_, r) => { const n = random(5); for (let i = 0; i < 34; i++) blade(r, 6 + n() * 116, 10 + n() * 26, 38, (n() - 0.5) * 20); }),
   fern: () => paint(110, 44, (_, r) => { for (let k = -4; k <= 4; k++) for (let i = 0; i < 40; i++) { const x = 55 + k * i * 0.32; const y = 44 - i * (1 - Math.abs(k) * 0.12) + (Math.abs(k) * i * i) / 260; r(x, y, 2, 2); if (i % 4 === 0) r(x - 4 + i * 0.05, y + 1, 9 - i * 0.12, 1); } }),
   plant: () => paint(74, 46, (_, r) => { for (let k = -3; k <= 3; k++) for (let i = 0; i < 40; i++) r(37 + k * i * 0.26 + Math.sin(i * 0.1) * k, 46 - i * (1 - Math.abs(k) * 0.1), 7 * Math.sin((i / 40) * 3.1) + 1, 1); }),
-  branch: () => paint(150, 46, (_, r) => { const n = random(9); for (let i = 0; i < 150; i++) r(i, 4 + Math.sin(i * 0.05) * 4 + i * 0.06, 1, 3); for (let i = 0; i < 70; i++) { const x = n() * 146; const y = 2 + n() * (18 + 22 * Math.abs(Math.sin(x * 0.04))); r(x, y, 7, 3); r(x + 2, y - 1, 3, 5); } }),
   trunk: () => paint(46, 240, (_, r) => { for (let i = 0; i < 240; i++) r(10 + Math.sin(i * 0.03) * 3 - (i > 214 ? (i - 214) * 0.4 : 0), i, 24 + (i > 214 ? (i - 214) * 0.8 : 0), 1); for (const [y, d] of [[60, 1], [130, -1]]) for (let i = 0; i < 14; i++) r(d > 0 ? 32 + i : 10 - i, y - i * 0.6, 2, 3); }),
   books: () => paint(120, 40, (_, r) => { const n = random(3); let x = 4; while (x < 108) { const w = 5 + n() * 6; const h = 20 + n() * 18; r(x, 40 - h, w, h); r(x + 1, 40 - h + 3, w - 2, 1, "#2a2436"); x += w + 1; } }),
   cups: () => paint(150, 34, (_, r) => { r(0, 0, 150, 4); for (let i = 0; i < 6; i++) { const x = 12 + i * 24; r(x + 4, 4, 1, 6); r(x, 10, 11, 13); r(x + 11, 13, 3, 6); r(x + 1, 11, 1, 10, "#3a2a30"); } }),
   bulbs: () => paint(260, 28, (_, r) => { for (let i = 0; i < 260; i++) r(i, 2 + Math.sin(((i % 65) / 65) * 3.14) * 12, 1, 1); }),
   rope: () => paint(170, 50, (_, r) => { for (const x of [10, 152]) { r(x, 6, 5, 44); r(x - 3, 2, 11, 6); r(x - 6, 46, 17, 4); r(x + 1, 3, 1, 40, "#5a4630"); } for (let i = 0; i < 138; i++) r(14 + i, 12 + Math.sin((i / 138) * 3.14) * 20, 1, 5, "#1c0d16"); }),
   curtain: () => paint(60, 170, (_, r) => { for (let i = 0; i < 170; i++) r(0, i, 40 - Math.sin(i * 0.02) * 10 - i * 0.06, 1); for (const x of [8, 18, 27]) r(x, 0, 1, 160, "#1c1a2a"); }),
-  laundry: () => paint(210, 48, (_, r) => { for (let i = 0; i < 210; i++) r(i, 3 + Math.sin((i / 210) * 3.14) * 8, 1, 1); r(34, 8, 26, 30); r(26, 9, 10, 10); r(58, 9, 10, 10); r(92, 11, 9, 34); r(104, 11, 9, 30); r(140, 9, 34, 24); }),
-  stars: () => paint(240, 58, (_, r) => { [[20, 30], [64, 46], [110, 24], [158, 44], [206, 32]].forEach(([x, l], i) => { r(x, 0, 1, l, "#c9b98a60"); const c = "#e8d08a"; if (i % 2) { r(x - 4, l, 8, 8, c); r(x - 1, l - 1, 7, 8, "#2b3f4c"); } else { r(x - 1, l, 3, 9, c); r(x - 4, l + 3, 9, 3, c); r(x - 2, l + 2, 5, 5, c); } }); }),
+  laundry: () => paint(210, 48, (_, r) => { for (let i = 0; i < 210; i++) r(i, 3 + Math.sin((i / 210) * 3.14) * 8, 1, 1); r(36, 8, 20, 21); r(30, 9, 8, 7); r(54, 9, 8, 7); r(42, 8, 8, 2, "#1c1a2a"); r(94, 11, 6, 20); r(103, 11, 6, 17); r(142, 9, 22, 16); }),
+  stars: () => paint(240, 58, (_, r) => { [[20, 30], [64, 46], [110, 24], [158, 44], [206, 32]].forEach(([x, l], i) => { r(x, 0, 1, l, "#c9b98a60"); const c = "#e8d08a"; if (i % 2) { for (let j = -4; j <= 4; j++) { const a = Math.sqrt(21 - j * j); const z = Math.abs(j) < 4 ? Math.sqrt(16 - j * j) : 0; const from = Math.round(x - a); r(from, l + 4 + j, Math.max(1, Math.round(x + 3 - z) - from), 1, c); } } else { r(x - 1, l, 3, 9, c); r(x - 4, l + 3, 9, 3, c); r(x - 2, l + 2, 5, 5, c); } }); }),
   chains: () => paint(30, 70, (_, r) => { for (let i = 0; i < 11; i++) { const y = i * 6; if (i % 2) r(13, y, 3, 7); else { r(11, y, 7, 1); r(11, y + 6, 7, 1); r(11, y, 2, 7); r(16, y, 2, 7); } } r(9, 64, 11, 2); r(9, 62, 2, 6); r(18, 62, 2, 6); }),
   dead: () => paint(120, 56, (_, r) => { const twig = (x, y, a, l) => { for (let i = 0; i < l; i++) r(x + Math.cos(a) * i, y + Math.sin(a) * i, Math.max(1, l / 9 - i / 9), 2); if (l > 9) { twig(x + Math.cos(a) * l * 0.6, y + Math.sin(a) * l * 0.6, a - 0.6, l * 0.55); twig(x + Math.cos(a) * l * 0.8, y + Math.sin(a) * l * 0.8, a + 0.5, l * 0.5); } }; for (const [x, a] of [[24, -1.9], [40, -1.3], [70, -1.7], [92, -1.1]]) twig(x, 56, a, 38); }),
 };
@@ -325,6 +320,7 @@ export function shadows(g, list, town, ox, oy) {
   const { scene } = town;
   const day = town.open ? town.wx.day : 0;
   for (const d of list) {
+    if (!d.img) continue;
     const { width: w, height: h } = d.img;
     if (!d.shade || d.shade > 30 || h < 36 || w > 200 || h > 150 || d.size || d.ghost !== undefined) continue;
     const [x, y] = [d.x, d.shadeY ?? d.y];
@@ -409,10 +405,11 @@ export function expose(g, town, ox, oy) {
       g.globalAlpha = Math.min(1, b.a * 2.2) * dark * Math.sin(k * 3.14) * (0.5 + 0.5 * Math.sin(t * 0.8 + i * 2));
       if (g.globalAlpha > 0.02) g.fillRect(Math.round(x - ox), Math.round(b.y + b.len * k - oy), 1, 1);
     }
+    drizzle(g, town, b, ox, oy, b.a * 3.4 * dark);
   };
   for (const b of film.beams || []) shaft(b);
   if (film.cones) {
-    film.lamps ||= scene.halos.filter((q) => q[2] < 90).slice(0, 12).map(([x, y]) => beam(x, y, 12, 78, 0, 86, "255,206,120", 0.2));
+    film.lamps ||= scene.halos.filter((q) => q[2] < 90).slice(0, 12).map(([x, y, r]) => beam(x, y, 12, r === 30 ? 108 : 78, 0, 86, "255,206,120", 0.2));
     film.lamps.forEach(shaft);
   }
   if (film.spots) {
@@ -435,6 +432,10 @@ export function expose(g, town, ox, oy) {
     g.drawImage(town.glowOf(34, "255,150,70"), sx - 34, sy - 42);
   }
   for (const [x0, y0, x1, y1] of film.lanterns || []) {
+    g.globalCompositeOperation = "source-over";
+    g.globalAlpha = 1;
+    g.fillStyle = "#2b2029";
+    for (let i = 0, n = Math.abs(x1 - x0); i <= n; i++) g.fillRect(Math.round(x0 + ((x1 - x0) * i) / n - ox), Math.round(y0 + ((y1 - y0) * i) / n + Math.sin((i / n) * 3.14) * 12 - oy) - 1, 1, 1);
     for (let i = 1; i < 5; i++) {
       const k = i / 5;
       const x = Math.round(x0 + (x1 - x0) * k - ox);
@@ -461,7 +462,7 @@ export function expose(g, town, ox, oy) {
     }
   }
   if (film.flies)
-    for (let i = 0; i < film.flies; i++) {
+    for (let i = 0; i < film.flies * (1 - (town.scene.state?.hush || 0)); i++) {
       const x = scene.w * ((i * 0.618) % 1) + Math.sin(t * 0.5 + i * 3) * 26 - ox;
       const y = scene.h * (0.42 + ((i * 0.37) % 0.55)) + Math.cos(t * 0.4 + i * 5) * 16 - oy;
       const a = Math.max(0, Math.sin(t * 0.9 + i * 2.4)) * (1 - day);
@@ -510,8 +511,12 @@ export function expose(g, town, ox, oy) {
 export function foreground(g, town, ox, oy) {
   const { scene, w, h, me } = town;
   if (!scene.film?.near || town.cut) return;
+  if (scene.film.wire) cable(g, town, ox);
   for (const [kind, x, up] of scene.film.near) {
-    const img = (made[kind] ||= NEAR[kind]());
+    const leafy = LEAFY.test(kind);
+    // Wind takes a bough by its tip; indoors and in reduced motion it hangs still.
+    const push = town.reduced ? 0 : Math.sin(town.time * 0.8 + x) * 0.9 + (town.open ? (town.wx.gust || 0) * (2 + 1.2 * Math.sin(town.time * 3.1 + x)) : 0);
+    const img = leafy ? bough(kind, push, up < 0) : (made[kind] ||= NEAR[kind]());
     const sx = x - ox - img.width / 2 + (x - ox - w / 2) * 0.4;
     if (sx > w || sx + img.width < 0) continue;
     const y = up ? Math.min(0, (scene.bounds[1] - 60 - oy) * 0.12) : h - img.height + 5;
@@ -521,7 +526,7 @@ export function foreground(g, town, ox, oy) {
     const key = kind + x;
     now[key] = (now[key] ?? 1) + ((close ? 0.12 : 1) - (now[key] ?? 1)) * 0.12;
     g.globalAlpha = now[key] * (kind === "stars" ? 0.85 : 0.94);
-    const sway = town.reduced ? 0 : Math.sin(town.time * 0.7 + x) * (up || /grass|fern/.test(kind) ? 1.4 : 0);
+    const sway = town.reduced ? 0 : Math.sin(town.time * 0.7 + x) * (!leafy && (up || /grass|fern/.test(kind)) ? 1.4 : 0);
     g.drawImage(img, Math.round(sx + sway), Math.round(y));
     if (kind === "bulbs") {
       g.globalCompositeOperation = "lighter";

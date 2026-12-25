@@ -2,8 +2,10 @@
 // last lamp post, and everything that happens along it.
 import { rescue } from "./arcs.js";
 import * as make from "./props.js";
+import { arrives, beaten, lairs, looming, lurking, thaws, circled, eyes, frozen } from "./rider.js";
 import { Brush, RAMP, flip, random, sprite } from "./brush.js";
 import { bout } from "./fight.js";
+import { place, tree } from "./kota.js";
 
 const { wood, steel, cream, stone } = RAMP;
 const FIRE = "255,176,92";
@@ -24,68 +26,6 @@ const on = (t, id) => t.flags.has(id);
 const step = (t, a, z) => on(t, a) && !on(t, z);
 const pick = (rand, list) => list[Math.floor(rand() * list.length)];
 
-// ------------------------------------------------------------ painting ground
-function sky(b, W, h, seed, stars = 90) {
-  const rand = random(seed);
-  for (let y = 0; y < h; y++) {
-    const k = y / h;
-    b.r(0, y, W, 1, `rgb(${20 + k * 34},${26 + k * 40},${50 + k * 46})`);
-  }
-  for (let i = 0; i < stars; i++)
-    b.r(
-      rand() * W,
-      rand() * h * 0.8,
-      1,
-      1,
-      rand() > 0.3 ? "#e7d8b8" : "#9fb4d8",
-    );
-}
-function ridge(b, W, y, high, wave, color, seed) {
-  for (let x = 0; x < W; x++) {
-    const h =
-      high *
-      (0.6 +
-        0.28 * Math.sin(x / wave + seed) +
-        0.12 * Math.sin(x / (wave / 4.3) + seed * 2));
-    b.r(x, y - h, 1, h + 1, color);
-  }
-}
-function ground(b, W, y0, H, seed, base, colors, blades) {
-  const rand = random(seed);
-  b.r(0, y0, W, H - y0, base);
-  for (let i = 0; i < (W * (H - y0)) / 42; i++)
-    b.r(
-      rand() * W,
-      y0 + rand() * (H - y0),
-      1 + rand() * 3,
-      1,
-      pick(rand, colors),
-    );
-  for (let i = 0; i < (W * (H - y0)) / 420; i++) {
-    const [x, y] = [rand() * W, y0 + 6 + rand() * (H - y0 - 8)];
-    b.r(x, y - 3, 1, 4, blades[0]).r(x + 1, y - 2, 1, 2, blades[1]);
-  }
-}
-const DIRT = ["#8a7355", "#7d684c", "#96805f", "#6f5c44"];
-function road(b, pts, wide, seed, colors = DIRT) {
-  const rand = random(seed);
-  for (let i = 1; i < pts.length; i++) {
-    const [a, c] = [pts[i - 1], pts[i]];
-    const n = Math.hypot(c[0] - a[0], c[1] - a[1]);
-    for (let k = 0; k < (n * wide) / 9; k++) {
-      const u = rand();
-      const off = (rand() + rand() - 1) * wide;
-      const [dx, dy] = [(c[0] - a[0]) / n, (c[1] - a[1]) / n];
-      b.r(
-        a[0] + (c[0] - a[0]) * u - dy * off,
-        a[1] + (c[1] - a[1]) * u + dx * off * 0.8,
-        3 + rand() * 4,
-        2,
-        pick(rand, colors),
-      );
-    }
-  }
-}
 const toRoad = (pts, x, y) => {
   let best = Infinity;
   for (let i = 1; i < pts.length; i++) {
@@ -108,83 +48,8 @@ const toRoad = (pts, x, y) => {
 };
 
 // -------------------------------------------------------------------- sprites
-const pine = (seed, w = 66, h = 128) =>
-  sprite(w, h, (b) => {
-    const rand = random(seed);
-    const cx = w / 2;
-    b.r(cx - 4, h - 44, 8, 43, wood[1]).r(cx - 4, h - 44, 2, 43, wood[2]);
-    for (let k = 0; k < 5; k++) {
-      const top = 4 + k * ((h - 40) / 6);
-      const tall = 34;
-      for (let y = 0; y < tall; y++) {
-        const half = Math.round(
-          (y / tall) * (10 + k * 4.4) + (y % 6 < 3 ? 1 : -1),
-        );
-        if (half < 1) continue;
-        b.r(cx - half, top + y, half * 2, 1, ["#1f3134", "#253b38"][k % 2]).r(
-          cx - half,
-          top + y,
-          Math.max(1, half * 0.7),
-          1,
-          "#2f4a42",
-        );
-      }
-      for (let i = 0; i < 16; i++)
-        b.r(
-          cx - 6 - k * 4 + rand() * (12 + k * 7),
-          top + 10 + rand() * 22,
-          3,
-          1,
-          rand() > 0.5 ? "#43604f" : "#1a282c",
-        );
-    }
-  });
-const birch = () =>
-  sprite(54, 112, (b) => {
-    const rand = random(7);
-    b.r(23, 30, 8, 80, "#c9c6bb").r(23, 30, 2, 80, "#e8e5d8");
-    for (let i = 0; i < 16; i++)
-      b.r(
-        24 + rand() * 4,
-        36 + i * 4.6,
-        2 + rand() * 4,
-        i % 3 ? 1 : 2,
-        "#4a4650",
-      );
-    for (let i = 0; i < 18; i++)
-      b.ell(
-        10 + Math.round(rand() * 34),
-        10 + Math.round(rand() * 34),
-        7,
-        5,
-        ["#5b6342", "#777b50", "#8f8b52"][i % 3],
-      );
-    b.r(25, 74, 4, 10, "#c98a4b").r(26, 82, 2, 5, "#ffc66d");
-  });
-const oak = () =>
-  sprite(150, 156, (b) => {
-    const rand = random(31);
-    b.r(62, 78, 26, 76, wood[1])
-      .r(62, 78, 6, 76, wood[2])
-      .r(54, 146, 42, 8, wood[1]);
-    b.line(70, 92, 34, 58, wood[1], 7)
-      .line(80, 90, 118, 52, wood[1], 7)
-      .line(74, 80, 74, 40, wood[1], 7);
-    b.ell(77, 112, 6, 9, "#17121b");
-    for (let i = 0; i < 40; i++) {
-      const a = rand() * 6.3;
-      const r = Math.sqrt(rand());
-      b.ell(
-        Math.round(75 + Math.cos(a) * r * 58),
-        Math.round(44 + Math.sin(a) * r * 30),
-        13,
-        10,
-        ["#22352f", "#2b4238", "#35513f"][i % 3],
-      );
-    }
-    for (let i = 0; i < 130; i++)
-      b.r(16 + rand() * 118, 10 + rand() * 66, 3, 1, "#4c6a4c");
-  });
+
+
 const signpost = () =>
   sprite(76, 92, (b) => {
     b.r(35, 6, 6, 84, wood[2])
@@ -237,69 +102,46 @@ const goatImg = (f) =>
       .r(27, 14, 3, 4, "#cfc6b4")
       .r(23, 13, 4, 3, "#c4a05a");
   });
-const hound = (f) =>
-  sprite(44, 28, (b) => {
-    const c = ["#2a3350", "#46587e", "#8fb4d8"];
-    b.r(9, 9, 22, 9, c[1])
-      .r(9, 9, 22, 2, c[2])
-      .r(28, 5, 9, 8, c[1])
-      .r(35, 9, 6, 4, c[1])
-      .r(29, 2, 2, 4, c[2])
-      .r(34, 2, 2, 4, c[2])
-      .r(33, 7, 2, 2, "#e8f6ff");
-    b.line(9, 10, 2, 5, c[2], 2);
-    const k = f ? 4 : 0;
-    b.r(10 + k, 17, 3, 9, c[0])
-      .r(15 - k / 2, 17, 3, 9, c[1])
-      .r(26 - k, 17, 3, 9, c[0])
-      .r(30 + k / 2, 17, 3, 8, c[1]);
-    for (let i = 0; i < 6; i++) b.r(11 + i * 3, 7 - (i % 2), 1, 3, "#dff1ff");
-  });
-// The rider: a man somewhere inside a lot of old iron.
-const riderImg = (pose) =>
+// The rider's face in a conversation: iron, and somewhere behind it a man. How he
+// moves is in horrors.js.
+const riderImg = () =>
   sprite(76, 96, (b) => {
     const c = ["#14161f", "#262b3b", "#3f4a62", "#6d7f9c"];
-    const y = pose === 1 ? 1 : 0;
-    b.r(24, 40 + y, 28, 48, c[0]);
+    b.r(24, 40, 28, 48, c[0]);
     for (let i = 0; i < 9; i++) b.r(22 + i * 4, 82 + (i % 3) * 3, 3, 8, c[0]);
-    b.r(28, 66 + y, 8, 26, c[1])
-      .r(40, 66 + y, 8, 26, c[1])
-      .r(28, 66 + y, 2, 26, c[2])
-      .r(40, 66 + y, 2, 26, c[2]);
-    b.r(26, 40 + y, 24, 28, c[1])
-      .r(26, 40 + y, 24, 2, c[2])
-      .r(30, 46 + y, 16, 1, c[2])
-      .r(32, 53 + y, 12, 1, c[2])
-      .r(34, 60 + y, 8, 1, c[2]);
-    b.ell(23, 44 + y, 7, 5, c[2])
-      .ell(53, 44 + y, 7, 5, c[2])
-      .ell(23, 42 + y, 5, 2, c[3])
-      .ell(53, 42 + y, 5, 2, c[3]);
-    b.r(30, 20 + y, 16, 20, c[2])
-      .r(30, 20 + y, 3, 20, c[3])
-      .r(33, 17 + y, 10, 4, c[2])
-      .r(32, 27 + y, 12, 3, "#0b0c12")
-      .r(34, 28 + y, 2, 1, "#bfe6ff")
-      .r(40, 28 + y, 2, 1, "#bfe6ff")
-      .r(37, 30 + y, 2, 9, c[1]);
+    b.r(28, 66, 8, 26, c[1])
+      .r(40, 66, 8, 26, c[1])
+      .r(28, 66, 2, 26, c[2])
+      .r(40, 66, 2, 26, c[2]);
+    b.r(26, 40, 24, 28, c[1])
+      .r(26, 40, 24, 2, c[2])
+      .r(30, 46, 16, 1, c[2])
+      .r(32, 53, 12, 1, c[2])
+      .r(34, 60, 8, 1, c[2]);
+    b.ell(23, 44, 7, 5, c[2])
+      .ell(53, 44, 7, 5, c[2])
+      .ell(23, 42, 5, 2, c[3])
+      .ell(53, 42, 5, 2, c[3]);
+    b.r(30, 20, 16, 20, c[2])
+      .r(30, 20, 3, 20, c[3])
+      .r(33, 17, 10, 4, c[2])
+      .r(32, 27, 12, 3, "#0b0c12")
+      .r(34, 28, 2, 1, "#bfe6ff")
+      .r(40, 28, 2, 1, "#bfe6ff")
+      .r(37, 30, 2, 9, c[1]);
     for (const s of [-1, 1]) {
       const x = 38 + s * 8;
-      b.line(x, 20 + y, x + s * 10, 8 + y, "#8d8678", 2)
-        .line(x + s * 6, 13 + y, x + s * 6, 2 + y, "#8d8678", 2)
-        .line(x + s * 10, 8 + y, x + s * 17, 6 + y, "#8d8678", 2);
+      b.line(x, 20, x + s * 10, 8, "#8d8678", 2)
+        .line(x + s * 6, 13, x + s * 6, 2, "#8d8678", 2)
+        .line(x + s * 10, 8, x + s * 17, 6, "#8d8678", 2);
     }
-    if (pose === 2)
-      b.line(56, 46, 66, 4, "#aebfd0", 4)
-        .line(57, 46, 67, 4, "#e6f2fb", 1)
-        .r(51, 44, 10, 3, "#6b5a44");
-    else
-      b.line(60, 50 + y, 62, 92, "#aebfd0", 4)
-        .r(56, 48 + y, 11, 3, "#6b5a44")
-        .r(60, 40 + y, 3, 9, "#4a3a34");
+    b.line(60, 50, 62, 92, "#aebfd0", 4)
+        .r(56, 48, 11, 3, "#6b5a44")
+        .r(60, 40, 3, 9, "#4a3a34");
     for (let i = 0; i < 14; i++)
       b.r(
         24 + ((i * 11) % 30),
-        38 + y + ((i * 17) % 40),
+        38 + ((i * 17) % 40),
         1,
         3,
         i % 2 ? "#dff1ff" : "#9fc6e6",
@@ -308,8 +150,8 @@ const riderImg = (pose) =>
 // Until he has lost the fight, nobody has seen what is under the helmet.
 let armour = null;
 export const helm = (t) =>
-  on(t, "r6-won") ? null : (armour ||= [0, 1, 2].map(riderImg))[0];
-const flame = (f) =>
+  on(t, "r6-won") ? null : (armour ||= riderImg());
+export const flame = (f) =>
   sprite(40, 40, (b) => {
     b.line(8, 34, 30, 30, wood[2], 4)
       .line(10, 29, 32, 35, wood[1], 4)
@@ -701,75 +543,6 @@ const CROSS = [
 export function crossroad() {
   const W = 760;
   const H = 470;
-  const b = new Brush(W, H);
-  const rand = random(77);
-  sky(b, W, 130, 12);
-  b.ell(620, 34, 11, 11, "#e7d8b8").ell(616, 31, 2, 1, "#cbbd9f");
-  ridge(b, W, 126, 64, 96, "#1c2540", 1.2);
-  ridge(b, W, 128, 34, 40, "#1a2a36", 3.1);
-  // The first trees of the forest stand along the north side.
-  for (let x = -10; x < W; x += 17) {
-    const h = 30 + rand() * 34;
-    for (let y = 0; y < h; y++)
-      b.r(
-        x + 12 - (y / h) * 11,
-        134 - h + y,
-        (y / h) * 22,
-        1,
-        (x / 17) & 1 ? "#1b2b2f" : "#213430",
-      );
-  }
-  ground(
-    b,
-    W,
-    130,
-    H,
-    5,
-    "#3f4f3d",
-    ["#4b5c44", "#37463a", "#566848", "#32403a"],
-    ["#5f7450", "#4b5c44"],
-  );
-  b.r(0, 130, W, 5, "#24312f");
-  // Rice terraces: flat water that holds the moon.
-  for (const [x, y, w, h] of [
-    [452, 344, 132, 34],
-    [598, 344, 146, 34],
-    [470, 392, 120, 36],
-    [604, 392, 140, 36],
-    [500, 442, 240, 24],
-  ]) {
-    b.r(x - 4, y - 4, w + 8, h + 8, "#5b5b3e")
-      .r(x - 4, y - 4, w + 8, 1, "#7d7a50")
-      .r(x, y, w, h, "#2a3c58");
-    for (let i = 0; i < (w * h) / 60; i++)
-      b.r(x + rand() * (w - 2), y + 2 + rand() * (h - 6), 1, 4, "#5f8a5a");
-    for (let i = 0; i < w / 16; i++)
-      b.r(
-        x + rand() * (w - 14),
-        y + rand() * h,
-        8 + rand() * 6,
-        1,
-        i % 4 ? "#3a5070" : "#93a9c9",
-      );
-  }
-  for (const [i, line] of CROSS.entries()) road(b, line, 34 - i * 4, 20 + i);
-  for (const [x, y] of [
-    [60, 296],
-    [140, 312],
-    [250, 298],
-    [560, 296],
-    [680, 306],
-  ])
-    b.r(x, y, 26, 1, "#6a573f").r(x + 4, y + 9, 26, 1, "#6a573f");
-  // Wayside stones and an old low wall
-  for (let x = 40; x < 210; x += 13)
-    b.r(x, 176 + Math.sin(x) * 2, 12, 9, stone[2]).r(
-      x,
-      176 + Math.sin(x) * 2,
-      12,
-      2,
-      stone[3],
-    );
   const post = signpost();
   const cows = [cow(0), cow(1)];
   const hut = sprite(104, 84, (s) => {
@@ -794,7 +567,7 @@ export function crossroad() {
   return {
     w: W,
     h: H,
-    bg: b.c,
+    bg: place("simpang", W, H),
     floor: "dirt",
     horizon: 130,
     tune: "crossroad",
@@ -840,17 +613,19 @@ export function crossroad() {
       item(hut, 110, 250, [90, 26]),
       item(make.fence(72), 270, 424, [70, 6]),
       item(make.fence(72), 198, 430, [70, 6]),
-      item(pine(3), 250, 176, [14, 8]),
-      item(pine(9), 316, 168, [14, 8]),
-      item(pine(12), 470, 170, [14, 8]),
-      item(pine(5), 560, 176, [14, 8]),
-      item(pine(8), 640, 168, [14, 8]),
-      item(pine(14), 712, 182, [14, 8]),
-      item(make.tree(41, 84, 118), 590, 264, [18, 8]),
-      item(make.bush(8), 300, 262, [30, 8]),
-      item(make.bush(3), 330, 440, [30, 8]),
-      item(make.bush(13), 60, 420, [30, 8]),
-      item(make.bush(5), 676, 266, [30, 8]),
+      item(tree("bambu1"), 250, 178, [30, 8], { tree: true }),
+      item(tree("pinus2"), 326, 166, [14, 8], { tree: true }),
+      item(tree("pinus4"), 446, 168, [14, 8], { tree: true }),
+      item(tree("kelapa1"), 520, 196, [12, 6], { tree: true }),
+      item(tree("kelapa2"), 652, 192, [12, 6], { tree: true }),
+      item(tree("bambu2"), 722, 214, [30, 8], { tree: true }),
+      item(tree("kelapa3"), 26, 236, [12, 6], { tree: true }),
+      item(tree("mangga1"), 590, 264, [18, 8], { tree: true }),
+      item(tree("semak3"), 300, 262, [30, 8]),
+      item(tree("semak1"), 330, 440, [30, 8]),
+      item(tree("semak2"), 60, 420, [30, 8]),
+      item(tree("semak3"), 676, 266, [30, 8]),
+      wall(125, 185, 172, 8),
       wall(518, 380, 132, 34),
       wall(672, 380, 146, 34),
       wall(530, 430, 120, 34),
@@ -896,12 +671,14 @@ export function crossroad() {
         : on(t, "gt")
           ? [drawGoat({ x: 206, y: 400, dir: 1 }, time)]
           : [],
-    paint(g, ox, oy, t) {
-      // The lantern on the post, and fireflies over the rice
+    // The lantern hangs on the post, so he can walk in front of it.
+    layers: () => [{ z: 270.1, draw(g, ox, oy) {
       g.fillStyle = "#ffcf6b";
       g.fillRect(447 - ox, 214 - oy, 5, 7);
       g.fillStyle = "#5b4a34";
       g.fillRect(446 - ox, 212 - oy, 7, 2);
+    } }],
+    paint(g, ox, oy, t) {
       fireflies(g, ox, oy, t, 14, [460, 330, 290, 130]);
     },
     props: [
@@ -949,12 +726,12 @@ export function crossroad() {
     ],
   };
 }
-function fireflies(g, ox, oy, t, n, [x, y, w, h]) {
+function fireflies(g, ox, oy, t, n, [x, y, w, h], hush = 0) {
   if (t.wx.day > 0.5 || t.wx.rain > 0.5) return;
   const c = t.reduced ? 2 : t.time;
   g.fillStyle = "#d8f29a";
   for (let i = 0; i < n; i++)
-    if (Math.sin(c * 1.7 + i * 2.2) > 0)
+    if (Math.sin(c * 1.7 + i * 2.2) > 0 && !(hush && Math.hypot(x + ((i * 67) % w) - t.me.x, y + ((i * 31) % h) - t.me.y) > (1 - hush) * 420))
       g.fillRect(
         Math.round(x + ((i * 67) % w) + Math.sin(c * 0.7 + i) * 12 - ox),
         Math.round(y + ((i * 31) % h) + Math.cos(c * 0.9 + i) * 8 - oy),
@@ -998,6 +775,8 @@ export const LANTERNS = [
   [232, 204],
   [262, 262],
 ];
+// How long each lantern gets when they show their order.
+const BEAT = 1.05;
 const GOAT = [
   [640, 520],
   [540, 316],
@@ -1007,103 +786,11 @@ const GOAT = [
 export function forest() {
   const W = 860;
   const H = 730;
-  const b = new Brush(W, H);
   const rand = random(301);
-  sky(b, W, 110, 40, 50);
-  for (let x = -10; x < W; x += 11) {
-    const h = 50 + rand() * 60;
-    for (let y = 0; y < h; y++)
-      b.r(
-        x + 9 - (y / h) * 9,
-        124 - h + y,
-        (y / h) * 18,
-        1,
-        x % 2 ? "#16242a" : "#1a2b2c",
-      );
-  }
-  ground(
-    b,
-    W,
-    116,
-    H,
-    9,
-    "#26352f",
-    ["#2f4137", "#1f2c29", "#374b3b", "#243430"],
-    ["#3f5a45", "#2f4137"],
-  );
-  b.r(0, 116, W, 8, "#131d20");
-  PATHS.forEach((p, i) =>
-    road(b, p, i ? 20 : 26, 50 + i, [
-      "#5f5342",
-      "#544939",
-      "#6b5d49",
-      "#4a4134",
-    ]),
-  );
-  for (const [x, y, rx, ry] of [
-    [OAK.x, OAK.y + 14, 150, 92],
-    [CAMP.x, CAMP.y + 14, 84, 44],
-    [180, 256, 88, 40],
-  ])
-    for (let i = 0; i < rx * ry * 0.13; i++) {
-      const a = rand() * 6.3;
-      const r = Math.sqrt(rand());
-      b.r(
-        x + Math.cos(a) * r * rx,
-        y + Math.sin(a) * r * ry,
-        4,
-        2,
-        pick(rand, ["#4d4c3b", "#575443", "#434536", "#5f5a47"]),
-      );
-    }
-  // Pond
-  b.ell(170, 540, 74, 34, "#1c2a2e")
-    .ell(170, 540, 70, 31, "#22344c")
-    .ell(160, 534, 44, 16, "#2c4260");
-  for (let i = 0; i < 16; i++)
-    b.r(
-      116 + rand() * 96,
-      518 + rand() * 42,
-      8 + rand() * 8,
-      1,
-      i % 3 ? "#35506f" : "#93a9c9",
-    );
-  for (let i = 0; i < 700; i++)
-    b.r(
-      rand() * W,
-      130 + rand() * (H - 136),
-      2,
-      1,
-      pick(rand, ["#6b4d34", "#80613b", "#4a5a3a"]),
-    );
-  // Mushrooms that glow a little
-  const caps = [
-    [320, 470],
-    [560, 420],
-    [520, 210],
-    [110, 330],
-    [700, 420],
-    [360, 640],
-    [500, 640],
-    [600, 330],
-  ];
-  for (const [x, y] of caps)
-    for (const [dx, h] of [
-      [0, 6],
-      [7, 4],
-      [-6, 3],
-    ])
-      b.r(x + dx, y - h, 2, h, "#b9c4c9").ell(
-        x + dx + 1,
-        y - h,
-        3,
-        2,
-        "#7fd8c8",
-      );
+  // Mushrooms that glow a little, painted where these say.
+  const caps = [[320, 470], [560, 420], [520, 210], [110, 330], [700, 420], [360, 640], [500, 640], [600, 330], [250, 360], [636, 566]];
   const trees = [];
-  const art = [1, 2, 3, 4, 5].map((i) =>
-    pine(60 + i, 62 + i * 3, 118 + i * 6),
-  );
+  const art = [1, 2, 3, 4, 5].map((i) => tree(`pinus${i}`));
   for (let i = 0; i < 1400 && trees.length < 74; i++) {
     const [x, y] = [18 + rand() * (W - 36), 146 + rand() * (H - 168)];
     if (PATHS.some((p) => toRoad(p, x, y) < 42)) continue;
@@ -1127,9 +814,6 @@ export function forest() {
   }
   const fires = [flame(0), flame(1), flame(2)];
   const lamps = [toro(false), toro(true)];
-  const beast = [hound(0), hound(1)];
-  const beastLeft = beast.map(flip);
-  const knight = (armour ||= [0, 1, 2].map(riderImg));
   const door = (f) =>
     sprite(34, 70, (s) => {
       for (let y = 0; y < 66; y++) {
@@ -1146,35 +830,26 @@ export function forest() {
       }
     });
   const doors = [door(0), door(1), door(2)];
-  // Whoever was in the fight stays where they are when it ends, and walks on
-  // from there instead of turning up somewhere else.
-  const settleFrom = (t, f) => {
-    if (f.ciri) t.hand("ciri", f.ciri.x, f.ciri.y);
-    if (f.boss) t.hand("rider", f.boss.x, f.boss.y);
-  };
   const ring = bout({
     at: [OAK.x, OAK.y + 14],
     win(t, f) {
       const s = t.scene.state;
-      f.won = true;
       t.on.sound("win");
-      const done = () => {
-        settleFrom(t, f);
+      if (f.boss) s.eyes = null;
+      if (f.boss) return t.after(0.5, () => t.direct((q) => thaws(q, f)));
+      f.won = true;
+      s.eyes = null;
+      // Long enough to get his breath back, and for her to clean the sword.
+      t.after(3.4, () => {
         s.fight = null;
         t.vitals(null);
-        t.on.flag(f.kind === "pack" ? "pk-won" : "r6-won");
-        if (f.kind === "pack")
-          return t.think("Quiet. Even the frogs are clapping.");
-        t.after(1.4, () => t.on.arrive("npc:rider"));
-      };
-      if (f.boss)
-        for (let i = 0; i < 4; i++)
-          t.burst(f.boss.x, f.boss.y - 14 - i * 16, "#dff1ff");
-      t.after(1.3, done);
+        t.on.flag("pk-won");
+        t.think("Quiet. Even the frogs are clapping.");
+      });
     },
     lose(t, f) {
       const s = t.scene.state;
-      if (f.kind === "duel") return t.after(0.9, () => beaten(t, f));
+      if (f.kind === "duel") return t.after(0.6, () => t.direct((q) => beaten(q, f)));
       // The first time he goes down out there, somebody has been counting candles.
       if (f.kind === "last" && !on(t, "th-save") && f.boss && f.ciri)
         return t.after(0.6, () =>
@@ -1185,6 +860,7 @@ export function forest() {
           s.fails = (s.fails || 0) + 1;
           Object.assign(t.me, t.free(OAK.x - 30, OAK.y + 60));
           t.snap();
+          s.eyes = lairs(OAK, f.kind === "pack" ? 12 : 6, t);
           s.fight = ring.start(t, f.kind, s.fails);
           if (s.fight.ciri)
             t.speak(s.fight.ciri, "Up. Again. I’ve got you.", "worried");
@@ -1192,32 +868,15 @@ export function forest() {
         }),
       );
     },
-    thrown: (t, f) => beaten(t, f),
+    thrown: (t, f) => t.direct((q) => beaten(q, f)),
   });
-  // The first time, nobody was ever going to win.
-  const beaten = (t, f) => {
-    const s = t.scene.state;
-    t.burst(f.ciri.x, f.ciri.y - 24, "#dff1ff");
-    t.burst(f.boss.x, f.boss.y - 30, "#8ff0b0");
-    t.on.sound("clang");
-    t.on.sound("lose");
-    t.quake(6);
-    t.hand("ciri", f.ciri.x, f.ciri.y);
-    s.fight = null;
-    t.vitals(null);
-    t.on.flag("r4-down");
-    t.after(1.3, () => t.on.arrive("npc:ciri"));
-  };
   return {
     w: W,
     h: H,
-    bg: b.c,
+    bg: place("hutan", W, H),
     floor: "leaves",
-    knight,
     horizon: 116,
-    // The cold comes with the rider, and it goes when he does.
-    forecast: (s, t) =>
-      step(t, "r3", "r6-won") || step(t, "pk-on", "pk-won") ? "frost" : null,
+    // The cold comes with the rider, and it goes when he does: see sky.js.
     tune: (s, t) =>
       s.fight
         ? { duel: "battle", last: "winter", pack: "hunt" }[s.fight.kind]
@@ -1271,13 +930,22 @@ export function forest() {
         face: "down",
         reach: 30,
         mask: helm,
-        when: (t) => step(t, "r6-won", "r6"),
+        sit: "front",
+        when: (t) => step(t, "r6-won", "r6-rider"),
+      },
+      {
+        id: "rider",
+        x: OAK.x + 74,
+        y: OAK.y - 26,
+        face: "down",
+        reach: 30,
+        when: (t) => step(t, "r6-rider", "r6"),
       },
     ],
     items: [
       ...trees,
-      item(oak(), OAK.x + 6, OAK.y - 46, [34, 12]),
-      item(birch(), 735, 508, [12, 8]),
+      item(tree("ek"), OAK.x + 6, OAK.y - 46, [40, 12], { tree: true }),
+      item(tree("birch"), 735, 508, [12, 8], { tree: true }),
       item(
         (s, time) => fires[Math.floor(time * 8) % 3],
         CAMP.x,
@@ -1324,7 +992,7 @@ export function forest() {
       ...(s.door ? [lit(CAMP.x - 78, CAMP.y - 50, 70, "130,240,180", 0.8)] : []),
     ],
     begin(t, s) {
-      Object.assign(s, { fight: null, wait: 0, litten: [], show: -1 });
+      Object.assign(s, { fight: null, iron: null, eyes: null, hush: 0, frost: 0, wait: 0, litten: [], show: -1 });
       s.all = on(t, "lt-lit");
       s.door = (on(t, "wt-door") || on(t, "r6-on")) && !on(t, "r6");
       if (step(t, "gt-caught", "gt"))
@@ -1348,8 +1016,8 @@ export function forest() {
       // The lanterns show their order once the bell has been rung.
       if (s.playing) {
         s.playing.at += dt;
-        const n = Math.floor(s.playing.at / 0.75);
-        const k = s.playing.at % 0.75 < 0.55 ? s.order[n] : -1;
+        const n = Math.floor(s.playing.at / BEAT);
+        const k = s.playing.at % BEAT < BEAT - 0.25 ? s.order[n] : -1;
         if (k !== s.show && k >= 0 && k !== undefined)
           t.on.sound("note", 330 * 1.189 ** k);
         s.show = k ?? -1;
@@ -1364,6 +1032,9 @@ export function forest() {
         const [gx, gy] = GOAT[o.i];
         const d = dist(o, { x: gx, y: gy });
         o.moving = d > 4;
+        // The trail follows it about, or nobody would ever find it in the dark.
+        const spot = t.scene.props.find((p) => p.id === "goat");
+        Object.assign(spot, { x: o.x, y: o.y, mark: [o.x, o.y - 34] });
         if (o.moving) {
           o.x += ((gx - o.x) / d) * Math.min(d, 150 * dt);
           o.y += ((gy - o.y) / d) * Math.min(d, 150 * dt);
@@ -1384,15 +1055,27 @@ export function forest() {
       const near = Math.hypot((me.x - OAK.x) / 1.4, me.y - OAK.y) < 62;
       s.wait = Math.max(0, s.wait - dt);
       if (!s.fight && near && !s.wait) {
-        if (step(t, "r3", "r4-met")) {
-          s.wait = 2.5;
-          t.stop();
-          t.on.sound("horn");
-          return t.on.arrive("npc:ciri");
+        const comes = step(t, "r3", "r4-met") || ((step(t, "r4-met", "r4-down") || step(t, "r6-on", "r6-won")) && !s.iron);
+        if (comes) return t.direct((q) => arrives(q, OAK));
+        for (const [id, kind] of [["r4-down", "duel"], ["r6-won", "last"]])
+          if (s.iron && !on(t, id) && on(t, kind === "duel" ? "r4-met" : "r6-on")) {
+            s.fight = ring.start(t, kind, s.fails);
+            Object.assign(s.fight.boss, { x: s.iron.x, y: s.iron.y });
+            return void (s.iron = null);
+          }
+        if (step(t, "pk-on", "pk-won")) {
+          const set = () => (s.fight = ring.start(t, "pack", s.fails));
+          return t.direct(function* (q) {
+            // They have been waiting for him, and he knows how many there are.
+            if (s.fails) {
+              s.eyes = lairs(OAK, 12, q);
+              q.on.sound("howl");
+              yield 1.1;
+              yield q.says(q.me, "Still here, then. So am I.");
+            } else yield* circled(q, OAK);
+            set();
+          });
         }
-        if (step(t, "r4-met", "r4-down")) return void (s.fight = ring.start(t, "duel", s.fails));
-        if (step(t, "r6-on", "r6-won")) return void (s.fight = ring.start(t, "last", s.fails));
-        if (step(t, "pk-on", "pk-won")) return void (s.fight = ring.start(t, "pack", s.fails));
       }
       if (!s.fight) return;
       ring.tick(t, s.fight, dt);
@@ -1400,31 +1083,29 @@ export function forest() {
     },
     actors(s, time, t) {
       const list = s.fight
-        ? ring.actors(s.fight, time, t, {
-            hound: beast,
-            houndLeft: beastLeft,
-            rider: knight,
-          })
+        ? ring.actors(s.fight, time, t)
         : [];
-      if (step(t, "r3", "r4-down") && !s.fight)
-        list.push({
-          img: knight[Math.floor(time * 2) % 2],
-          x: OAK.x + 90,
-          y: OAK.y - 20,
-          z: OAK.y - 20,
-          shade: 34,
-        });
+      if (s.eyes) list.push(...lurking(s.eyes, t));
+      if (s.iron && !s.fight) list.push(...looming(s.iron, t));
       if (step(t, "gt-on", "gt")) list.push(drawGoat(s.goat, time));
       return list;
     },
+    layers: (s) => (s.frost ? [frozen(s.frost, OAK)] : []),
     paint(g, ox, oy, t) {
       const s = this.state;
-      fireflies(g, ox, oy, t, 22, [60, 160, 740, 520]);
+      fireflies(g, ox, oy, t, 22, [60, 160, 740, 520], s.hush);
       if (s.fight) ring.paint(g, ox, oy, t, s.fight);
     },
     // After the dark has been laid over everything, so sparks are light.
     over(g, t) {
-      const { fight } = this.state;
+      const { fight, frost, eyes: seen } = this.state;
+      if (frost) {
+        g.globalAlpha = 0.13 * frost;
+        g.fillStyle = "#6fa8d8";
+        g.fillRect(0, 0, t.w, t.h);
+        g.globalAlpha = 1;
+      }
+      if (seen) eyes(g, seen, t);
       if (!fight) return;
       ring.sparks(g, t, fight);
       ring.veil(g, t, fight);
@@ -1542,64 +1223,13 @@ export function bar(g, t, k, color, y = 34) {
 export function hill() {
   const W = 640;
   const H = 400;
-  const b = new Brush(W, H);
-  const rand = random(909);
-  sky(b, W, 170, 3, 260);
-  // The band across the middle of the sky
-  for (let i = 0; i < 900; i++) {
-    const x = rand() * W;
-    const y = 66 - (x - W / 2) * 0.16 + (rand() + rand() + rand() - 1.5) * 34;
-    if (y > 0 && y < 140)
-      b.r(x, y, 1, 1, pick(rand, ["#5a6796", "#6f7bab", "#8d97c2", "#46527e"]));
-  }
-  ridge(b, W, 158, 74, 120, "#1b2440", 0.4);
-  ridge(b, W, 160, 30, 46, "#1a2634", 2);
-  // The sea, and the whole town being awake
-  b.r(0, 150, W, 34, "#1d2a44");
-  for (let i = 0; i < 70; i++)
-    b.r(rand() * W, 152 + rand() * 12, 6 + rand() * 9, 1, "#33476b");
-  for (let x = 60; x < 420; x += 9) {
-    const h = 8 + rand() * 16;
-    b.r(x, 176 - h, 9, h + 8, "#141a2a");
-    for (let y = 178 - h; y < 178; y += 4)
-      if (rand() > 0.45)
-        b.r(x + 2 + rand() * 4, y, 2, 2, pick(rand, ["#ffc66d", "#ffe3a6", "#e58b42"]));
-  }
-  for (let x = 70; x < 420; x += 34)
-    b.r(x, 176, 2, 2, "#ffe9b8").r(x, 182, 2, 1, "#c98a4b");
-  b.r(520, 164, 14, 18, "#1c2230").r(524, 170, 3, 3, "#ffc66d").ell(540, 176, 6, 6, "#232b3b");
-  ground(
-    b,
-    W,
-    184,
-    H,
-    14,
-    "#3a4a3c",
-    ["#46583f", "#324036", "#516545", "#2c3a34"],
-    ["#5f7450", "#46583f"],
-  );
-  b.r(0, 184, W, 4, "#1c2828");
-  for (let x = 0; x < W; x += 5)
-    b.r(x, 182 - rand() * 4, 2, 6, rand() > 0.5 ? "#46583f" : "#5f7450");
-  road(
-    b,
-    [
-      [120, 400],
-      [140, 320],
-      [260, 280],
-      [420, 270],
-      [520, 280],
-    ],
-    20,
-    71,
-  );
   const eyes = scope();
   const bees = hive();
   const flags = make.bulbs(150, 12, 20);
   return {
     w: W,
     h: H,
-    bg: b.c,
+    bg: place("bukit", W, H),
     floor: "grass",
     horizon: 170,
     forecast: (s, t) =>
@@ -1628,12 +1258,12 @@ export function hill() {
       item(make.bench(), 320, 246, [54, 12]),
       item(eyes, 414, 250, [24, 8]),
       item(bees, 540, 240, [24, 8]),
-      item(make.tree(33, 84, 118), 586, 262, [18, 8]),
-      item(pine(4), 40, 250, [14, 8]),
+      item(tree("mangga2"), 586, 262, [18, 8], { tree: true }),
+      item(tree("kelapa2"), 40, 250, [12, 6], { tree: true }),
       item(make.fence(110), 120, 206, null),
       item(make.fence(110), 250, 206, null),
-      item(make.bush(6), 610, 360, [30, 8]),
-      item(make.bush(10), 40, 372, [30, 8]),
+      item(tree("semak1"), 610, 360, [30, 8]),
+      item(tree("semak2"), 40, 372, [30, 8]),
       item(make.crate(["#c4a05a", "#96332f"]), 490, 240, [24, 10]),
       item(flags.c, 498, 190, null, { above: 200 }),
     ],

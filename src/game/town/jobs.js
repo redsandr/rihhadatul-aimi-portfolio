@@ -1,6 +1,7 @@
 // Work that happens in rooms that already exist: a supper table on the street,
 // loose thesis pages, a fishing line, a delivery round, and the detective who
 // finally sits down somewhere.
+import { bite } from "./ground.js";
 import * as make from "./props.js";
 import { RAMP, sprite } from "./brush.js";
 import { bar, owls } from "./wilds.js";
@@ -19,6 +20,11 @@ const FIRE = "255,176,92";
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const on = (t, id) => t.flags.has(id);
 const step = (t, a, z) => on(t, a) && !on(t, z);
+// They've put the map together, and the street is laying a table for them.
+const supperFirst = (t) =>
+  step(t, "r2", "sp2") && !on(t, "in-crossroad") && !on(t, "r4-met")
+    ? "Not yet. They’re moving the crates about at the stall, and it’s for us. The road’s still going to be there after supper."
+    : null;
 
 // A small table, empty or laid for supper.
 const board = (n) =>
@@ -121,7 +127,7 @@ export function employ(scenes) {
       in: [1428, 322],
       lock: (t) =>
         on(t, "has-map")
-          ? null
+          ? supperFirst(t)
           : "The road goes on past the last lamp. Without a map I’d be back here in an hour. Or never.",
     },
   ];
@@ -340,8 +346,8 @@ export function employ(scenes) {
         !s.fish ? "Cast the line" : s.fish.bite ? "Pull it in!" : "Wait for it",
       act: (s, t) => {
         if (!s.fish) {
-          // They bite better in the rain. Every fisherman says so.
-          s.fish = { at: 0, when: (t.wetness ? 0.9 : 1.8) + Math.random() * (t.wetness ? 1.6 : 2.6) };
+          // They bite better in the rain, and for a while after it.
+          s.fish = { at: 0, when: (1.8 + Math.random() * 2.6) * bite(t) };
           t.me.face = "down";
           return ["cast", ""];
         }
@@ -428,7 +434,7 @@ export function employ(scenes) {
       in: [48, 306],
       lock: (t) =>
         on(t, "has-map")
-          ? null
+          ? supperFirst(t)
           : "A road going west, out of the game. It wasn’t here before. I’d want a map for that.",
     },
   ];

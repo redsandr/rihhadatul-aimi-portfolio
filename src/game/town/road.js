@@ -2,22 +2,9 @@
 // already in the middle of it, never with a marker. Sebas keeps his own feet:
 // he can help, stand and watch, or walk past, and the road remembers which.
 import { canvas, sprite } from "./brush.js";
-import { person } from "./people.js";
 import { beat } from "../pace.js";
 import { ERRANDS } from "./errands.js";
 import { dist, near, on, partOf, press, put, say, still } from "./way.js";
-
-const DARK = ["#1b1620", "#2c2430", "#463a45"];
-const GREY = ["#4c4650", "#7a7480", "#a29ca4"];
-const LEGS = ["#231d2a", "#352d3b"];
-const looks = {
-  puller: { hair: DARK, coat: ["#4a3a2a", "#8a6a48", "#b08a5e"], legs: LEGS, style: "cap", cloth: ["#3f5a4a", "#5f8068"], beard: true },
-  reader: { hair: GREY, coat: ["#3c4636", "#5b6342", "#777b50"], legs: LEGS, style: "peci", beard: true },
-  waiter: { hair: DARK, coat: ["#303c59", "#4b5c78", "#7e8791"], legs: LEGS, style: "hijab", cloth: ["#5b434a", "#8f6a74", "#b9929a"] },
-  singer: { hair: DARK, coat: ["#6b2430", "#a4483f", "#c96b57"], legs: LEGS, style: "hijab", cloth: ["#80613b", "#c4a05a", "#e5cf8b"] },
-};
-const made = {};
-const sheet = (id) => (made[id] ||= person(looks[id]));
 
 // ------------------------------------------------------------- what's in it
 const cart = sprite(86, 60, (b) => {
@@ -54,7 +41,7 @@ const shape = (img) => {
 };
 
 // ------------------------------------------------------------ small helpers
-const come = (t, id, x, y, more) => t.actor(`way-${id}`, x, y, { sheet: sheet(id), mute: true, vanish: true, ...more });
+const come = (t, id, x, y, more) => t.actor(`way-${id}`, x, y, { sheet: t.guest(`way-${id}`), mute: true, vanish: true, ...more });
 // Three answers in a panel. Closing it is an answer too.
 function* ask(t, w, more) {
   w.ask = { ...more, picked: null };
@@ -426,8 +413,16 @@ export function wayside(t, dt) {
     t.wayDone = false;
   }
   let w = t.way;
+  // Not now. Whoever was out here for something else has run for it.
+  if (w && t.danger) {
+    for (const p of t.stage) if (p.mute) Object.assign(p, { vanish: false, flees: true });
+    t.stage = t.stage.filter((p) => !p.mute);
+    t.way = null;
+    t.wayDone = true;
+    w = null;
+  }
   // A mission he's in the middle of comes before anybody on the road.
-  if (!w && !t.trip && !t.held && !t.bike.on && !t.scene.state?.fight) {
+  if (!w && !t.trip && !t.held && !t.bike.on && !t.danger) {
     const e = ERRANDS.find((q) => q.at === t.sceneId && q.when(t));
     if (e) {
       w = t.way = { e, cue: 0, met: true, errand: true };
@@ -435,7 +430,7 @@ export function wayside(t, dt) {
     }
   }
   if (!w) {
-    if (t.wayDone || t.trip || t.held || t.scene.state?.fight || (t.wayWait -= dt) > 0) return;
+    if (t.wayDone || t.trip || t.held || t.danger || (t.wayWait -= dt) > 0) return;
     const e = choose(t);
     t.wayDone = true;
     if (!e) return;

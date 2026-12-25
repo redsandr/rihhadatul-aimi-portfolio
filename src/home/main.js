@@ -1,12 +1,14 @@
 import "@fontsource/jersey-20/latin.css";
 import "./style.css";
 import { Town } from "../game/town/Town.js";
+import { kota } from "../game/town/kota.js";
 
 // The right half is the real game, running in its title mode.
 const stage = document.querySelector(".stage");
 document.fonts
   .load('20px "Jersey 20"')
   .catch(() => {})
+  .then(kota)
   .then(() => {
     const quiet = () => {};
     new Town(stage.querySelector("canvas"), {

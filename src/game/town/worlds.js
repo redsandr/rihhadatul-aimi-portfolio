@@ -1,10 +1,14 @@
 // Three games Sebas loves, as places to walk into through the console at home.
 // Fan tributes, drawn and written from scratch: the mill (Kingdom Come:
 // Deliverance), the ward (Fran Bow) and the dungeon (Fear & Hunger).
-import { Brush, RAMP, random, sprite } from "./brush.js";
+import { gear, place, tree } from "./kota.js";
+import { RAMP, random, sprite } from "./brush.js";
 import * as make from "./props.js";
+import { dance } from "./dance.js";
+import { seized } from "./caught.js";
+import { flame } from "./wilds.js";
 
-const { wood, steel, cream, red, stone } = RAMP;
+const { wood, steel, red, stone } = RAMP;
 const lit = (x, y, r, color, power = 1, flicker = 0, key) => ({
   x,
   y,
@@ -107,128 +111,12 @@ const LAMPS = [
   [410, 262],
 ];
 const atTable = (t) =>
-  (t.flags.has("t1-empty") || t.flags.has("t1-sit")) && !t.flags.has("t2-on");
+  (t.flags.has("t1-empty") || t.flags.has("t1-sit")) && !t.flags.has("t2");
 const soaked = (t) => t.flags.has("t1") && t.wetness > 0 && t.sceneId === "mill" && !t.me.sit;
 export function mill() {
   const W = 640;
   const H = 420;
-  const b = new Brush(W, H);
-  const rand = random(1403);
-  b.r(0, 0, W, 130, "#1b2036");
-  for (let y = 0; y < 130; y++)
-    b.r(0, y, W, 1, `rgb(${24 + y * 0.35},${30 + y * 0.34},${54 + y * 0.32})`);
-  for (let i = 0; i < 70; i++) b.r(rand() * W, rand() * 80, 1, 1, "#e7d8b8");
-  for (let x = 0; x < W; x++) {
-    const h = 26 + Math.sin(x / 61) * 12 + Math.sin(x / 17) * 3;
-    b.r(x, 130 - h, 1, h, "#1f2a33");
-  }
-  b.r(0, 128, W, H - 128, "#4c5b3c");
-  for (let i = 0; i < 5200; i++)
-    b.r(
-      rand() * W,
-      128 + rand() * (H - 128),
-      1 + rand() * 3,
-      1,
-      ["#57683f", "#435235", "#617347", "#3c4a31"][Math.floor(rand() * 4)],
-    );
-  for (let i = 0; i < 500; i++) {
-    const [x, y] = [rand() * W, 134 + rand() * (H - 140)];
-    b.r(x, y - 3, 1, 4, "#6c8050").r(x + 1, y - 2, 1, 2, "#57683f");
-  }
-  // Path from the gate to the door, and a trodden dancing ground
-  for (let i = 0; i < 1500; i++) {
-    const y = 176 + rand() * (H - 176);
-    const x = W / 2 + Math.sin(y / 38) * 14 + (rand() - 0.5) * 46;
-    b.r(
-      x,
-      y,
-      3 + rand() * 4,
-      2,
-      ["#8a7355", "#7d684c", "#96805f"][Math.floor(rand() * 3)],
-    );
-  }
-  for (let i = 0; i < 900; i++) {
-    const a = rand() * 6.3;
-    const r = Math.sqrt(rand());
-    b.r(
-      330 + Math.cos(a) * r * 74,
-      262 + Math.sin(a) * r * 26,
-      4,
-      2,
-      ["#8a7355", "#96805f", "#7d684c"][Math.floor(rand() * 3)],
-    );
-  }
-  // Stream on the right, with moonlight
-  for (let y = 128; y < H; y++) {
-    const x = 596 + Math.sin(y / 30) * 7;
-    b.r(x - 5, y, W - x + 5, 1, "#33402f").r(x, y, W - x, 1, "#2f4660");
-    if (y % 5 === 0) b.r(x + 6 + ((y * 7) % 20), y, 12, 1, "#6f8fb0");
-  }
-  // The mill: stone below, beams and plaster above, thatch on top
-  b.r(196, 92, 180, 84, stone[2]);
-  for (let y = 0; y < 10; y++)
-    for (let x = 0; x < 16; x++)
-      b.r(
-        196 + x * 12 - (y % 2) * 5,
-        118 + y * 6,
-        11,
-        5,
-        ["#7a7770", "#6d6a66", "#88857d", "#62605e"][Math.floor(rand() * 4)],
-      );
-  b.r(190, 58, 192, 60, "#c9b894").r(190, 58, 192, 2, "#e0d2b2");
-  for (const x of [190, 236, 284, 332, 378]) b.r(x, 58, 5, 60, wood[1]);
-  b.r(190, 58, 192, 4, wood[1])
-    .r(190, 114, 192, 5, wood[1])
-    .line(241, 112, 280, 64, wood[1], 4)
-    .line(337, 64, 374, 112, wood[1], 4);
-  for (let i = 0; i < 46; i++) {
-    const w = 214 - i * 2.4;
-    b.r(
-      286 - w / 2,
-      62 - i,
-      w,
-      1,
-      i % 4 ? ["#8f7446", "#9c8150", "#80673d"][i % 3] : "#6b5532",
-    );
-  }
-  b.r(250, 74, 22, 24, "#4a3123")
-    .r(253, 77, 16, 18, "#ffc66d")
-    .r(260, 77, 2, 18, "#4a3123")
-    .r(253, 85, 16, 2, "#4a3123");
-  b.r(302, 74, 22, 24, "#4a3123")
-    .r(305, 77, 16, 18, "#ffc66d")
-    .r(312, 77, 2, 18, "#4a3123")
-    .r(305, 85, 16, 2, "#4a3123");
-  b.r(268, 122, 36, 54, wood[0]).r(271, 125, 30, 51, wood[2]);
-  for (let i = 0; i < 5; i++) b.r(271 + i * 6, 125, 1, 51, wood[1]);
-  b.r(294, 150, 3, 4, "#c4a05a").r(262, 174, 48, 5, stone[3]);
-  b.r(0, 410, W, 10, "#2f3a29").r(W / 2 - 24, 404, 48, 16, "#8a7355");
-  for (const x of [W / 2 - 28, W / 2 + 24])
-    b.r(x, 388, 5, 32, wood[1]).r(x, 388, 5, 2, wood[3]);
-
-  const wheel = (f) =>
-    sprite(78, 80, (s) => {
-      const a0 = (f * Math.PI) / 16;
-      for (let i = 0; i < 8; i++) {
-        const a = a0 + (i * Math.PI) / 4;
-        s.line(
-          38,
-          40,
-          38 + Math.cos(a) * 32,
-          40 + Math.sin(a) * 32,
-          wood[2],
-          3,
-        );
-        s.r(35 + Math.cos(a) * 34, 37 + Math.sin(a) * 34, 8, 8, wood[1]);
-      }
-      for (let i = 0; i < 90; i++) {
-        const a = (i / 90) * Math.PI * 2;
-        s.r(37 + Math.cos(a) * 32, 39 + Math.sin(a) * 32, 3, 3, wood[3]);
-        s.r(38 + Math.cos(a) * 21, 40 + Math.sin(a) * 21, 2, 2, wood[2]);
-      }
-      s.ell(39, 41, 5, 5, wood[1]).ell(39, 41, 2, 2, steel[3]);
-    });
-  const wheels = [0, 1, 2, 3].map(wheel);
+  const wheels = [0, 1, 2, 3].map((f) => gear(`roda${f}`));
   const cross = (on) =>
     sprite(24, 40, (s) => {
       s.r(10, 4, 4, 28, wood[2])
@@ -239,50 +127,10 @@ export function mill() {
       if (on) s.r(18, 24, 3, 4, "#ffcf6b").r(19, 23, 1, 2, "#fff0c4");
     });
   const crosses = [cross(false), cross(true)];
-  const lantern = (on) =>
-    sprite(20, 66, (s) => {
-      s.r(9, 8, 3, 56, wood[2]).r(9, 8, 1, 56, wood[3]).r(3, 6, 14, 3, wood[1]);
-      if (on !== null)
-        s.r(3, 10, 9, 12, "#2b2230").r(5, 12, 5, 8, on ? "#ffcf6b" : "#463a45");
-    });
-  const lanterns = [lantern(null), lantern(true)];
-  const cart = (n) =>
-    sprite(72, 42, (s) => {
-      s.r(4, 18, 58, 12, wood[2])
-        .r(4, 18, 58, 2, wood[4])
-        .r(4, 24, 58, 1, wood[1])
-        .line(60, 20, 71, 26, wood[2], 3);
-      s.ell(18, 32, 8, 8, wood[1])
-        .ell(18, 32, 5, 5, wood[3])
-        .ell(46, 32, 8, 8, wood[1])
-        .ell(46, 32, 5, 5, wood[3]);
-      for (let i = 0; i < n; i++)
-        s.ell(15 + i * 17, 12, 8, 7, "#d8c19a").r(
-          12 + i * 17,
-          4,
-          6,
-          3,
-          "#a5895f",
-        );
-    });
-  const carts = [0, 1, 2, 3].map(cart);
-  const stoneBase = sprite(54, 34, (s) => {
-    s.ell(27, 22, 24, 8, stone[1])
-      .ell(27, 18, 24, 8, stone[3])
-      .ell(27, 14, 18, 6, stone[2])
-      .ell(27, 11, 18, 6, stone[4])
-      .ell(27, 11, 4, 2, stone[0])
-      .r(26, 0, 3, 11, wood[2]);
-  });
-  const oven = sprite(48, 50, (s) => {
-    s.ell(24, 24, 20, 20, "#a5714f")
-      .r(4, 24, 40, 20, "#8f5f43")
-      .ell(24, 32, 10, 9, "#2b1a18")
-      .r(14, 32, 20, 9, "#2b1a18")
-      .ell(24, 36, 7, 4, "#e58b42")
-      .r(3, 44, 42, 3, stone[2])
-      .r(30, 0, 7, 12, "#6b4a3a");
-  });
+  const lanterns = [gear("lentera0"), gear("lentera1")];
+  const carts = [0, 1, 2, 3].map((n) => gear(`gerobak${n}`));
+  const stoneBase = gear("giling");
+  const oven = gear("tungku");
   const bread = sprite(20, 12, (s) =>
     s
       .ell(10, 7, 8, 4, "#c98a4b")
@@ -290,22 +138,10 @@ export function mill() {
       .line(6, 5, 8, 8, "#80613b")
       .line(11, 4, 13, 8, "#80613b"),
   );
-  const table = (full) =>
-    sprite(84, 34, (s) => {
-      s.block(3, 8, 78, 14, 6, wood)
-        .r(8, 27, 5, 6, wood[1])
-        .r(71, 27, 5, 6, wood[1])
-        .r(38, 1, 5, 9, cream[4])
-        .r(39, 0, 3, 2, "#ffcf6b");
-      if (full)
-        s.ell(20, 13, 9, 3, "#e9e4d8")
-          .r(14, 11, 12, 2, "#8a4a2c")
-          .ell(62, 13, 9, 3, "#e9e4d8")
-          .ell(62, 11, 6, 3, "#c98a4b")
-          .r(30, 8, 5, 6, "#785a45")
-          .r(48, 8, 5, 6, "#785a45");
-    });
-  const tables = [table(false), table(true)];
+  const tables = [gear("meja0"), gear("meja1")];
+  const fires = [flame(0), flame(1), flame(2)];
+  const logs = sprite(40, 40, (b) => b.line(8, 34, 30, 30, wood[2], 4).line(10, 29, 32, 35, wood[1], 4).ell(20, 35, 14, 3, "#5a5048"));
+  const blaze = (t) => (t.scene.state.blaze = t.wx.day < 0.5);
   const herb = (h) =>
     sprite(16, 22, (s) => {
       const [p, q] = h.petals;
@@ -324,7 +160,7 @@ export function mill() {
   return {
     w: W,
     h: H,
-    bg: b.c,
+    bg: place("kincir", W, H),
     bounds: [16, 184, 588, H - 14],
     exit: [W / 2, H - 18],
     door: "home",
@@ -359,7 +195,8 @@ export function mill() {
         face: "left",
         reach: 40,
         eat: "bread",
-        when: (t) => step(t, "t1-sit", "t2-on") && !soaked(t),
+        // She stays where she is and finishes her supper while he does the sacks.
+        when: (t) => step(t, "t1-sit", "t2") && !soaked(t),
       },
     ],
     floor: "grass",
@@ -370,12 +207,13 @@ export function mill() {
     horizon: 129,
     // Her game was paused, so the sun only moves when somebody's playing.
     hour: (t) => {
-      if (!on(t, "t1")) return 20;
-      if (!on(t, "t3-on")) return 8;
-      if (!on(t, "t4-on")) return 15;
+      // Always the good end of the light: gold, then fire.
+      if (!on(t, "t1")) return 18.5;
+      if (!on(t, "t3-on")) return 6.9;
+      if (!on(t, "t4-on")) return 17.3;
       if (!on(t, "t5-on")) return 22;
-      if (!on(t, "t5")) return 18.4;
-      return [7, 12, 17.8, 21][t.hop % 4];
+      if (!on(t, "t5")) return 18.9;
+      return [6.7, 17.3, 18.6, 21][t.hop % 4];
     },
     forecast: (s, t) =>
       (atTable(t) && !on(t, "t1")) || step(t, "t4-on", "t4") || step(t, "t5-on", "t5") ? "clear" : null,
@@ -398,6 +236,8 @@ export function mill() {
       ),
       item(stoneBase, 452, 226, [48, 14]),
       item(oven, 166, 204, [42, 14]),
+      // Lit as soon as it's too dark to see each other's faces.
+      item((s, time, t) => (blaze(t) ? fires[Math.floor(time * 7) % 3] : logs), 222, 326, [26, 8]),
       item(
         (s, _, t) => (step(t, "t1-on", "t1-bread") ? bread : null),
         166,
@@ -406,7 +246,7 @@ export function mill() {
         { above: 12 },
       ),
       item(
-        (s, _, t) => tables[+step(t, "t1-bread", "t2-on")],
+        (s, _, t) => tables[+step(t, "t1-bread", "t2")],
         520,
         270,
         [76, 14],
@@ -427,11 +267,11 @@ export function mill() {
           null,
         ),
       ),
-      item(make.tree(14, 84, 118), 40, 208, [18, 8]),
-      item(make.tree(23, 80, 112), 560, 206, [18, 8]),
-      item(make.bush(8), 28, 378, [30, 8]),
-      item(make.bush(17), 560, 398, [30, 8]),
-      item(make.bush(4), 196, 392, [30, 8]),
+      item(tree("mangga1"), 40, 208, [18, 8], { tree: true }),
+      item(tree("birch"), 566, 206, [12, 8], { tree: true }),
+      item(tree("semak3"), 28, 378, [30, 8]),
+      item(tree("semak3"), 560, 398, [30, 8]),
+      item(tree("semak2"), 196, 392, [30, 8]),
     ],
     lights: [
       lit(261, 88, 70, FIRE, 0.95),
@@ -443,7 +283,7 @@ export function mill() {
       lit(118, 320, 70, "150,180,220", 0.35),
       lit(620, 260, 90, "120,150,210", 0.5),
     ],
-    mood: () => [],
+    mood: (s, time) => (s.blaze ? [lit(222, 308, 104, "255,166,84", 1, 0.12)] : []),
     smoke: [[172, 154]],
     // Cart, stone, cart, stone.
     aim: (s, t) =>
@@ -665,7 +505,10 @@ export function mill() {
         gone: (s, t) =>
           on(t, "t5") || ![1, 2, 3].every((k) => on(t, `t5-${k}`)),
         verb: "Ask Theresa to dance",
-        open: "dance",
+        act: (s, t) => {
+          t.direct((q) => dance(q, { id: "theresa", at: [330, 300], open: "dance", ask: ["Oh. ... You meant it. Wait. My hands are all flour. There.", "shy"] }));
+          return ["cloth", ""];
+        },
       },
       {
         id: "well",
@@ -713,158 +556,9 @@ const FINDS = [
 export function ward() {
   const W = 520;
   const H = 330;
-  const paint = (other) => {
-    const b = new Brush(W, H);
-    const rand = random(other ? 13 : 7);
-    b.r(0, 0, W, H, other ? "#0d0709" : "#16181a");
-    b.r(8, 14, W - 16, 88, other ? "#4a1d24" : "#8fa79a")
-      .r(8, 66, W - 16, 36, other ? "#32141b" : "#6f8a80")
-      .r(8, 64, W - 16, 3, other ? "#6b2430" : "#b9cabb");
-    for (let x = 8; x < W - 8; x += 24)
-      b.r(x, 14, 1, 50, other ? "#3b161d" : "#839c90");
-    for (let j = 0; j * 18 < H - 118; j++)
-      for (let i = 0; i * 18 < W - 16; i++)
-        b.r(
-          8 + i * 18,
-          102 + j * 18,
-          Math.min(18, W - 16 - i * 18),
-          Math.min(18, H - 118 - j * 18),
-          (i + j) % 2
-            ? other
-              ? "#3a1a20"
-              : "#c9c2ae"
-            : other
-              ? "#1c0f14"
-              : "#5e6b6a",
-        );
-    // Window, clock, drawings by children
-    b.r(60, 24, 60, 38, other ? "#1a0b10" : "#50605c").r(
-      64,
-      28,
-      52,
-      30,
-      other ? "#a8352a" : "#2f3f5e",
-    );
-    for (let i = 0; i < 4; i++)
-      b.r(74 + i * 11, 28, 2, 30, other ? "#1a0b10" : "#50605c");
-    if (!other) b.ell(100, 38, 5, 5, "#e7d8b8");
-    else
-      b.ell(90, 43, 13, 9, "#e6dfd0")
-        .ell(90, 43, 5, 6, "#7d1f1c")
-        .ell(90, 43, 2, 4, "#0d0709");
-    b.r(292, 30, 28, 58, wood[1])
-      .r(295, 33, 22, 52, other ? "#1a0b10" : wood[2])
-      .ell(306, 44, 8, 8, cream[4])
-      .r(306, 38, 1, 6, "#1d1724")
-      .r(306, 44, 5, 1, "#1d1724");
-    if (other)
-      for (let i = 0; i < 6; i++)
-        b.r(297 + i * 3, 60, 2, 5, cream[4])
-          .r(297 + i * 3, 74, 2, -4, cream[4])
-          .r(297 + i * 3, 71, 2, 5, cream[4]);
-    else b.r(305, 58, 2, 14, "#c4a05a").ell(306, 74, 4, 4, "#c4a05a");
-    for (const [x, c] of [
-      [150, "#d2566a"],
-      [186, "#5a63b0"],
-      [222, "#6fae7a"],
-    ]) {
-      b.r(x, 30, 24, 20, "#efe8d6")
-        .ell(x + 12, 40, 5, 5, c)
-        .r(x + 11, 34, 2, 3, c);
-      if (other)
-        b.r(x + 9, 39, 2, 2, "#0d0709")
-          .r(x + 14, 39, 2, 2, "#0d0709")
-          .r(x + 8, 43, 9, 1, "#0d0709");
-    }
-    if (other) {
-      for (let i = 0; i < 22; i++) {
-        let x = rand() * W;
-        let y = 14;
-        for (let k = 0; k < 16 + rand() * 18; k++) {
-          b.r(x, y, 2, 4, "#140a0e");
-          x += (rand() - 0.5) * 7;
-          y += 3;
-        }
-      }
-      for (let i = 0; i < 34; i++) {
-        const [x, y] = [14 + rand() * (W - 30), 116 + rand() * (H - 150)];
-        b.ell(
-          Math.round(x),
-          Math.round(y),
-          2 + Math.round(rand() * 7),
-          1 + Math.round(rand() * 2),
-          "#7d1f1c55",
-        );
-      }
-      for (const [x, y] of [
-        [36, 84],
-        [260, 40],
-        [476, 50],
-        [368, 28],
-      ])
-        b.ell(x, y, 5, 3, "#e6dfd0").ell(x, y, 2, 2, "#0d0709");
-    } else {
-      for (let i = 0; i < 60; i++)
-        b.r(
-          10 + rand() * (W - 24),
-          110 + rand() * (H - 140),
-          2 + rand() * 6,
-          1,
-          "#4b575622",
-        );
-    }
-    b.r(0, 6, W, 9, other ? "#1a0b10" : "#50605c")
-      .r(0, H - 17, W, 17, other ? "#1a0b10" : "#39454a")
-      .r(0, 6, 8, H, other ? "#1a0b10" : "#39454a")
-      .r(W - 8, 6, 8, H, other ? "#1a0b10" : "#39454a");
-    b.r(W / 2 - 20, H - 17, 40, 17, "#3d3040");
-    return b.c;
-  };
-  const rooms = [paint(false), paint(true)];
-  const bed = (other) =>
-    sprite(74, 46, (s) => {
-      s.r(3, 4, 4, 40, steel[other ? 1 : 3])
-        .r(67, 10, 4, 34, steel[other ? 1 : 3])
-        .r(5, 14, 64, 20, other ? "#7d5a5a" : "#e6e6dd")
-        .r(5, 14, 64, 2, other ? "#a87a72" : "#ffffff")
-        .r(5, 32, 64, 5, other ? "#3b161d" : "#aeb9b2")
-        .r(8, 12, 16, 11, other ? "#c9a99a" : "#f7f7f0")
-        .r(30, 14, 39, 19, other ? "#6b2430" : "#7ea6a0");
-      if (other) s.r(44, 20, 3, 3, "#ffcf6b").r(52, 20, 3, 3, "#ffcf6b");
-    });
-  const beds = [bed(false), bed(true)];
-  const wardrobe = (other, open) =>
-    sprite(60, 86, (s) => {
-      s.r(3, 3, 54, 78, wood[other ? 0 : 1])
-        .r(6, 7, 48, 72, open ? "#120b10" : wood[other ? 1 : 2])
-        .r(3, 3, 54, 3, wood[other ? 2 : 4]);
-      if (!open)
-        s.r(29, 7, 2, 72, wood[0])
-          .r(25, 42, 3, 5, "#c4a05a")
-          .r(32, 42, 3, 5, "#c4a05a");
-      else {
-        s.ell(30, 64, 11, 9, "#17121b")
-          .ell(30, 50, 8, 7, "#17121b")
-          .r(23, 40, 4, 6, "#17121b")
-          .r(33, 40, 4, 6, "#17121b")
-          .r(25, 49, 4, 3, "#ffcf6b")
-          .r(32, 49, 4, 3, "#ffcf6b")
-          .r(27, 49, 1, 3, "#17121b")
-          .r(33, 49, 1, 3, "#17121b")
-          .r(25, 58, 10, 2, "#3f8f8a");
-      }
-      if (other && !open)
-        s.ell(20, 28, 5, 3, "#e6dfd0")
-          .ell(20, 28, 2, 2, "#0d0709")
-          .ell(41, 28, 5, 3, "#e6dfd0")
-          .ell(41, 28, 2, 2, "#0d0709");
-    });
-  const wardrobes = [
-    wardrobe(false, false),
-    wardrobe(true, false),
-    wardrobe(false, true),
-    wardrobe(true, true),
-  ];
+  const rooms = [place("bangsal", W, H), place("bangsal2", W, H)];
+  const beds = [gear("ranjang0"), gear("ranjang1")];
+  const wardrobes = [gear("lemari00"), gear("lemari10"), gear("lemari01"), gear("lemari11")];
   const toys = (other) =>
     sprite(48, 34, (s) => {
       s.block(3, 14, 42, 8, 11, red)
@@ -948,7 +642,7 @@ export function ward() {
       t.muse([
         has(t, "case-fran")
           ? "Quiet ward. Somebody drew a cat on the wall, very large."
-          : "A children’s ward. Clean floor, one yellow dress, no visitors. I remember this game. It broke my heart politely.",
+          : "A children’s ward. Clean floor, one yellow dress, no visitors. They only let me in after I put the gown on. I remember this game. It broke my heart politely.",
       ]);
     },
     action: (s, t) => (has(t, "fran-met") ? "Shake the bottle" : null),
@@ -1070,116 +764,9 @@ const PATROL = [
 export function dungeon() {
   const W = 640;
   const H = 450;
-  const b = new Brush(W, H);
-  const rand = random(1564);
-  b.r(0, 0, W, H, "#070608");
-  const block = (x, y, w, h, set) => {
-    b.r(x, y, w, h, set[0]);
-    for (let j = 0; j * 9 < h; j++)
-      for (let i = -1; i * 17 < w; i++) {
-        const x0 = Math.max(0, i * 17 + (j % 2) * 8);
-        const x1 = Math.min(w, i * 17 + (j % 2) * 8 + 16);
-        if (x1 > x0)
-          b.r(
-            x + x0,
-            y + j * 9,
-            x1 - x0,
-            Math.min(8, h - j * 9),
-            set[1 + Math.floor(rand() * (set.length - 1))],
-          );
-      }
-  };
-  const WALL = ["#2a2524", "#5a504b", "#4f4643", "#655a53", "#463e3c"];
-  block(8, 14, W - 16, 86, WALL);
-  b.r(8, 94, W - 16, 6, "#1c1817");
-  for (let y = 100; y < H - 17; y += 16)
-    for (let x = 8; x < W - 8; x += 24)
-      b.r(
-        x + ((y / 16) % 2 ? 0 : -12),
-        y,
-        23,
-        15,
-        ["#3f3936", "#443d39", "#39332f", "#4a423d"][Math.floor(rand() * 4)],
-      );
-  b.r(0, 100, 8, H, "#1c1817")
-    .r(W - 8, 14, 8, H, "#1c1817")
-    .r(0, H - 17, W, 17, "#1c1817")
-    .r(0, 6, W, 9, "#1c1817");
-  for (let i = 0; i < 40; i++)
-    b.ell(
-      Math.round(20 + rand() * (W - 40)),
-      Math.round(110 + rand() * (H - 140)),
-      3 + Math.round(rand() * 12),
-      1 + Math.round(rand() * 3),
-      "#1c181755",
-    );
-  for (let i = 0; i < 8; i++) {
-    const x = 40 + i * 78;
-    b.r(x, 14, 1, 24, "#6d6460")
-      .r(x - 1, 38, 3, 4, "#6d6460")
-      .r(x - 1, 44, 3, 4, "#524a47");
-  }
-  b.text("FEAR", 300, 40, 12, "#7d2a24").text("HUNGER", 456, 58, 12, "#7d2a24");
-  // Stairs up, behind a grille
-  b.r(286, 34, 0, 0, "#000").r(376, 22, 50, 78, "#120e10");
-  for (let i = 0; i < 7; i++)
-    b.r(
-      380 + i * 2,
-      90 - i * 9,
-      42 - i * 4,
-      8,
-      [
-        "#6d6460",
-        "#625955",
-        "#574f4c",
-        "#4c4542",
-        "#413b39",
-        "#373231",
-        "#2d2928",
-      ][i],
-    );
-  b.r(W / 2 - 20, H - 17, 0, 0, "#000");
-  const wall = (w, h = 54) =>
-    sprite(w, h, (s) => {
-      s.r(0, 0, w, 10, "#756a62")
-        .r(0, 0, w, 1, "#93877d")
-        .r(0, 10, w, h - 10, "#4f4643");
-      for (let j = 0; j < (h - 10) / 9; j++)
-        for (let i = -1; i * 17 < w; i++)
-          s.r(
-            i * 17 + (j % 2) * 8,
-            10 + j * 9,
-            16,
-            8,
-            ["#5a504b", "#4a423f", "#544a46"][(i + j * 2 + 3) % 3],
-          );
-      s.r(0, h - 4, w, 4, "#1c1817");
-    });
-  const bars = (open) =>
-    sprite(52, 60, (s) => {
-      s.r(0, 0, 52, 4, steel[1]);
-      for (let i = 0; i < (open ? 2 : 7); i++)
-        s.r(2 + i * (open ? 4 : 8), 3, 3, 54, steel[2]).r(
-          2 + i * (open ? 4 : 8),
-          3,
-          1,
-          54,
-          steel[3],
-        );
-      if (!open)
-        s.r(0, 26, 52, 3, steel[1])
-          .r(38, 28, 8, 8, "#80613b")
-          .r(41, 31, 2, 3, "#1d1724");
-    });
-  const barred = [bars(false), bars(true)];
-  const crate = (open) =>
-    sprite(30, 28, (s) => {
-      s.block(2, 6, 26, 8, 12, wood)
-        .line(3, 25, 26, 15, wood[1])
-        .r(2, 16, 26, 1, wood[1]);
-      if (open) s.r(4, 7, 22, 6, "#120e10");
-    });
-  const crates = [crate(false), crate(true)];
+  const wall = (w, h = 54) => gear(`tembok${w}x${h}`);
+  const barred = [gear("jeruji0"), gear("jeruji1")];
+  const crates = [gear("peti0"), gear("peti1")];
   const hook = sprite(22, 30, (s) =>
     s
       .r(2, 2, 18, 4, wood[2])
@@ -1190,61 +777,26 @@ export function dungeon() {
       .r(12, 23, 3, 2, "#c4a05a"),
   );
   // A warder built like a door: hood, apron, lantern. No detail you'd want.
-  const warder = (f) =>
-    sprite(48, 84, (s) => {
-      s.spans(
-        24,
-        6,
-        [10, 14, 17, 18, 19, 19, 19, 18, 18, 17, 17, 18],
-        "#4a3b30",
-      );
-      s.r(18, 12, 4, 3, "#120e10")
-        .r(26, 12, 4, 3, "#120e10")
-        .r(19, 13, 1, 1, "#e58b42")
-        .r(28, 13, 1, 1, "#e58b42")
-        .r(17, 18, 15, 1, "#2b211b");
-      s.spans(
-        24,
-        18,
-        [
-          24, 30, 34, 36, 37, 38, 38, 38, 37, 37, 36, 36, 36, 35, 35, 35, 35,
-          35, 35, 35, 35, 35, 34, 34, 34, 34, 33, 33, 33, 33, 32, 32, 32, 32,
-        ],
-        "#6b5a4c",
-      );
-      s.r(14, 30, 20, 34, "#8a7a63")
-        .r(14, 30, 20, 1, "#a5957b")
-        .r(16, 46, 16, 1, "#5d4f40");
-      s.r(4, 24 + f, 7, 26, "#6b5a4c")
-        .r(37, 24 - f, 7, 26, "#6b5a4c")
-        .r(5, 50 + f, 5, 5, "#a5785a")
-        .r(38, 50 - f, 5, 5, "#a5785a");
-      s.r(38, 55 - f, 6, 9, "#2b2230").r(39, 56 - f, 4, 7, "#ffcf6b");
-      s.r(13, 58, 9, 22 - f * 2, "#3a322c")
-        .r(26, 58, 9, 20 + f * 2, "#3a322c")
-        .r(11, 79 - f * 2, 12, 4, "#1c1613")
-        .r(26, 77 + f * 2, 12, 4, "#1c1613");
-    });
-  const warders = [warder(0), warder(1)];
+  const warders = [gear("sipir0"), gear("sipir1")];
   const has = (t, id) => t.flags.has(id);
   const relight = (s) => {
     s.torch = 1;
   };
   const wake = (t, s, line) => {
-    t.on.sound("static");
-    t.wipe(() => {
+    s.times = (s.times || 0) + 1;
+    t.direct((q) => seized(q, s.w, s.times, () => q.wipe(() => {
       Object.assign(t.me, { x: 190, y: 300 });
       relight(s);
       s.hunger = Math.max(0.5, s.hunger);
       Object.assign(s.w, { x: 520, y: 390, leg: 3, hunt: 0 });
       t.snap();
       t.think(line);
-    });
+    })));
   };
   return {
     w: W,
     h: H,
-    bg: b.c,
+    bg: place("penjara", W, H),
     bounds: [16, 108, W - 16, H - 20],
     start: [190, 300],
     exit: [401, 1000],
@@ -1283,6 +835,8 @@ export function dungeon() {
         CELL_DOOR[0],
         200,
         [52, 12],
+        // Once it's open he walks out through it, like anybody.
+        { bump: (s, t) => !has(t, "dun-free") },
       ),
       item(wall(40), 130, 200, [40, 12]),
       item(wall(12, 100), 144, 200, [12, 96]),
@@ -1336,7 +890,7 @@ export function dungeon() {
     aim: (s) => s.lead || null,
     tick(t, s, dt) {
       this.at = t;
-      s.torch = Math.max(0, s.torch - dt / 85);
+      s.torch = Math.max(0, s.torch - dt / (85 * (t.kit.torch || 1)));
       s.hunger = Math.max(0, s.hunger - dt / 150);
       if (!s.torch && !s.dim) {
         s.dim = true;
@@ -1379,7 +933,7 @@ export function dungeon() {
         w.beat = 0.7;
         t.on.sound("land");
       }
-      if (d < 18)
+      if (d < 18 && !t.cut && !t.pending)
         wake(
           t,
           s,

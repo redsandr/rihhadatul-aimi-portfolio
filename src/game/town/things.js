@@ -1,3 +1,4 @@
+import { nearestWater } from "./ground.js";
 import { dull } from "./nights.js";
 import { later } from "./arcs.js";
 import { random } from "./brush.js";
@@ -31,7 +32,6 @@ const THINGS = {
     stool(930, 386, "front", "The one with the wobble. The cook says it keeps people from staying too long."),
     tree(32, 214, "End of the road. The town stops here and doesn’t explain itself.", "Rough bark. Good. Something in this town is real."),
     tree(356, 212, "Someone carved a heart and one letter. The other one never came back to finish it."),
-    tree(774, 212, "The driver parks under this one. It has heard every phone call.", "One leaf fell on my head. Noted, tree."),
     tree(1090, 210, "It leans towards the photo shop. Even the tree wants a good angle."),
     [992, 226, "Read the menu board", "tap", null, ["Kopi sanger, kopi hitam, kopi pancung. The last one means “beheaded”. It’s half a cup. Calm down.", "Someone drew a smiley under the prices. The prices didn’t deserve it."]],
     [1168, 224, "Read the photo board", "tap", null, ["Red background or blue background. In this country that says which year you were born.", "“Retouch included.” I’ll bring my whole face."]],
@@ -51,7 +51,7 @@ const THINGS = {
     [80, 214, "Look in the bush", "leaf", "leaf", ["A tennis ball, very old. I left it. Somebody might still be looking."]],
     [268, 214, "Look in the bush", "leaf", "leaf", ["Two eyes. Then none. Fine."]],
     [290, 418, "Knock on the palm", "knock", "leaf", ["No coconuts. I checked first. I’m careful, not brave."]],
-    [1110, 418, "Knock on the palm", "knock", "leaf", ["The lights are tied to this one. Tight. It doesn’t complain."]],
+    [1110, 418, "Knock on the palm", "knock", "leaf", ["A washing line is tied to this one. Tight. It doesn’t complain."]],
     [1440, 418, "Knock on the palm", "knock", "leaf", ["Past this one it’s only sea, and the sound of more sea."]],
     bench(456, 220, "My bench. There’s no plaque, but the dent is mine.", "I once sat here through a whole sunrise by accident."),
     bench(380, 414, "Room for two, if one of them doesn’t mind being asked about marriage.", "She moved her knitting for me. That’s basically adoption."),
@@ -59,14 +59,10 @@ const THINGS = {
     [812, 262, "Look at the driver’s bike", "tap", null, ["Clean chain, two helmets. The second one is pink. He says it’s for customers.", "Four stroke. Starts every time. I’m not jealous."]],
     [340, 414, "Look in the bucket", "drip", "water", ["Water, and one very relaxed crab.", "The crab raised a hand. I raised mine."]],
     [340, 262, "Touch the lamp post", "neon", null, ["Warm. Moths have a meeting up there every night at this hour."]],
-    [214, 330, "Look in the puddle", "drip", "water", ["The whole street is in there, upside down, and quieter.", "I look taller in a puddle."]],
-    [784, 336, "Look in the puddle", "drip", "water", ["Smoke, bulbs and me. That’s basically my profile picture."]],
-    [1022, 252, "Look in the puddle", "drip", "water", ["The warung’s window fits exactly in this one."]],
     [836, 412, "Sit on the stool", "sit", null, ["Red plastic. Holds anybody. The most reliable chair in the country."], SEAT.stool],
   ],
   home: [
     [40, 118, "Look along the shelf", "paper", null, ["Accounting on top, horror on the bottom. Both keep me up.", "This one is borrowed. Since 2019. I’m a criminal.", "Two bricks used as bookends. They’re the most load-bearing thing I own."]],
-    [460, 300, "Sit on the bed", "sit", null, ["Made. By nobody. This is the first dent in it all week.", "Just sitting. If I lie down I’ll wake up on Monday."], SEAT.front],
     [286, 114, "Check the plant", "leaves", "leaf", ["New leaf. Good for you. At least one of us has range."]],
     [28, 322, "Check the plant", "leaves", "leaf", ["It lives in the darkest corner by choice. I respect that."]],
     [350, 324, "Look in the crate", "tap", null, ["Tomatoes, green chili, turmeric. There’s a plan for these. The plan is old."]],
@@ -199,10 +195,24 @@ const THINGS = {
 };
 
 // The free places on it.
+// Every chair there is, so that company can find one too.
+const SEATS = {};
 const places = (seat, { x, y }, t) =>
   (seat.wide ? [x, x - seat.wide, x + seat.wide] : [x]).filter(
     (px) => !t.people().some((p) => Math.abs(p.x - px) < 22 && Math.abs(p.y - y) < 14),
   );
+// The place nearest to him that nobody has taken, for whoever is with him. The
+// other half of his own bench counts, and comes first.
+export function besides(t, who, reach = 96, me = t.me) {
+  const all = (SEATS[t.sceneId] || [])
+    .filter(({ it }) => !it?.when || it.when(t))
+    .flatMap(({ seat, at }) =>
+      (seat.wide ? [at.x + seat.wide, at.x - seat.wide, at.x] : [at.x])
+        .filter((x) => ![t.me, ...t.people()].some((p) => p.id !== who && Math.abs(p.x - x) < 22 && Math.abs(p.y - at.y) < 14))
+        .map((x) => ({ x, y: at.y - seat.up, z: seat.up + 1, pose: seat.pose || "front", far: Math.hypot(x - me.x, (at.y - me.y) * 1.4) })),
+    );
+  return all.filter((s) => s.far < reach).sort((a, b) => a.far - b.far)[0] || null;
+}
 // Rooms with plain floors get some use: scuffs, grain and dust, only where
 // something has been painted, and the same ones every night.
 const WORN = ["gallery", "witch", "corridor", "bathroom", "tidy", "inside", "flat", "ward", "dungeon", "grave"];
@@ -223,6 +233,35 @@ function age(bg, seed) {
     else g.fillRect(x, y, 1 + Math.floor(rand() * (y > 110 ? 5 : 2)), 1);
   }
 }
+// There is one wherever there is water in front of him.
+const MIRROR = [
+  "The whole street is in there, upside down, and quieter.",
+  "I look taller in a puddle.",
+  "A lamp, a cloud, and a man who should be in bed.",
+  "It’s deeper than it looks. So I’m told. Mostly by my socks.",
+  "The other one’s looking up at me. He looks tired too.",
+  "One leaf, sailing. No idea where it thinks it’s going.",
+];
+const puddle = () => {
+  let n = 0;
+  const p = {
+    id: "puddle",
+    x: 0,
+    y: 0,
+    reach: 30,
+    after: 130,
+    quiet: true,
+    thing: true,
+    verb: "Look in the puddle",
+    gone(_, t) {
+      const w = t.me.moving || t.bike.on ? null : nearestWater(t, t.me, 26);
+      if (w) Object.assign(p, { x: w.x, y: w.y, mark: [w.x, w.y - 16] });
+      return !w;
+    },
+    act: (_, t) => [t.wx.cold > 0.5 ? "tap" : "drip", t.wx.cold > 0.5 ? "Frozen. I knocked. Somebody very flat knocked back." : dull(t, "Look") || MIRROR[n++ % MIRROR.length]],
+  };
+  return p;
+};
 export function furnish(scenes) {
   WORN.forEach((id, i) => age(scenes[id]?.bg, 40 + i));
   for (const [id, list] of Object.entries(THINGS)) {
@@ -232,6 +271,7 @@ export function furnish(scenes) {
       const seen = {};
       // Whatever is drawn there is what moves.
       const it = scene.items.find((q) => Math.abs(q.x - x) < 9 && Math.abs(q.y - y) < 13);
+      if (seat) (SEATS[id] ||= []).push({ seat, it, at: it || { x, y } });
       return {
         id: `thing-${i}`,
         x,
@@ -258,7 +298,10 @@ export function furnish(scenes) {
           if (it) it.nudged = t.time;
           if (seat) {
             const at = it || { x, y };
-            const [px] = places(seat, at, t).sort((a, b) => Math.abs(a - t.me.x) - Math.abs(b - t.me.x));
+            // With company, he leaves the other half of the bench free.
+            const open = places(seat, at, t);
+            const half = t.company() && open.length > 2 ? open.slice(1) : open;
+            const [px] = half.sort((a, b) => Math.abs(a - t.me.x) - Math.abs(b - t.me.x));
             const way = { left: "left", right: "right", up: "back", down: "front" }[t.toward(at)];
             t.sit(px, at.y - seat.up, seat.pose || way, null, at.y + 1);
           }
@@ -274,6 +317,7 @@ export function furnish(scenes) {
         },
       };
     });
+    if (scene.outdoor || scene.horizon) own.push(puddle());
     scene.props = [...(scene.props || []), ...own];
   }
 }

@@ -1,10 +1,14 @@
-// A fight for two. Sebas dodges, blocks and makes openings, Ciri uses them.
-// The forest runs whole bouts of it; the grave only borrows Ciri.
+// A fight with somebody beside him. Sebas dodges, blocks and makes openings, and
+// they use them. What the others think is in foes.js, how his friends fight is
+// in mates.js; this is the ring they all meet in, and the rider.
+import { smear } from "./looks.js";
 import { turned } from "./brush.js";
+import { JOLT, KINDS, WARDS, going, knight, picture, spawn, warning } from "./foes.js";
+import { apart, assist, drawPartner, partner, skill, SLAB, spare, turnTo } from "./mates.js";
+import { sheets } from "./shots.js";
 import {
   age,
   crack,
-  creature,
   drawImpacts,
   dust,
   impact,
@@ -12,160 +16,110 @@ import {
   METAL,
   puppet,
   ROLL,
+  scatter,
+  slash,
   STRIKE,
   SWING,
 } from "./puppet.js";
 
+const lerp = (a, b, k) => a + (b - a) * k;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // On the ground, up and down is shorter than it looks.
 const floor = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.5);
-const turnTo = (a, b) => {
-  const [dx, dy] = [b.x - a.x, b.y - a.y];
-  return Math.abs(dx) > Math.abs(dy)
-    ? dx > 0
-      ? "right"
-      : "left"
-    : dy > 0
-      ? "down"
-      : "up";
-};
-
-// ---------------------------------------------------------- Ciri, on her feet
-export const partner = (x, y, every = 1.5) => ({
-  x,
-  y,
-  face: "right",
-  step: 0,
-  swing: 0,
-  cool: 0.8,
-  every,
-  trail: [],
-});
-// She walks up to one of them, cuts, and steps away. If it's far she runs so
-// fast that it leaves a green line, but she always crosses the ground.
-export function assist(c, prey, t, dt, hit) {
-  c.cool = Math.max(0, c.cool - dt);
-  c.trail = c.trail.filter((g) => (g.age += dt) < 0.4);
-  if (c.swing > 0) {
-    c.swing = Math.max(0, c.swing - dt);
-    if (!c.landed && c.swing < 0.2) {
-      c.landed = true;
-      if (prey && dist(c, prey) < 50) hit(prey);
-    }
-    return;
-  }
-  const goal = prey
-    ? { x: prey.x + (c.x < prey.x ? -25 : 25), y: prey.y + 2 }
-    : { x: t.me.x + (c.x < t.me.x ? -44 : 44), y: t.me.y - 6 };
-  const d = dist(c, goal);
-  if (d < 6) c.dash = 0;
-  if (d > 130 && !c.dash && !c.cool) {
-    c.dash = 0.5;
-    t.on.sound("blink");
-  }
-  c.dash = Math.max(0, (c.dash || 0) - dt);
-  if (d > 5) {
-    const v = Math.min(d, (c.dash ? 430 : 124) * dt);
-    if (c.dash) c.trail.push({ x: c.x, y: c.y, age: 0 });
-    c.x += ((goal.x - c.x) / d) * v;
-    c.y += ((goal.y - c.y) / d) * v;
-    c.step += v;
-    c.face = turnTo(c, goal);
-  } else {
-    c.step = 0;
-    c.face = turnTo(c, prey || t.me);
-  }
-  if (prey && d < 14 && !c.cool) {
-    c.step = 0;
-    c.face = turnTo(c, prey);
-    c.swing = SWING;
-    c.combo = ((c.combo ?? -1) + 1) % 3;
-    c.landed = false;
-    c.cool = c.every;
-    t.on.sound("swing");
-  }
-}
-export function drawPartner(c, t, { metal = METAL.silver, foe, act } = {}) {
-  const sheet = t.guest("ciri");
-  if (foe && !(c.swing > 0)) c.way = foe.x >= c.x ? 1 : -1;
-  else if (!foe && c.step) c.way = c.face === "left" ? -1 : c.face === "right" ? 1 : c.way;
-  const dir = c.way || 1;
-  const list = c.trail.map((g) => ({
-    img: sheet[dir > 0 ? "right" : "left"][1],
-    x: g.x,
-    y: g.y,
-    z: g.y - 1,
-    ghost: 0.45 - g.age,
-  }));
-  if (c.down > 0 || c.pin > 0)
-    list.push({
-      img: sheet.look(c.pin > 0 ? "scared" : "tired", false, false, true),
-      x: c.x,
-      y: c.y + 1,
-      z: c.y,
-      shade: 18,
-    });
-  else
-    list.push(
-      puppet(
-        c,
-        act ||
-          (c.swing > 0
-            ? { kind: "cut", k: 1 - c.swing / SWING, n: c.combo || 0 }
-            : { kind: "idle" }),
-        {
-          sheet,
-          dir,
-          step: t.gait(c, 42),
-          metal,
-          time: t.time + 1,
-          still: t.reduced,
-        },
-      ),
-    );
-  return list;
-}
-
 // ------------------------------------------------------------------- the bout
 const MEAL = ["sate", "bread", "fishmeal"];
 export const meals = (vars) =>
   MEAL.reduce((n, id) => n + (Number(vars[id]) || 0), 0);
 const CALLS = ["Together!", "Left side’s mine!", "NOW, Sebas!"];
-const HOWLS = { duel: [], last: [3], pack: [3, 4, 1] };
-export const NAMES = {
-  duel: "The rider",
-  last: "The rider",
-  pack: "The hounds",
+// Who comes, and in what company. Every wave needs a different idea.
+const WAVES = {
+  duel: [],
+  last: [["hound", "runner", "hound"]],
+  pack: [["hound", "hound", "runner"], ["runner", "hound", "runner", "hound"], ["alpha"]],
+  grave: [
+    ["crawler", "crawler", "crawler", "crawler", "crawler"],
+    ["clerk", "crawler", "clerk", "crawler", "crawler"],
+    ["screen", "hands", "clerk", "crawler"],
+    ["ghost", "crawler", "ghost", "crawler", "hands"],
+    ["difference"],
+  ],
 };
+const HOP = 0.26;
+const BREATH = 4;
+// Up at the last moment, the sword doesn't stop a blow, it turns it.
+const TIMELY = 0.2;
+const REBOUND = 0.3;
+const BROKEN = 0.95;
+const FOCUS = 24; // seconds until he can do it again
+// Help: how long the ring takes to close, and when it counts.
+const CLOSES = 1.05;
+const HELPED = { ciri: ["Hold on! On my word!", "Duck when I say!"], guts: ["Stay low.", "Wait for it."] };
+const GOT = { ciri: ["HA! Did you SEE that?", "Again! Like that!"], guts: ["Good.", "Hm. Better."] };
+// Where it's coming from: 0 above, 1 straight on, 2 at the knees, 3 all of it.
+const level = (h) =>
+  h.falls || h.kind === "screen" || (!h.kind && h.mode === "raise") || (h.kind === "rider" && h.mode === "raise") ? 0
+  : /crawler|hound|runner/.test(h.kind) ? 2
+  : /alpha/.test(h.kind) || /dash|leap/.test(h.mode || "") ? 3
+  : 1;
+// Things that need more than a step to the side.
+const BIG = (h) => /difference|screen|alpha/.test(h.kind) && /tell|leap|slam|under|wind/.test(h.mode);
 
-export function bout({ at: [cx, cy], win, lose, thrown }) {
+export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
   const keep = (p) => {
     const k = Math.hypot((p.x - cx) / 1.6, p.y - cy);
-    if (k > 98) {
-      p.x = cx + ((p.x - cx) * 98) / k;
-      p.y = cy + ((p.y - cy) * 98) / k;
+    if (k > size) {
+      p.x = cx + ((p.x - cx) * size) / k;
+      p.y = cy + ((p.y - cy) * size) / k;
     }
   };
-  const hounds = (f, t, n, strong) => {
-    t.on.sound("howl");
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * 6.28 + f.wave * 1.3 + 0.4;
-      f.foes.push({
-        x: cx + Math.cos(a) * 176,
-        y: cy + Math.sin(a) * 100,
-        hp: strong ? 6 : f.wave ? 2 : 1,
-        big: strong,
-        mode: "stalk",
-        clock: 1.2 + i * 0.7,
-        off: i * 1.7,
-        spin: i % 2 ? 1 : -1,
-        dir: 1,
-        kx: 0,
-        ky: 0,
-      });
-    }
+  // Out of the ground, or out of the dark between the trees: first a pair of
+  // eyes, then the rest of it, walking. Nothing is ever simply there.
+  const summon = (f, t, kinds) => {
+    const grave = f.kind === "grave";
+    t.on.sound(grave ? "low" : "howl");
+    kinds.forEach((kind, i) => {
+      const a = (i / kinds.length) * 6.28 + f.wave * 1.3 + 0.4;
+      const far = grave ? 0.62 + (i % 2) * 0.2 : 0.94;
+      const [x, y] = [cx + Math.cos(a) * size * 1.6 * far, cy + Math.sin(a) * size * far];
+      const lair = !grave && ((t.scene.state.eyes || []).sort((p, q) => dist(p, { x, y }) - dist(q, { x, y })).shift() || { x: cx + (x - cx) * 1.6, y: cy + (y - cy) * 1.45, at: t.time + i * 0.25 });
+      f.foes.push(
+        spawn(kind, lair ? lair.x : x, lair ? lair.y : y, i, {
+          ...(lair && { come: { x, y }, eyes: lair }),
+          guard: KINDS[kind].guard,
+          up: grave && kind === "ghost" ? 1 : 0,
+          wait: grave ? i * 0.45 : 0.9 + i * 0.4,
+        }),
+      );
+    });
+    f.total = f.foes.reduce((n, h) => n + h.hp, 0);
   };
-  const start = (t, kind, fails = 0) => {
+  // For the plays before a fight: they get up while everybody watches.
+  const wake = (f, h, dt, t) => {
+    if ((h.wait -= dt) >= 0) return;
+    if (!h.come) return void (h.up = Math.min(1, h.up + dt * 1.15));
+    const d = dist(h, h.come);
+    const v = Math.min(d, (h.kind === "alpha" ? 46 : 74) * dt);
+    const long = (h.far ||= Math.max(1, d));
+    if (d > 0.5) {
+      h.x += ((h.come.x - h.x) / d) * v;
+      h.y += ((h.come.y - h.y) / d) * v;
+      h.stride = (h.stride || 0) + v;
+      h.dir = cx > h.x ? 1 : -1;
+    }
+    const was = h.up;
+    h.up = Math.min(1, 1 - (d - v) / long + 0.001);
+    if (was < 0.5 && h.up >= 0.5 && t) t.on.sound(h.kind === "alpha" ? "low" : "step");
+    if (h.kind === "alpha" && t && !t.reduced && Math.floor(was * 5) !== Math.floor(h.up * 5)) {
+      t.on.sound("land");
+      t.quake(2);
+    }
+    if (h.up >= 1) h.come = null;
+  };
+  const rise = (f, dt, t) => {
+    for (const h of f.foes) if (h.up < 1) wake(f, h, dt, t);
+    return f.foes.every((h) => h.up >= 1);
+  };
+  const start = (t, kind, fails = 0, from = 0) => {
     // Whatever he was thinking, he stops.
     t.musing = [];
     const more = (t.vars.fed ? 1 : 0) + Math.min(2, fails);
@@ -174,6 +128,13 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
       fails,
       hp: 5 + more,
       full: 5 + more,
+      // What people have taught him, and what they put in his pockets.
+      kit: t.kit,
+      lungs: BREATH + (t.kit.breath || 0),
+      whistle: kind !== "duel" && Boolean(t.kit.whistle),
+      coin: kind === "grave" && Boolean(t.kit.coin) && t.vars.tossed !== t.vars.fri + "/" + t.vars.slept,
+      still: 0,
+      firm: 0,
       steady: Boolean(t.vars.steady),
       meter: 0,
       swing: 0,
@@ -187,26 +148,54 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
       hurt: 0,
       foes: [],
       rings: [],
-      wave: 0,
+      falls: [],
+      wave: from,
       time: 0,
       stop: 0,
+      hop: 0,
+      breath: BREATH + (t.kit.breath || 0),
+      held: null,
+      eating: 0,
+      // How fast he's going, and which side he tends to jump to.
+      vx: 0,
+      vy: 0,
+      habit: 0,
       stick: kind === "duel",
-      ciri: kind === "pack" ? null : partner(cx - 60, cy + 30, kind === "duel" ? 2 : 1.7),
+      // Behind the sword, since when, and what that has cost him.
+      guard: false,
+      guardAt: -9,
+      nick: -9,
+      level: 1,
+      broken: 0,
+      bounced: 0,
+      focus: 0,
+      calmAt: 4,
+      sure: false,
+      shots: [],
+      ice: [],
+      save: null,
+      saveAt: 5,
+      pinch: 7,
+      spam: [],
+      ciri: /pack|grave/.test(kind) ? null : partner(cx - 60, cy + 30, kind === "duel" ? 2 : 1.4),
+      mates: [],
       boss:
-        kind === "pack"
+        /pack|grave/.test(kind)
           ? null
           : { x: cx + 90, y: cy - 30, hp: 12, full: 12, mode: "stalk", clock: 1.6, face: -1 },
     };
     t.stop();
     t.hush();
     t.keys.clear();
-    if (HOWLS[kind].length) hounds(f, t, HOWLS[kind][0]);
-    t.on.sound("horn");
+    if (f.ciri) f.mates.push(f.ciri);
+    if (WAVES[kind].length) summon(f, t, WAVES[kind][from]);
+    if (kind !== "grave") t.on.sound("horn");
     if (f.steady) t.think("Breathe. Hands on something real. Theresa was right about that.");
     return f;
   };
   const wound = (f, t, from) => {
-    if (f.roll > 0 && !f.close && !f.over) {
+    const clear = f.roll > 0 || (f.hop > 0.04 && f.safe);
+    if (clear && !f.close && !f.over) {
       // Close enough to feel it go past. Time is kind about that, for a moment.
       f.close = true;
       f.slow = t.reduced ? 0 : 0.42;
@@ -214,25 +203,59 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
       t.on.sound("whoosh");
       return;
     }
-    if (f.hurt > 0 || f.roll > 0 || f.duo) return;
+    if (f.hurt > 0 || clear || f.duo || f.save) return;
     const { me } = t;
+    if (f.guard && holds(f, t, from)) return;
+    // Guts pushed him with one finger until he stopped falling over.
+    if (f.kit.brace && f.still > 0.28 && !f.firm && !f.held) {
+      Object.assign(f, { firm: 7, stood: f.time + 0.5, hurt: 0.4 });
+      f.dir = from.x > me.x ? 1 : -1;
+      f.push = [-f.dir * 90, 0];
+      t.on.sound("clang");
+      jolt(f, t, 0.12, 5);
+      t.kick(-f.dir * 5, 0);
+      dust(f.fx, me.x - f.dir * 12, me.y, 9);
+      scatter(f.fx, "spark", me.x + f.dir * 14, me.y, 34, 14, f.dir, 1.3);
+      impact(f.fx, me.x + f.dir * 14, me.y - 32, 1.5);
+      if (KINDS[from.kind] && !KINDS[from.kind].poise) Object.assign(from, { mode: "pant", clock: 1.1, hit: 0.2, from: f.dir, kx: f.dir * 260 });
+      gain(f, 16);
+      if (!f.proud) t.think("... I’m still up. Knees. They bend.");
+      f.proud = true;
+      return;
+    }
     f.hurt = 1.15;
-    f.heavy = f.swing = 0;
+    f.heavy = f.swing = f.hop = 0;
+    loosen(f);
     jolt(f, t, 0.09, 4);
     impact(f.fx, me.x, me.y - 30, 0.9, "#ff9d86");
+    dust(f.fx, me.x, me.y, 6);
     f.dir = from.x > me.x ? 1 : -1;
     const d = dist(from, me) || 1;
-    f.push = [((me.x - from.x) / d) * 210, ((me.y - from.y) / d) * 210];
+    const thrown = f.kit.feet ? 130 : 230;
+    f.push = [((me.x - from.x) / d) * thrown, ((me.y - from.y) / d) * thrown];
+    t.kick(((me.x - from.x) / d) * 6, ((me.y - from.y) / d) * 4);
     if (f.steady) {
       f.steady = false;
       t.on.sound("clang");
       return t.think("That should have landed. It didn’t. I’m all right.");
     }
     f.hp--;
+    smear(t, "sebas", "hurt");
     t.on.sound("hurt");
     if (f.hp === 1 && f.ciri)
       t.speak(f.ciri, "Get back! Behind me! Eat something!", "scared");
     if (f.hp > 0) return;
+    if (f.coin) {
+      // Cahara's coin. He never said which side was the good one.
+      f.coin = false;
+      f.hp = 1;
+      f.hurt = 2;
+      t.set("tossed", t.vars.fri + "/" + t.vars.slept);
+      t.on.sound("coin");
+      f.rises = f.time + 1.1;
+      jolt(f, t, 0.3, 3);
+      return t.think("Something in my pocket rang. ... Heads. Get up, Sebas.");
+    }
     f.over = true;
     f.fell = 0;
     jolt(f, t, 0.2, 6);
@@ -241,6 +264,69 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     t.on.sound("lose");
     t.dare?.(-1);
     lose(t, f);
+  };
+  // The sword was up. Was it up in time, and is there enough of him behind it?
+  const holds = (f, t, from) => {
+    const { me } = t;
+    const side = from.x >= me.x ? 1 : -1;
+    // Nobody holds off mist, or cold, or what has him by the ankles.
+    if (from.r || /ghost|hands/.test(from.kind)) {
+      f.guard = false;
+      if (!f.told) t.think("A sword doesn’t stop THAT. Out of the way, next time.");
+      f.told = true;
+      return false;
+    }
+    if (side !== f.dir && Math.abs(from.x - me.x) > 9 && !from.falls) return false;
+    const kind = KINDS[from.kind];
+    const boss = from === f.boss;
+    const big = boss || kind?.poise || from.falls;
+    const n = level(from);
+    const at = [me.x + f.dir * (n === 0 ? 4 : 15), me.y - [50, 32, 20, 30][n]];
+    f.level = n;
+    if (f.time - f.guardAt < TIMELY + (f.fails ? 0.05 : 0)) {
+      // Exactly then.
+      Object.assign(f, { turned: f.time + 0.38, stood: f.time + 0.5, breath: Math.min(f.lungs, f.breath + 1), slow: t.reduced ? 0 : 0.3 });
+      t.on.sound("clang");
+      t.on.sound("swing");
+      impact(f.fx, ...at, 1.6);
+      scatter(f.fx, "spark", at[0], me.y, me.y - at[1], 18, f.dir, 1.5);
+      jolt(f, t, 0.12, 4);
+      gain(f, 18);
+      if (from.shot) Object.assign(from.shot, { vx: -from.shot.vx * 1.7, vy: -from.shot.vy * 1.7, mine: true, life: 1.4 }), (from.shot.spared = true);
+      else if (boss) stagger(f, t, 1.6), (f.parried = true);
+      else if (kind) Object.assign(from, { mode: "pant", clock: big ? 1.15 : 1.5, hit: 0.2, from: f.dir, kx: f.dir * (big ? 60 : 210) });
+      if (!f.proud) t.think("... It went PAST me. I did that.");
+      f.proud = true;
+      return true;
+    }
+    const cost = (big ? 1.7 : 0.8) * (f.kit.brace ? 0.65 : 1);
+    if (f.breath < cost) {
+      Object.assign(f, { guard: false, broken: BROKEN, breath: 0 });
+      f.push = [-f.dir * 210, 0];
+      t.on.sound("clang");
+      t.on.sound("tumble");
+      jolt(f, t, 0.1, 5);
+      scatter(f.fx, "spark", at[0], me.y, me.y - at[1], 12, -f.dir, 1.2);
+      if (!f.gasp) t.think("My arms are gone. They’re just... gone.");
+      f.gasp = true;
+      // A small one only gets through. A big one gets him as well.
+      return !big;
+    }
+    f.breath -= cost;
+    f.puffed = f.time + 0.5;
+    f.nick = f.time;
+    f.push = [-f.dir * (big ? 215 : 105) * (f.kit.brace ? 0.55 : 1), 0];
+    t.on.sound("clang");
+    impact(f.fx, ...at, big ? 1.2 : 0.8);
+    scatter(f.fx, "spark", at[0], me.y, me.y - at[1], big ? 12 : 7, f.dir, 1.1);
+    dust(f.fx, me.x - f.dir * 10, me.y, big ? 8 : 4);
+    t.kick(-f.dir * (big ? 4 : 2), 0);
+    jolt(f, t, big ? 0.07 : 0.04, big ? 4 : 2);
+    gain(f, 5);
+    if (from.shot) from.shot.life = 0;
+    else if (boss && from.mode === "dash") Object.assign(from, { mode: "rest", clock: 0.95, pinning: false });
+    else if (kind && !big) Object.assign(from, { mode: "pant", clock: 0.75, hit: 0.12, from: f.dir, kx: f.dir * 130 });
+    return true;
   };
   // The blink in which everything stands still, and the ground feels it.
   const jolt = (f, t, stop, shake) => {
@@ -252,8 +338,10 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
   const cut = (f, t, n) => {
     const { boss: r } = f;
     r.hp -= n;
+    if (r.pull) for (const [id, v] of Object.entries(JOLT.rider)) r.pull[id] = (r.pull[id] || 0) - v * Math.min(2, n);
     Object.assign(r, { shake: 0.4, hit: 0.22, from: r.x > (f.ciri?.x ?? cx) ? 1 : -1 });
     impact(f.fx, r.x, r.y - 42, 0.8 + n * 0.25, "#dff1ff");
+    scatter(f.fx, "ice", r.x, r.y, 44, 7 + n * 3, r.from, 0.9);
     t.on.sound("slash");
     jolt(f, t, 0.05 + n * 0.02, 2 + n);
   };
@@ -293,7 +381,15 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
         r.pinning = true;
       }
       const slow = f.fails ? 1.2 : 1;
-      if (!pins && low < 0.65 && Math.random() < 0.34) {
+      // The lower he gets, the less he waits, and the more he pretends.
+      r.anger = low < 0.35 ? 2 : low < 0.7 ? 1 : 0;
+      r.turns = (r.turns || 0) + 1;
+      if (!pins && r.anger && f.kind === "last" && r.turns % 4 === 0) {
+        r.mode = "raise";
+        r.clock = 0.7 * slow;
+        for (let i = 0; i < 4 + r.anger * 2; i++)
+          f.falls.push({ x: me.x + (i ? (Math.random() - 0.5) * 180 : 0), y: me.y + (i ? (Math.random() - 0.5) * 110 : 0), clock: 0.8 + i * 0.17, long: 0.8 });
+      } else if (!pins && low < 0.65 && Math.random() < 0.34) {
         r.mode = "frost";
         r.clock = 0.95 * slow;
       } else if (!pins && floor(r, me) < 66 && Math.random() < 0.75) {
@@ -305,10 +401,18 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
         r.aim = [(q.x - r.x) / k, (q.y - r.y) / k];
         r.mode = "wind";
         r.clock = 0.78 * slow;
+        r.fake = !pins && r.anger > 0 && Math.random() < 0.35;
+        r.more = !pins && r.anger > 1 && Math.random() < 0.6;
       }
       t.on.sound("low");
     } else if (r.mode === "wind") {
-      if (r.clock <= 0) {
+      if (r.clock <= 0 && r.fake) {
+        // The horse that isn't there stops dead, and he picks another line.
+        const side = Math.max(-0.4, Math.min(0.4, f.habit));
+        const [x, y] = [(prey.x - r.x) / d, (prey.y - r.y) / d];
+        Object.assign(r, { fake: false, clock: 0.44, aim: [x - y * side, y + x * side] });
+        t.on.sound("low");
+      } else if (r.clock <= 0) {
         r.mode = "dash";
         r.clock = 0.5;
         t.on.sound("gallop");
@@ -325,6 +429,7 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
         jolt(f, t, 0.14, 5);
         f.slow = t.reduced ? 0 : 0.35;
         t.on.sound("clang");
+        scatter(f.fx, "spark", (r.x + me.x) / 2, r.y, 36, 18, -Math.sign(r.aim[0]), 1.5);
         impact(f.fx, (r.x + me.x) / 2, r.y - 34, 1.6);
         if (c) t.speak(c, ["You TURNED him!", "Like that! Again like that!"][(f.time | 0) % 2], "excited");
         return keep(r);
@@ -338,10 +443,14 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
         Object.assign(c, { x: r.x - 20, y: r.y + 8 });
         t.speak(c, "Sebas! A little HELP!", "scared");
         t.on.sound("clang");
+      } else if (r.clock <= 0 && r.more) {
+        // Straight round, and again.
+        Object.assign(r, { more: false, mode: "wind", clock: 0.46, aim: [(me.x - r.x) / (dist(r, me) || 1), (me.y - r.y) / (dist(r, me) || 1)] });
+        t.on.sound("low");
       } else if (r.clock <= 0) {
         r.mode = "rest";
         r.pinning = false;
-        r.clock = f.kind === "duel" ? 1 : 1.45;
+        r.clock = f.kind === "duel" ? 1 : [1.45, 1.25, 1.05][r.anger || 0];
         r.prey = Math.random() < (f.kind === "duel" ? 0.35 : 0.25) ? "ciri" : "me";
         t.on.sound("land");
       }
@@ -379,78 +488,425 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     }
     keep(r);
   };
+  const loosen = (f) => {
+    if (!f.held) return;
+    Object.assign(f.held, { holds: false, mode: "pant", clock: 1 });
+    f.held = null;
+  };
+  // Who is close and worth it. Never more than two at once on him.
   const hunt = (f, t, dt) => {
     const { me } = t;
-    let biting = f.foes.filter((h) => h.mode === "tell" || h.mode === "leap").length;
-    for (const h of f.foes) {
+    const at = /tell|leap|sweep|slam|cast|wind|inhale|exhale/;
+    pincer(f, t);
+    const slow = 1 + Math.min(3, f.fails) * 0.1;
+    for (const h of [...f.foes]) {
+      if (h.up < 1) {
+        wake(f, h, dt, t);
+        continue;
+      }
       h.clock -= dt;
       h.x += h.kx * dt;
       h.y += h.ky * dt;
       h.kx *= 1 - Math.min(1, dt * 7);
       h.ky *= 1 - Math.min(1, dt * 7);
-      const d = dist(h, me) || 1;
-      const [ux, uy] = [(me.x - h.x) / d, (me.y - h.y) / d];
-      if (h.mode !== "leap") h.dir = me.x > h.x ? 1 : -1;
-      if (h.mode === "stalk") {
-        // Round and round, closing in, and never more than two at a time.
-        const want = h.big ? 84 : 70;
-        const v = h.big ? 62 : 74;
-        const pull = Math.max(-1, Math.min(1, (d - want) / 24));
-        h.x += (ux * pull - uy * 0.8 * h.spin) * v * dt;
-        h.y += (uy * pull + ux * 0.8 * h.spin) * v * dt;
-        if (h.clock < 0 && d < 120 && biting < 2) {
-          h.mode = "tell";
-          h.clock = h.big ? 0.62 : 0.52;
-          biting++;
-          t.on.sound("low");
-        }
-      } else if (h.mode === "tell") {
-        if (h.clock < 0) {
-          h.mode = "leap";
-          h.clock = 0.42;
-          h.aim = [ux, uy];
-          t.on.sound("swing");
-        }
-      } else if (h.mode === "leap") {
-        const v = h.big ? 330 : 290;
-        h.x += h.aim[0] * v * dt;
-        h.y += h.aim[1] * v * dt;
-        if (d < 17) wound(f, t, h);
-        if (h.clock < 0) {
-          h.mode = "pant";
-          h.clock = h.big ? 0.7 : 0.95;
-        }
-      } else if (h.clock < 0) {
-        h.mode = "stalk";
-        h.clock = 0.8 + Math.random() * 1.6;
-        h.spin *= Math.random() < 0.4 ? -1 : 1;
+      if (!at.test(h.mode)) {
+        const mate = near(f.mates.filter((m) => !(m.down > 0 || m.pin > 0)), h);
+        h.prey = mate && dist(mate, h) * 1.3 < dist(me, h) ? mate : me;
       }
+      const q = h.prey || me;
+      const d = dist(h, q) || 1;
+      const [ux, uy] = [(q.x - h.x) / d, (q.y - h.y) / d];
+      if (!/leap|sweep|slam|pant|slip/.test(h.mode) && h.kind !== "screen") h.dir = q.x > h.x ? 1 : -1;
+      // One blow lands on somebody once.
+      const land = (p, held) => {
+        if (h.struck) return null;
+        h.struck = true;
+        if (p === me) return wound(f, t, h), me;
+        if (p.id !== "guts" && !held) return null;
+        // The flat of the big sword. It wasn't expecting that.
+        if (!KINDS[h.kind].poise) Object.assign(h, { mode: "pant", clock: 1.2, hit: 0.2, from: -h.dir });
+        return p;
+      };
+      // Behind whatever it hides behind. Some of them come out of it swinging.
+      if (h.mode === "ward") {
+        h.dir = q.x > h.x ? 1 : -1;
+        if (h.clock > 0) continue;
+        if (Math.random() < 0.45 && d < 90 && KINDS[h.kind].dodge) Object.assign(h, { mode: "tell", clock: 0.46 * slow, long: 0.46 * slow, fake: false, struck: false });
+        else Object.assign(h, { mode: "stalk", clock: 0.4 });
+        continue;
+      }
+      const before = h.mode;
+      KINDS[h.kind].think(h, {
+        f, t, dt, me, q, d, ux, uy,
+        free: () => {
+          const others = f.foes.filter((o) => o !== h && at.test(o.mode));
+          return others.length < 3 && (q !== me || others.filter((o) => o.prey === me).length < 2);
+        },
+        tell(o, sec, fake = false, more) {
+          Object.assign(o, { mode: "tell", clock: sec * slow, long: sec * slow, fake, ...more });
+          t.on.sound("low");
+        },
+        warn: (o, p) => p !== me && spare(p, o, t, f.fx) && land(p, true),
+        touch: (o, r) => (dist(o, me) < r ? land(me) : dist(o, q) < r ? land(q) : null),
+        reach: (o, test) => test(me) && land(me),
+        step(o, force) {
+          dust(f.fx, o.x, o.y, 4);
+          t.on.sound("step");
+          if (!t.reduced && dist(o, me) < 170) t.quake(force);
+        },
+        pound(x, y) {
+          crack(f.fx, x, y);
+          dust(f.fx, x, y, 10);
+          scatter(f.fx, f.kind === "grave" ? "soil" : "ice", x, y, 4, 16, 0, 1.3);
+          t.on.sound("thud");
+          if (!t.reduced) t.quake(4);
+        },
+        haul(o) {
+          const [x, y] = [me.x - o.x, me.y - o.y];
+          const along = x * o.aim[0] + y * o.aim[1];
+          if (along > 0 && Math.abs(x * o.aim[1] - y * o.aim[0]) < 20 && !(f.hop > 0 || f.roll > 0)) f.push = [-o.aim[0] * 640, -o.aim[1] * 640];
+        },
+        shove(o, r) {
+          if (dist(o, me) < r) f.push = [-ux * 330, -uy * 330];
+        },
+        grip(o) {
+          f.held = o;
+          Object.assign(o, { holds: true, clock: 2.4 });
+          t.stop();
+          t.on.sound("cloth");
+        },
+        rain(n) {
+          for (let i = 0; i < n; i++)
+            f.falls.push({ x: me.x + (i ? (Math.random() - 0.5) * 190 : 0), y: me.y + (i ? (Math.random() - 0.5) * 110 : 0), clock: 0.8 + i * 0.16, long: 0.8 });
+        },
+        // Three sheets, fanned out, and all of them want something from him.
+        post(o) {
+          t.on.sound("paper");
+          for (const a of [-0.24, 0, 0.24]) {
+            const [x, y] = [o.aim[0] * Math.cos(a) - o.aim[1] * Math.sin(a), o.aim[0] * Math.sin(a) + o.aim[1] * Math.cos(a)];
+            f.shots.push({ x: o.x + o.dir * 18, y: o.y, vx: x * 155, vy: y * 155, z: 36, life: 1.9, off: a * 9 });
+          }
+        },
+        breathe(o) {
+          const u = Math.random();
+          const w = (Math.random() - 0.5) * 2 * (6 + u * 118 * 0.34);
+          scatter(f.fx, "ice", o.x + o.aim[0] * (18 + u * 100) - o.aim[1] * w, o.y + o.aim[1] * (18 + u * 100) + o.aim[0] * w, 6 + Math.random() * 16, 1, o.dir, 0.8);
+        },
+        lure: () => (f.mates.length ? "Sebas. I’m over here." : "Sebas? Is that you? It’s cold out here."),
+        summon: (kinds) => summon(f, t, kinds),
+      });
+      // Where one of the cold ones comes down, the ground remembers it.
+      if (before === "leap" && h.mode !== "leap" && /hound|alpha/.test(h.kind)) f.ice.push({ x: h.x, y: h.y, r: h.kind === "alpha" ? 30 : 19, life: 5.5 });
+      for (const o of f.foes)
+        if (o !== h && o.up >= 1 && !/leap|under|sink/.test(h.mode) && h.kind !== "hands" && dist(o, h) < 24) {
+          h.x += Math.sign(h.x - o.x || 1) * 34 * dt;
+          h.y += Math.sign(h.y - o.y || 1) * 22 * dt;
+        }
       keep(h);
     }
+    if (f.held && !f.foes.includes(f.held)) f.held = null;
+    if (f.held && f.held.clock < 0) loosen(f);
+  };
+  // Two of them on two sides of him, and one of them breathes in.
+  const pincer = (f, t) => {
+    if (f.link && (f.link.until < f.time || !f.link.pair.every((h) => f.foes.includes(h) && /tell|leap/.test(h.mode)))) f.link = null;
+    if (f.time < f.pinch || f.save || f.held) return;
+    const { me } = t;
+    const able = f.foes.filter((h) => h.up >= 1 && h.mode === "stalk" && /crawler|hound|runner/.test(h.kind) && dist(h, me) < 150 && dist(h, me) > 40);
+    for (const a of able)
+      for (const b of able) {
+        if (a === b) continue;
+        const [da, db] = [dist(a, me), dist(b, me)];
+        if (((a.x - me.x) * (b.x - me.x) + (a.y - me.y) * (b.y - me.y)) / (da * db) > -0.6) continue;
+        const sec = 0.78 * (1 + Math.min(3, f.fails) * 0.12);
+        for (const h of [a, b]) Object.assign(h, { mode: "tell", clock: sec, long: sec, fake: false, prey: me });
+        Object.assign(f, { pinch: f.time + 10 + Math.random() * 5, link: { pair: [a, b], until: f.time + sec } });
+        t.on.sound(f.kind === "grave" ? "static" : "howl");
+        if (!f.pinched) t.think("Both sides, at the same time. They’ve REHEARSED this.");
+        f.pinched = true;
+        return;
+      }
+    f.pinch = f.time + 0.4;
   };
   const bite = (f, t, h, n, from) => {
+    const kind = KINDS[h.kind];
+    if (h.up < 1 || h.hp <= 0 || /slip|sink|under/.test(h.mode)) return false;
+    // Nothing there to hit, yet.
+    if (kind.thin?.(h)) {
+      if (from === t.me && !f.through) {
+        f.through = true;
+        t.think("It went straight through. It isn’t here. Not until it wants something.");
+      }
+      return false;
+    }
+    if (kind.guard && !/pant/.test(h.mode) && (from.x - h.x) * h.dir > 0 && n < 3) {
+      t.on.sound("clang");
+      impact(f.fx, h.x + h.dir * 16, h.y - 40, 0.9);
+      scatter(f.fx, "spark", h.x + h.dir * 16, h.y, 40, 9, h.dir, 1.2);
+      if (from === t.me) f.push = [h.dir * 150, 0];
+      return false;
+    }
+    // Covered. The strong blow opens it, and so does a very large man.
+    let open = false;
+    if (h.mode === "ward" && (from.x - h.x) * h.dir > 0) {
+      const mid = h.y - Math.min(34, (kind.size || 34) * 0.7);
+      if (n < 3 && from.id !== "guts") {
+        t.on.sound("clang");
+        impact(f.fx, h.x + h.dir * 13, mid, 0.8);
+        scatter(f.fx, kind.bits, h.x + h.dir * 13, h.y, h.y - mid, 4, h.dir, 0.8);
+        Object.assign(h, { kx: -h.dir * 50, clock: Math.max(h.clock, 0.3) });
+        if (from === t.me) {
+          Object.assign(f, { swing: 0, bounced: REBOUND, rest: 0.42, push: [h.dir * 130, 0], lunge: null });
+          if (!f.stopped) t.think("It’s covering itself. Right. Then harder. Or from the other side.");
+          f.stopped = true;
+        }
+        return false;
+      }
+      open = true;
+      t.on.sound("clang");
+      t.on.sound("thud");
+      scatter(f.fx, kind.bits, h.x, h.y, h.y - mid, 16, -h.dir, 1.5);
+    }
+    // Hit it often enough in one go and it stops putting up with it.
+    if (h.kind === "difference") {
+      h.sore = f.time - (h.soreAt ?? 0) > 1.6 ? n : (h.sore || 0) + n;
+      h.soreAt = f.time;
+      if (h.sore > 6 && /stalk|pant/.test(h.mode)) {
+        const away = h.x > from.x ? 1 : -1;
+        Object.assign(h, { mode: "slip", clock: 0.3, long: 0.3, aim: [away, 0], v: 270, next: 0, run: true, sore: 0 });
+        t.on.sound("whoosh");
+        return false;
+      }
+      // His friends keep it busy. They don't finish it for him.
+      if (from !== t.me) n = 1;
+    }
     h.hp -= n;
     const d = dist(h, from) || 1;
-    const force = 230 + n * 70;
+    const force = (230 + n * 70) * (from === t.me ? (f.kit.feet ? 1.2 : 0.85) : from.id === "guts" ? 1.5 : 1) / Math.max(0.8, kind.weight * (kind.poise ? 2 : 1));
+    // The blow goes into the body of it, and out of the other side as pieces.
+    const side = Math.sign(h.x - from.x) || 1;
+    if (h.pull)
+      for (const [id, v] of Object.entries(JOLT[h.kind])) h.pull[id] = (h.pull[id] || 0) + v * Math.min(2, n) * (id === "bend" ? side * h.dir : 1);
+    scatter(f.fx, kind.bits, h.x, h.y, Math.min(46, 20 + kind.size), 4 + n * 4, side, 0.7 + n * 0.2);
     h.kx = ((h.x - from.x) / d) * force;
     h.ky = ((h.y - from.y) / d) * force * 0.7;
-    Object.assign(h, { mode: "pant", clock: 0.6, hit: 0.2, from: Math.sign(h.kx) || 1 });
-    impact(f.fx, h.x, h.y - 14, 0.6 + n * 0.25, "#bfe6ff");
+    Object.assign(h, { hit: 0.2, from: Math.sign(h.kx) || 1 });
+    // The big ones finish what they started.
+    if (!kind.poise || n >= 3 && !/leap|sweep/.test(h.mode)) Object.assign(h, { mode: "pant", clock: kind.poise ? 0.9 : 0.6 });
+    if (open) Object.assign(h, { mode: "pant", clock: 1.6 });
+    const mid = h.y - Math.min(34, (kind.size || 34) * 0.7);
+    impact(f.fx, h.x, mid, 0.6 + n * 0.25, kind.ash);
+    // Which way the blade was going when it got there.
+    const blow = from === t.me ? (f.heavy > 0 ? 0 : f.combo) : from.combo || 0;
+    slash(f.fx, h.x, mid, { angle: from.id === "guts" ? [0.06, 1.15, -1.1][blow % 3] : [0.9, -0.95, 0][blow % 3], dir: side, long: 20 + n * 9, wide: 2 + n, color: kind.ash });
+    if (kind.weight < 2) dust(f.fx, h.x + side * 8, h.y, 2 + n);
+    t.kick(side * (1.5 + n * 1.6), n > 1 ? 2 : 0.5);
     t.on.sound(n > 1 ? "thud" : "slash");
-    jolt(f, t, 0.03 + n * 0.025, 1 + n);
-    if (h.hp > 0) return;
-    // It comes apart into cold air.
+    jolt(f, t, 0.035 + n * 0.028, 1 + n);
+    if (h.hp > 0) return true;
+    jolt(f, t, 0.09, 3 + kind.weight);
+    scatter(f.fx, kind.bits, h.x, h.y, 30, 16 + kind.weight * 7, side, 1.35);
+    if (f.held === h) f.held = null;
     f.foes = f.foes.filter((q) => q !== h);
-    t.burst(h.x, h.y - 12, "#bfe6ff");
+    f.fallen = h;
+    if (!t.reduced && h.kind !== "difference") (f.dead ||= []).push(Object.assign(h, { diedAt: t.time, mode: "gone" }));
+    // The last one standing goes down slowly.
+    if (!f.foes.length && !t.reduced) f.slow = Math.max(f.slow, 0.5);
+    if (h.kind === "difference") {
+      // The others were only ever part of it.
+      for (const q of f.foes) {
+        t.burst(q.x, q.y - 14, KINDS[q.kind].ash);
+        if (!t.reduced) (f.dead ||= []).push(Object.assign(q, { diedAt: t.time, mode: "gone" }));
+      }
+      f.foes = [];
+      return true;
+    }
+    t.burst(h.x, h.y - 12, kind.ash);
     dust(f.fx, h.x, h.y, 6);
+    return true;
+  };
+  // ------------------------------------------------------------ a hand from them
+  // Too much at once for one man: held, or two on him, or nearly down. Somebody
+  // comes, and it depends on him whether that makes two of them or only a shield.
+  const needs = (f, t) => {
+    if (f.save || f.duo || f.kind === "duel" || f.time < f.saveAt || f.roll > 0 || f.hop > 0 || !f.mates.length) return null;
+    const { me } = t;
+    const all = [...f.foes, ...(f.boss && !f.foes.length ? [f.boss] : [])];
+    const at = all.filter((h) => /tell|wind|raise/.test(h.mode) && !h.fake && (h === f.boss ? h.prey !== "ciri" && !h.pinning : h.prey === me) && dist(h, me) < 130);
+    if (!(f.held || at.length > 1 || (at.length && (f.hp <= 2 || f.broken > 0)))) return null;
+    const m = near(f.mates.filter((q) => !(q.down > 0 || q.pin > 0 || q.flick || q.whole > 0)), me);
+    return m && { m, foes: [...new Set([...(f.held ? [f.held] : []), ...at])] };
+  };
+  const comes = (f, t, { m, foes }) => {
+    f.save = { m, foes, at: 0, done: null };
+    Object.assign(f, { guard: false, swing: 0, heavy: 0, rest: 0, push: null });
+    Object.assign(m, { swing: 0, brace: 0, parry: 0, step: 0 });
+    t.stop();
+    t.on.sound("light");
+    t.speak(m, HELPED[m.id][(f.time | 0) % 2], m.id === "guts" ? "calm" : "worried");
+  };
+  // Pressed. Once only: hammering on it isn't timing.
+  const now = (f, t) => {
+    const s = f.save;
+    if (!s || s.done || s.at < 0.24) return;
+    const [a, b] = f.fails ? [0.2, 0.22] : [0.15, 0.18];
+    s.done = s.at > CLOSES - a && s.at < CLOSES + b ? "good" : "late";
+    s.end = s.at;
+    const { m } = s;
+    const foes = s.foes.filter((h) => h === f.boss || f.foes.includes(h));
+    f.saveAt = f.time + (s.done === "good" ? 12 : 17);
+    if (f.held) loosen(f);
+    if (s.done === "good") {
+      const q = foes[0];
+      f.dir = q ? (q.x >= t.me.x ? 1 : -1) : f.dir;
+      Object.assign(f, { swing: SWING, combo: 2, cut: f.bare ? null : "answer", struck: new Set(f.foes), breath: Math.min(f.lungs, f.breath + 2), slow: t.reduced ? 0 : 0.5 });
+      if (f.boss) f.struck.add(f.boss);
+      m.way = -f.dir;
+      if (m.id === "guts") Object.assign(m, { whole: 0.5 });
+      else Object.assign(m, { swing: SWING, combo: 0, landed: true });
+      for (const h of f.foes.filter((h) => foes.includes(h) || dist(h, t.me) < 84)) bite(f, t, h, 3, m.id === "guts" ? m : t.me);
+      if (foes.includes(f.boss)) stagger(f, t, 1.8), cut(f, t, 1), (f.parried = true);
+      gain(f, 25);
+      jolt(f, t, 0.14, 6);
+      t.on.sound("clang");
+      if (!((f.helped = (f.helped || 0) + 1) % 2 === 0)) t.speak(m, GOT[m.id][(f.time | 0) % 2], m.id === "guts" ? "calm" : "laughing");
+    } else {
+      // Then somebody else has to stand there and take it.
+      for (const h of foes) if (KINDS[h.kind]) Object.assign(h, { mode: "pant", clock: 1.1, kx: (h.x > t.me.x ? 1 : -1) * 170 });
+      if (foes.includes(f.boss)) Object.assign(f.boss, { mode: "rest", clock: 1 });
+      impact(f.fx, m.x, m.y - 30, 1.1);
+      dust(f.fx, m.x, m.y, 7);
+      t.on.sound("clang");
+      if (m.id === "guts") Object.assign(m, { brace: 0.9, block: "brace" });
+      else (m.down = 2.6), t.speak(m, "Ow. ... I’m fine. You were EARLY. Or late. One of those.", "tired");
+    }
+    f.hurt = Math.max(f.hurt, 0.55);
+  };
+  const helping = (f, t, dt) => {
+    const s = f.save;
+    const { me } = t;
+    const was = s.at;
+    s.at += dt;
+    const { m } = s;
+    // Beside him before the thought is finished, whichever way each of them does that.
+    if (!s.done) {
+      const q = s.foes[0];
+      const side = q ? (q.x >= me.x ? 1 : -1) : f.dir;
+      const goal = { x: me.x + side * 25, y: me.y + 3 };
+      if (m.id === "ciri" && !s.here) {
+        s.here = true;
+        for (let i = 0; i < 6; i++) m.trail.push({ x: lerp(m.x, goal.x, i / 6), y: lerp(m.y, goal.y, i / 6), age: 0.05 * i });
+        Object.assign(m, goal, { flash: 0.2 });
+      }
+      const k = 1 - Math.exp(-dt * 11);
+      m.x += (goal.x - m.x) * k;
+      m.y += (goal.y - m.y) * k;
+      m.way = side;
+      f.dir = side;
+      if (was < CLOSES - 0.3 && s.at >= CLOSES - 0.3) t.on.sound("tap");
+      if (s.at > CLOSES + (f.fails ? 0.22 : 0.18)) now(f, t);
+    }
+    m.trail = m.trail.filter((g) => (g.age += dt) < 0.4);
+    m.flash = Math.max(0, (m.flash || 0) - dt);
+    if (s.done && s.at > s.end + 0.12) f.save = null;
+  };
+  // Guts holds it out flat, and Sebas has stopped asking why.
+  const thrownAt = (f, t, dt) => {
+    const d = f.duo;
+    const { me } = t;
+    const g = d.who;
+    const c = f.mates.find((m) => m.id === "ciri" && !(m.down > 0 || m.pin > 0));
+    const alive = f.foes.includes(d.q) || d.q === f.boss;
+    if (alive && d.at < 0.95) d.to = { x: d.q.x, y: d.q.y };
+    const was = d.at;
+    d.at += dt;
+    const passed = (when) => was < when && d.at >= when;
+    const ramp = { x: d.to.x - d.side * 96, y: d.to.y + 4 };
+    if (d.at < 0.95) {
+      const k = Math.min(1, dt * 9);
+      g.x += (ramp.x - g.x) * k;
+      g.y += (ramp.y - g.y) * k;
+      g.way = d.side;
+      f.dir = d.side;
+    }
+    if (d.at < 0.5) {
+      const k = Math.min(1, dt * 8);
+      me.x += (g.x + d.side * 18 - me.x) * k;
+      me.y += (g.y + 1 - me.y) * k;
+      d.from = { x: me.x, y: me.y };
+    } else if (d.at < 0.98) {
+      if (passed(0.5)) t.on.sound("whoosh"), dust(f.fx, g.x + d.side * 20, g.y, 9);
+      const u = (d.at - 0.5) / 0.48;
+      me.x = lerp(d.from.x, d.to.x - d.side * 26, u);
+      me.y = lerp(d.from.y, d.to.y + 3, u);
+      f.air = Math.sin(u * Math.PI) * 66;
+      if (!t.reduced && Math.random() < dt * 40) f.fx.push({ kind: "ring", x: me.x, y: me.y - 30 - f.air, age: 0.25, life: 0.4 });
+    }
+    if (passed(0.98)) {
+      f.air = 0;
+      f.heavy = STRIKE * (1 - LANDS) * 0.96;
+      crack(f.fx, d.to.x, d.to.y);
+      dust(f.fx, d.to.x, d.to.y, 14);
+      t.on.sound("thud");
+      jolt(f, t, 0.14, 8);
+      for (const h of [...f.foes]) if (h === d.q || dist(h, d.to) < 62) bite(f, t, h, h === d.q ? 4 : 3, me);
+      if (d.q === f.boss) cut(f, t, 3);
+    }
+    if (d.at > 1) f.heavy = Math.max(0.01, f.heavy - dt);
+    // And he comes after him, at his own speed.
+    if (passed(1.05)) Object.assign(g, { swing: 0.6, combo: 0, landed: true }), t.on.sound("whoosh");
+    if (d.at > 1.05) g.x += (d.to.x - d.side * 52 - g.x) * Math.min(1, dt * 10), (g.swing = Math.max(0.01, g.swing - dt));
+    if (passed(1.4)) {
+      for (const h of [...f.foes]) if (dist(h, g) < 84 && (h.x - g.x) * d.side > -10) bite(f, t, h, 3, g);
+      if (!t.reduced) t.quake(5);
+      dust(f.fx, g.x + d.side * 40, g.y, 9);
+    }
+    // All three of them, if she's there.
+    if (c && passed(1.2)) {
+      const q = near(f.foes, d.to) || d.to;
+      for (let i = 0; i < 6; i++) c.trail.push({ x: lerp(c.x, q.x + d.side * 30, i / 6), y: lerp(c.y, q.y, i / 6), age: 0.05 * i });
+      Object.assign(c, { x: q.x + d.side * 30, y: q.y + 1, way: -d.side, swing: SWING, combo: 2, landed: true, flash: 0.2 });
+      t.on.sound("blink");
+      if (f.foes.includes(q)) bite(f, t, q, 2, c);
+    }
+    for (const m of f.mates) (m.trail = m.trail.filter((q) => (q.age += dt) < 0.4)), (m.flash = Math.max(0, (m.flash || 0) - dt));
+    if (c && d.at > 1.2) c.swing = Math.max(0, c.swing - dt);
+    if (d.at > 1.75) {
+      Object.assign(f, { duo: null, hurt: 0.6, heavy: 0, air: 0 });
+      g.swing = 0;
+      if (f.boss) stagger(f, t, 0.9);
+    }
   };
   const near = (list, p) => [...list].sort((a, b) => dist(a, p) - dist(b, p))[0];
+  // The bell and the whistle know before he does.
+  const alarms = (f, t) => {
+    const { me } = t;
+    if (f.kit.bell)
+      for (const h of f.foes)
+        if (h.mode === "tell" && !h.rung && (h.x - me.x) * f.dir < 0 && dist(h, me) < 130) {
+          h.rung = true;
+          t.on.sound("bell");
+          me.emote = { id: "wow", life: 0.7 };
+        } else if (h.mode !== "tell") h.rung = false;
+    if (!f.whistle || f.foes.filter((h) => h.up >= 1 && dist(h, me) < 92).length < 3) return;
+    f.whistle = false;
+    t.on.sound("whistle");
+    t.think("Deputy’s whistle. BACK. All of you, back!");
+    for (const h of f.foes) {
+      if (h.up < 1 || KINDS[h.kind].poise) continue;
+      const d = dist(h, me) || 1;
+      Object.assign(h, { mode: "pant", clock: 1.7, kx: ((h.x - me.x) / d) * 300, ky: ((h.y - me.y) / d) * 200 });
+    }
+    f.fx.push({ kind: "ring", x: me.x, y: me.y - 34, age: 0, life: 0.5 });
+  };
 
   const tick = (t, f, dt) => {
     f.fx = age(f.fx, dt);
     if (f.over) return void (f.fell !== undefined && (f.fell += dt));
     const { me } = t;
     if (f.stop > 0) return void (f.stop -= dt);
+    if (f.save) helping(f, t, dt);
+    if (f.save && !f.save.done) return;
     if (f.slow > 0) {
       f.slow -= dt;
       dt *= 0.35;
@@ -460,6 +916,35 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     f.swing = Math.max(0, f.swing - dt);
     f.rest = Math.max(0, f.rest - dt);
     f.hurt = Math.max(0, f.hurt - dt);
+    f.broken = Math.max(0, f.broken - dt);
+    f.bounced = Math.max(0, f.bounced - dt);
+    f.focus = Math.max(0, f.focus - dt);
+    if (f.guard && (f.hurt > 0.8 || f.held || f.roll > 0 || f.hop > 0 || f.heavy > 0 || f.duo)) f.guard = false;
+    if (f.guard) {
+      const q = near([...f.foes, ...(f.boss ? [f.boss] : [])].filter((h) => /tell|leap|sweep|slam|wind|dash|raise|exhale|under/.test(h.mode)), me);
+      if (q && dist(q, me) < 170) f.level = level(q);
+      // He can walk backwards behind it. Turning round takes him a moment.
+      const close = near([...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])], me);
+      const wrong = close && dist(close, me) < 130 && (close.x - me.x) * f.dir < -12;
+      f.about = wrong ? (f.about || 0) + dt : 0;
+      if (f.about > 0.45) Object.assign(f, { dir: -f.dir, about: 0 });
+    } else if (f.hold) {
+      // Still leaning on the button: up again as soon as there's an arm free. That
+      // is never the right moment, only a sword in the way.
+      guard(t, f, true);
+      if (f.guard) f.guardAt = -9;
+    }
+    f.slick = f.ice.some((q) => floor(q, me) < q.r * 1.1);
+    if (f.time > (f.puffed || 0)) f.breath = Math.min(f.lungs, f.breath + dt * (f.guard ? 0.3 : 1) * (t.vars.awake ? 0.95 : 0.7) * (t.wx?.cold > 0.5 && !f.kit.warm ? 0.8 : 1));
+    // Standing on purpose: feet apart, nothing in the air, eyes on it.
+    f.firm = Math.max(0, f.firm - dt);
+    f.still = me.moving || f.swing > 0 || f.heavy > 0 || f.roll > 0 || f.hop > 0 || f.hurt > 0 ? 0 : f.still + dt;
+    alarms(f, t);
+    const was = f.was || me;
+    const ease = Math.min(1, dt * 6);
+    f.vx += (Math.max(-140, Math.min(140, (me.x - was.x) / dt)) - f.vx) * ease;
+    f.vy += (Math.max(-140, Math.min(140, (me.y - was.y) / dt)) - f.vy) * ease;
+    f.was = { x: me.x, y: me.y };
     const shove = (vx, vy) => {
       if (!t.blocked(me.x + vx * dt, me.y, false)) me.x += vx * dt;
       if (!t.blocked(me.x, me.y + vy * dt, false)) me.y += vy * dt;
@@ -471,8 +956,15 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
       shove(f.way[0] * v, f.way[1] * v);
       if (!f.roll) dust(f.fx, me.x, me.y, 4);
     }
+    if (f.lunge && f.swing > SWING * 0.45) shove(...f.lunge);
+    else f.lunge = null;
+    if (f.hop > 0) {
+      f.hop = Math.max(0, f.hop - dt);
+      const v = (f.safe ? 330 : 150) * (f.hop / HOP);
+      shove(f.way[0] * v, f.way[1] * v);
+    }
     const foe = near([...f.foes, ...(f.boss ? [f.boss] : [])], me);
-    if (!(f.swing > 0) && !(f.heavy > 0) && !(f.roll > 0) && !(f.hurt > 0.85)) {
+    if (!f.guard && !(f.swing > 0) && !(f.heavy > 0) && !(f.roll > 0) && !(f.hop > 0) && !(f.hurt > 0.85)) {
       if (foe && dist(foe, me) < 110) f.dir = foe.x >= me.x ? 1 : -1;
       else if (me.moving && /left|right/.test(me.face)) f.dir = me.face === "left" ? -1 : 1;
     }
@@ -483,9 +975,12 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     }
     keep(me);
     const c = f.ciri;
+    const call = needs(f, t);
+    if (call) return void comes(f, t, call);
+    if (f.duo?.who?.id === "guts") thrownAt(f, t, dt);
     // The two of them at once: a line from the left and a line from the right.
-    if (f.duo) {
-      const q = f.boss && !f.foes.length ? f.boss : { x: cx, y: cy };
+    else if (f.duo) {
+      const q = (f.boss && !f.foes.length ? f.boss : f.foes.find((h) => KINDS[h.kind].poise)) || { x: cx, y: cy };
       f.duo.at += dt;
       const k = Math.min(1, dt * 9);
       const flip = f.duo.at > 0.55 ? -1 : 1;
@@ -530,10 +1025,7 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
           jolt(f, t, 0.12, 7);
           shove(f.dir * 300, 0);
           for (const h of [...f.foes])
-            if (hits(h, 72)) {
-              bite(f, t, h, 3, me);
-              gain(f, 16);
-            }
+            if (hits(h, 72) && bite(f, t, h, f.sure ? 4 : 3, me)) gain(f, 16);
           const r = f.boss;
           if (r && hits(r, 74)) {
             t.on.sound("clang");
@@ -557,8 +1049,7 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
           if (!f.struck.has(h) && hits(h, 50)) {
             f.struck.add(h);
             // The third one in a row has his weight in it.
-            bite(f, t, h, f.bare ? 0.5 : f.combo === 2 ? 2 : 1, me);
-            gain(f, 12);
+            if (bite(f, t, h, (f.combo === 2 ? 2 : 1) + (f.focus > 0 ? 1 : 0), me)) gain(f, 12);
           }
         const r = f.boss;
         if (r && !f.struck.has(r) && hits(r, 54) && r.mode !== "dash") {
@@ -583,59 +1074,85 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
           } else if (r.mode === "rest") {
             stagger(f, t, 1.35);
             gain(f, 16);
-          } else gain(f, 3);
+          } else {
+            // On his feet he simply puts it in the way.
+            if (r.mode === "stalk") Object.assign(r, { warded: 0.45 }), Object.assign(f, { swing: 0, bounced: REBOUND, rest: 0.4, push: [-f.dir * 140, 0] });
+            gain(f, 3);
+          }
         }
       }
-      if (c) {
-        c.down = Math.max(0, (c.down || 0) - dt);
-        c.trail = c.trail.filter((g) => (g.age += dt) < 0.4);
-        if (!(c.pin > 0) && !c.down) {
-          const r = f.boss;
-          const prey =
-            f.foes.length > 0
-              ? near(f.foes, c)
-              : r && (r.mode === "reel" || f.kind === "duel") && r.mode !== "dash"
-                ? r
-                : null;
-          assist(c, prey, t, dt, (q) => {
-            if (q !== r) {
-              bite(f, t, q, 1, c);
-              return gain(f, 5);
-            }
-            if (f.kind === "duel") {
-              t.on.sound("clang");
-              impact(f.fx, r.x, r.y - 40, 1);
-              const n = (f.said = (f.said || 0) + 1);
-              if (n === 1)
-                t.speak(c, "It just slides off! Stay BEHIND me!", "scared");
-              if (n === 3)
-                t.speak(c, "Wrong sword. I brought the wrong sword.", "angry");
-              return;
-            }
-            cut(f, t, f.parried ? 2 : 1);
-          });
-          if (r?.mode === "reel" && c.cool > 0.5) c.cool = 0.12;
-          keep(c);
+      for (const m of f.mates) {
+        m.down = Math.max(0, (m.down || 0) - dt);
+        if (m.pin > 0 || m.down) {
+          m.trail = m.trail.filter((g) => (g.age += dt) < 0.4);
+          continue;
         }
+        const r = f.boss;
+        const seen = f.foes.filter((h) => h.up >= 1 && !KINDS[h.kind].thin?.(h) && !/sink|under/.test(h.mode) && (h.kind !== "hands" || h.mode === "grab"));
+        const open = r && !f.foes.length && (r.mode === "reel" || f.kind === "duel") && r.mode !== "dash";
+        // Guts looks after whatever is closest to Sebas.
+        const prey = f.held || near(seen, m.id === "guts" ? me : m) || (open ? r : null);
+        if (skill(m, seen, t, dt, f.fx, (q, n) => bite(f, t, q, n, m) && gain(f, 3))) {
+          keep(m);
+          continue;
+        }
+        assist(m, open ? [r] : f.foes, prey, t, dt, f.fx, (q, n) => {
+          if (q !== r) return void (bite(f, t, q, n, m) && gain(f, 4));
+          if (f.kind !== "duel") return cut(f, t, f.parried ? 2 : 1);
+          t.on.sound("clang");
+          impact(f.fx, r.x, r.y - 40, 1);
+          const k = (f.said = (f.said || 0) + 1);
+          if (k === 1) t.speak(m, "It just slides off! Stay BEHIND me!", "scared");
+          if (k === 3) t.speak(m, "Wrong sword. I brought the wrong sword.", "angry");
+        });
+        if (r?.mode === "reel" && m.cool > 0.5) m.cool = 0.12;
+        keep(m);
       }
+      apart(f.mates, me);
+      // While he breathes, the rest of it goes at a quarter of the speed.
+      if (f.focus > 0) dt *= 0.32;
       hunt(f, t, dt);
       if (f.boss && !f.over) ride(f, t, dt);
+      f.boss && (f.boss.warded = Math.max(0, (f.boss.warded || 0) - dt));
     }
+    flying(f, t, dt);
+    for (const q of f.ice) q.life -= dt;
+    f.ice = f.ice.filter((q) => q.life > 0);
     for (const q of f.rings) {
       q.r += 118 * dt;
       if (Math.abs(floor(q, me) - q.r) < 8) wound(f, t, q);
     }
     f.rings = f.rings.filter((q) => q.r < 190);
+    for (const q of f.falls)
+      if ((q.clock -= dt) <= 0) {
+        crack(f.fx, q.x, q.y);
+        dust(f.fx, q.x, q.y, 6);
+        t.on.sound("land");
+        if (floor(q, me) < 26) wound(f, t, Object.assign(q, { falls: true }));
+      }
+    f.falls = f.falls.filter((q) => q.clock > 0);
     if (f.over) return;
-    if (!f.foes.length && f.wave < HOWLS[f.kind].length) {
+    const waves = WAVES[f.kind];
+    // Between two of them it goes quiet, and that is the bad part.
+    const more = !f.foes.length && f.wave + 1 < waves.length && f.kind !== "grave";
+    if (more && !f.lull) {
+      f.lull = 2.3;
+      t.on.sound("howl");
+      t.think(
+        f.wave === 1
+          ? "One left. Oh. That one’s the size of the sofa."
+          : "They’ve stopped. ... No. They’re talking about me.",
+      );
+    }
+    if (more && (f.lull -= dt) > 0) {
+      if (f.lull < 1 && f.lull + dt >= 1) t.on.sound("low");
+    } else if (!f.foes.length && f.wave < waves.length) {
+      f.lull = 0;
       f.wave++;
-      if (f.wave < HOWLS[f.kind].length) {
-        t.think(
-          f.wave === 2
-            ? "One left. Oh. That one’s the size of the sofa."
-            : "Four. They’ve told their friends.",
-        );
-        hounds(f, t, HOWLS[f.kind][f.wave], f.wave === 2);
+      if (f.wave < waves.length) {
+        if (f.kind === "grave") f.hp = Math.min(f.full, f.hp + 1);
+        // A place can have something to say about who comes next.
+        if (!next?.(t, f, () => summon(f, t, waves[f.wave]))) summon(f, t, waves[f.wave]);
       } else if (f.boss) {
         f.hp = Math.min(f.full, f.hp + 1);
         t.speak(c, "Now him! He swings, he’s slow. THEN you hit him!", "excited");
@@ -650,7 +1167,7 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
       const calls = r.hp < 8 ? (r.hp < 4 ? 2 : 1) : 0;
       if (calls > (r.called || 0) && r.hp > 0 && !f.duo) {
         r.called = calls;
-        hounds(f, t, 2);
+        summon(f, t, calls === 1 ? ["hound", "hound"] : ["runner", "hound"]);
         t.speak(c, "Two more! Together, quick!", "worried");
       }
       if (r.hp <= 0) {
@@ -664,17 +1181,79 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     }
   };
 
+  // Paper has no weight, but it has edges.
+  const flying = (f, t, dt) => {
+    const { me } = t;
+    for (const q of f.shots) {
+      q.life -= dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt * 0.8;
+      if (q.mine) {
+        const h = f.foes.find((o) => o.up >= 1 && Math.abs(o.x - q.x) < 20 && Math.abs(o.y - q.y) < 20);
+        if (h) (q.life = 0), bite(f, t, h, 2, me);
+        continue;
+      }
+      if (Math.abs(q.x - me.x) > 14 || Math.abs(q.y - me.y) > 13) {
+        // In half, if he happens to be swinging.
+        if (f.swing > 0.08 && f.swing < 0.28 && dist(q, me) < 46 && (q.x - me.x) * f.dir > 0) (q.life = 0), scatter(f.fx, "paper", q.x, me.y, q.z, 9, f.dir, 1), t.on.sound("paper"), gain(f, 4);
+        continue;
+      }
+      wound(f, t, { x: q.x - q.vx * 0.2, y: q.y, shot: q });
+      if (!q.spared) (q.life = 0), scatter(f.fx, "paper", me.x, me.y, q.z, 6, -Math.sign(q.vx), 0.8);
+    }
+    f.shots = f.shots.filter((q) => q.life > 0);
+  };
+  // Up with it, facing whatever means it most.
+  const guard = (t, f, on) => {
+    f.hold = on;
+    if (!on) return void (f.guard = false);
+    if (f.over || f.guard || f.duo || f.save || f.held || f.broken > 0 || f.swing > 0.12 || f.heavy > 0 || f.roll > 0 || f.hop > 0.05 || f.hurt > 0.8) return;
+    const all = [...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])];
+    const q = near(all.filter((h) => /tell|leap|sweep|slam|wind|dash|raise|inhale|exhale/.test(h.mode)), t.me) || near(all, t.me) || near(f.shots, t.me);
+    if (q && dist(q, t.me) < 170) f.dir = q.x >= t.me.x ? 1 : -1;
+    Object.assign(f, { guard: true, guardAt: f.time, level: q ? level(q) : 1, swing: 0 });
+    t.on.sound("cloth");
+  };
   // Everything a button can do.
   const swing = (t, f) => {
-    if (f.over || f.swing > 0.05 || f.roll > 0 || f.rest > 0 || f.duo || f.heavy > 0) return;
+    if (f.save) return now(f, t);
+    if (f.guard) f.guard = false;
+    if (f.broken > 0 || f.bounced > 0) return;
+    if (f.over || f.swing > 0.05 || f.roll > 0 || f.hop > 0.1 || f.rest > 0 || f.duo || f.heavy > 0) return;
     aim(t, f, 70);
     // Down, up, and then the point, if he keeps going.
     f.combo = f.time - (f.last ?? -9) < 0.62 ? (f.combo + 1) % 3 : 0;
+    // Straight out of somebody else's blow, or straight out of a run.
+    const answer = f.stood > f.time - 0.5 || (f.parried && f.boss?.mode === "reel" && !f.answered);
+    f.answered = Boolean(f.parried && answer);
+    f.cut = f.bare ? null : answer ? "answer" : Math.hypot(f.vx, f.vy) > 92 && !f.combo ? "rush" : null;
+    if (answer) f.combo = 2;
     f.last = f.time;
     f.swing = SWING;
     f.struck = new Set();
-    f.rest = (t.vars.awake ? 0.34 : 0.38) + (f.combo === 2 ? 0.16 : 0);
+    // A step goes with it, towards whoever it is meant for.
+    const q = near([...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])], t.me);
+    const gap = q ? dist(q, t.me) : 0;
+    f.lunge = q && gap > 30 && gap < 92 ? [((q.x - t.me.x) / gap) * 190, ((q.y - t.me.y) / gap) * 150] : [f.dir * 45, 0];
+    f.rest = (t.vars.awake ? 0.34 : 0.38) + (f.combo === 2 ? (f.kit.feet ? 0.05 : 0.2) : 0) + (t.wx?.cold > 0.5 && !f.kit.warm ? 0.05 : 0);
     t.on.sound("swing");
+    // They have eyes, most of them. Not twice running, and not the third blow.
+    f.spam = [...f.spam.filter((at) => at > f.time - 2.6), f.time];
+    for (const h of f.foes) {
+      const ward = WARDS[h.kind];
+      // The same thing over and over is easy to stand behind something for.
+      if (ward && h.up >= 1 && /stalk|pant/.test(h.mode) && !(h.mode === "pant" && h.clock > 0.45) && dist(h, t.me) < 70 && !(h.shy > f.time) && !answer && !(f.focus > 0) &&
+        (t.me.x - h.x) * h.dir > 0 && Math.random() < ward.odds + Math.max(0, f.spam.length - 3) * 0.11) {
+        Object.assign(h, { mode: "ward", clock: ward.sec, long: ward.sec, shy: f.time + 3.2 });
+        continue;
+      }
+      const kind = KINDS[h.kind];
+      const d = dist(h, t.me) || 1;
+      if (!kind.slip || h.up < 1 || h.mode !== "stalk" || h.wary > f.time || d > 62 || f.combo === 2) continue;
+      if (Math.random() > kind.dodge) continue;
+      h.wary = f.time + 2.4;
+      kind.slip(h, { f, t, me: t.me, ux: (t.me.x - h.x) / d, uy: (t.me.y - h.y) / d });
+    }
   };
   // A thumb on glass can't aim, so he turns to whoever is close.
   const aim = (t, f, reach) => {
@@ -682,8 +1261,21 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     if (q && dist(q, t.me) < reach) f.dir = q.x >= t.me.x ? 1 : -1;
   };
   const duck = (t, f, kind) => {
-    if (f.over || f.duo) return;
+    if (kind === "unblock") return guard(t, f, false);
+    if (f.save && /strike|call|block|swing/.test(kind)) return now(f, t);
+    if (f.over || f.duo || f.save || (f.broken > 0 && kind !== "eat")) return;
+    if (kind === "block") return guard(t, f, true);
     const { me } = t;
+    if (kind === "focus") {
+      if (f.time < f.calmAt || f.swing > 0 || f.heavy > 0 || f.held) return;
+      const long = f.steady ? 3.4 : 2.6;
+      Object.assign(f, { focus: long, calm: f.time, calmAt: f.time + FOCUS, guard: false, breath: Math.min(f.lungs, f.breath + 1) });
+      t.on.sound("wind");
+      if (!f.calmed) t.think("In. ... Out. One line at a time, like everything else.");
+      f.calmed = true;
+      return;
+    }
+    if (f.guard && kind !== "block") f.guard = false;
     if (kind === "strike") {
       if (f.heavy > 0 || f.roll > 0 || f.rest > 0 || f.bare) return;
       aim(t, f, 100);
@@ -695,7 +1287,7 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
       return;
     }
     if (kind === "roll") {
-      if (f.roll > 0 || f.tired > f.time) return;
+      if (f.roll > 0 || f.hop > 0.05) return;
       let dx = 0;
       let dy = 0;
       for (const k of t.keys)
@@ -705,44 +1297,75 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
         else if (/Down|KeyS/.test(k)) dy++;
       if (!dx && !dy && t.path?.length)
         [dx, dy] = [t.path[0].x - me.x, t.path[0].y - me.y];
-      // Standing still, he jumps away from the nearest teeth, sideways.
+      const all = [...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])];
+      const danger = near(all.filter((h) => /tell|leap|slam|under|wind|dash|raise/.test(h.mode)), me) || near(all, me);
+      // Standing still, he gets out of the line of it, or simply backs off.
       if (!dx && !dy) {
-        const q = near([...f.foes, ...(f.boss ? [f.boss] : [])], me);
-        const a = q?.aim || (q ? [me.x - q.x, me.y - q.y] : [f.dir, 0]);
-        [dx, dy] = q?.aim ? [-a[1], a[0]] : a;
+        const a = danger?.aim;
+        [dx, dy] = a ? [-a[1], a[0]] : danger ? [me.x - danger.x, me.y - danger.y] : [-f.dir, 0];
         const out = { x: me.x + dx * 40, y: me.y + dy * 40 };
-        if (q?.aim && dist(out, { x: cx, y: cy }) > dist(me, { x: cx, y: cy }))
-          [dx, dy] = [-dx, -dy];
+        if (a && dist(out, { x: cx, y: cy }) > dist(me, { x: cx, y: cy })) [dx, dy] = [-dx, -dy];
       }
       const d = Math.hypot(dx, dy) || 1;
       f.way = [dx / d, dy / d];
-      f.roll = ROLL;
+      if (danger) {
+        const side = Math.sign((danger.x - me.x) * f.way[1] - (danger.y - me.y) * f.way[0]);
+        f.habit = f.habit * 0.55 - side * 0.45;
+      }
       // A blow he has only thought about can still be called off.
       f.heavy = f.swing = 0;
       f.rest = Math.min(f.rest, 0.1);
       f.close = false;
+      t.stop();
+      if (f.held) loosen(f);
+      // A step is enough for teeth. For anything the size of a wardrobe, or if
+      // he asks twice, he goes over his shoulder.
+      const big = (danger && (BIG(danger) || (danger === f.boss && /wind|dash|raise/.test(danger.mode)))) || f.time - (f.stepped ?? -9) < 0.42;
+      const cost = big ? 2 : 1;
+      f.puffed = f.time + 0.45;
+      if (f.breath < cost) {
+        // Nothing left in him: a stumble, and it doesn't save him.
+        Object.assign(f, { hop: HOP, safe: false });
+        if ((f.wheezed || 0) < f.time) t.think("Can’t... breathe... in a second.");
+        f.wheezed = f.time + 9;
+        return void t.on.sound("cloth");
+      }
+      f.breath -= cost;
+      if (!big) {
+        Object.assign(f, { hop: HOP, safe: true, stepped: f.time });
+        dust(f.fx, me.x, me.y, 3);
+        return void t.on.sound("whoosh");
+      }
+      f.roll = ROLL;
+      f.stepped = -9;
       if (Math.abs(dx) > 0.2) f.dir = dx > 0 ? 1 : -1;
       dust(f.fx, me.x, me.y, 5);
-      f.tired = f.time + (t.vars.awake ? 0.55 : 0.7);
-      t.stop();
       t.on.sound("tumble");
-    } else if (kind === "call" && f.ciri) {
+    } else if (kind === "call" && f.mates.length) {
+      const free = f.mates.filter((m) => !(m.flick || m.whole > 0));
+      // Whoever didn't have the last one.
+      const who = free.find((m) => m !== f.lastWith) || free[0] || f.mates[0];
       if (f.meter < 100 || f.kind === "duel") {
         if ((f.asked || 0) > f.time) return;
         f.asked = f.time + 3;
-        return void t.speak(f.ciri, "Not yet! Tire him out first!", "worried");
+        return void t.speak(who, who.id === "guts" ? "Not yet." : "Not yet! Tire him out first!", who.id === "guts" ? "calm" : "worried");
       }
       f.meter = 0;
-      f.ciri.pin = f.ciri.down = 0;
-      f.duo = { at: 0, hits: 0 };
-      t.speak(f.ciri, CALLS[(f.time | 0) % 3], "excited");
+      f.calls = f.time + 0.3;
+      who.pin = who.down = 0;
+      f.lastWith = who;
+      const q = f.foes.find((h) => KINDS[h.kind].poise) || near(f.foes, me) || f.boss;
+      f.duo = { at: 0, hits: 0, who, q, to: { x: q?.x ?? cx, y: q?.y ?? cy }, side: q && q.x < me.x ? -1 : 1 };
+      Object.assign(who, { swing: 0, brace: 0, parry: 0 });
+      t.speak(who, who.id === "guts" ? ["Run at me.", "Up."][(f.time | 0) % 2] : CALLS[(f.time | 0) % 3], who.id === "guts" ? "calm" : "excited");
       t.on.sound("light");
     } else if (kind === "eat" && f.hp < f.full) {
       const id = MEAL.find((k) => Number(t.vars[k]) > 0);
       if (!id) return;
       t.give(id, -1);
-      f.hp = Math.min(f.full, f.hp + 2);
+      f.hp = Math.min(f.full, f.hp + 2 + (f.kit.meal || 0));
       f.rest = 0.7;
+      f.eating = f.time + 0.7;
       t.on.sound("bite");
       t.think("Still warm. Nobody tells you how much of courage is lunch.");
     }
@@ -754,14 +1377,20 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
             hp: f.hp,
             full: f.full,
             steady: f.steady,
-            meter: f.ciri && f.kind === "last" ? Math.round(f.meter) : null,
-            foe: NAMES[f.kind],
+            breath: Math.floor(f.breath),
+            lungs: f.lungs,
+            firm: f.kit.brace ? !f.firm : null,
+            meter: f.mates.length && f.kind !== "duel" ? Math.round(f.meter) : null,
+            now: Boolean(f.save && !f.save.done),
+            guard: f.guard,
+            calm: f.kind === "duel" ? null : Math.round(Math.min(1, 1 - (f.calmAt - f.time) / FOCUS) * 20) * 5,
+            foe: f.boss ? "The rider" : KINDS[(f.foes.find((h) => KINDS[h.kind].poise) || f.foes[0])?.kind]?.name || "",
             bare: Boolean(f.bare),
             left: f.boss
               ? f.kind === "duel"
                 ? 1
                 : Math.max(0, f.boss.hp / f.boss.full)
-              : f.foes.reduce((n, h) => n + h.hp, 0) / 6 || 0,
+              : ((h) => (h ? h.hp / h.full : f.foes.reduce((n, q) => n + q.hp, 0) / f.total || 0))(f.foes.find((h) => h.kind === "difference")),
             food: meals(t.vars),
           }
         : null,
@@ -772,100 +1401,81 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     const { me } = t;
     if (f.fell > 0.16)
       return {
-        img: (me.flat ||= turned(me.sheet.right[0])),
+        img: (me.flat ||= turned(me.sheet.flat)),
         x: me.x,
         y: me.y + 6,
         z: me.y,
         shade: 44,
       };
+    if (f.won) f.wonAt ??= t.time;
+    const since = f.won ? t.time - f.wonAt : 0;
     const act = f.won
-      ? { kind: "cheer" }
+      ? f.kit.feet
+        ? { kind: "lower", k: Math.min(1, since / 1.8) }
+        : since < 2.6 ? { kind: "spent" } : { kind: "lower", k: 1 }
       : f.fell !== undefined
         ? { kind: "hurt", k: 0 }
         : f.roll > 0
           ? { kind: "roll", k: 1 - f.roll / ROLL }
+          : f.hop > 0
+            ? { kind: "hop", k: 1 - f.hop / HOP, n: Math.sign(f.way[0] * f.dir) }
+          : f.rises > f.time
+              ? { kind: "rise", k: 1 - (f.rises - f.time) / 1.1 }
           : f.hurt > 0.8
             ? { kind: "hurt", k: (1.15 - f.hurt) / 0.35 }
+            : f.air > 0
+              ? { kind: "fly", k: (f.duo?.at - 0.5) / 0.48 }
+            : f.broken > 0
+              ? { kind: "broken", k: 1 - f.broken / BROKEN }
+            : f.turned > f.time
+              ? { kind: "turned", k: 1 - (f.turned - f.time) / 0.38, n: f.level }
+            : f.bounced > 0
+              ? { kind: "rebound", k: 1 - f.bounced / REBOUND }
+            : f.guard || f.save
+              ? { kind: "guard", n: f.save ? 1 : f.level, hit: Math.max(0, 1 - (f.time - f.nick) / 0.32), bare: f.bare }
             : f.heavy > 0
               ? { kind: "strike", k: 1 - f.heavy / STRIKE }
               : f.swing > 0
-                ? { kind: f.bare ? "punch" : "cut", k: 1 - f.swing / SWING, n: f.combo }
-                : { kind: "idle", n: f.hp <= 2 ? 1 : 0 };
+                ? { kind: f.bare ? "punch" : f.cut || "cut", k: 1 - f.swing / SWING, n: f.combo }
+                : f.eating > f.time
+                  ? { kind: "eat", k: 1 - (f.eating - f.time) / 0.7, bare: true }
+                : f.calls > f.time
+                  ? { kind: "call", k: 1 - (f.calls - f.time) / 0.5 }
+                : f.time - (f.calm ?? -9) < 0.45
+                  ? { kind: "focus", k: (f.time - f.calm) / 0.45 }
+                : f.stood > f.time
+                  ? { kind: "brace", k: 1 - (f.stood - f.time) / 0.5 }
+                  : { kind: "idle", n: f.hp <= 2 ? 1 : 0 };
     const duel = f.kind === "duel";
-    return puppet(me, act, {
+    const drawn = puppet(me, { ...act, style: f.kit.feet ? "taught" : "raw" }, {
       sheet: me.sheet,
       dir: f.dir,
-      step: t.gait(me, 46),
-      metal: duel ? (f.stick ? METAL.stick : null) : METAL.silver,
-      long: duel ? 24 : 30,
+      walks: !f.over && (me.moving || Boolean(f.duo)) && !(f.roll > 0 || f.hop > 0),
+      metal: act.bare ? null : duel ? (f.stick ? METAL.stick : null) : f.kind === "grave" ? [...SLAB.slice(0, 5), 6] : METAL.silver,
+      long: duel ? 24 : f.kind === "grave" ? 40 : 30,
       time: t.time,
       white: f.hurt > 1.05 && !t.reduced ? 0.55 : 0,
       still: t.reduced,
     });
+    return f.air > 0 ? { ...drawn, y: drawn.y - Math.round(f.air) } : drawn;
   };
   const actors = (f, time, t, art) => {
     const list = [];
-    for (const h of f.foes) {
-      const run = h.mode === "leap" ? 14 : h.mode === "tell" ? 0 : 7;
-      const img = (h.dir > 0 ? art.hound : art.houndLeft)[Math.floor(time * run + h.off) % 2];
-      const k = t.reduced ? 0 : h.hit / 0.2 || 0;
-      // Ears back and down before the jump, long and thin during it.
-      const o =
-        k > 0
-          ? { lean: h.from * 9 * k, squash: 5 * k, white: k > 0.5 ? 0.7 : 0 }
-          : h.mode === "tell"
-            ? { lean: -h.dir * 7, squash: 6 }
-            : h.mode === "leap"
-              ? { lean: h.dir * 9, squash: -3 }
-              : h.mode === "pant"
-                ? { squash: 2 + Math.sin(time * 14) }
-                : {};
-      list.push({
-        img: creature(h, img, o),
-        x: h.x + (h.mode === "tell" && !t.reduced ? Math.round(Math.sin(time * 50)) : 0),
-        y: h.y + (h.mode === "leap" ? -8 : 0),
-        z: h.y,
-        shade: 22,
-        shadeY: h.y,
-        size: h.big ? 1.5 : 1,
-      });
-    }
+    for (const h of f.foes) list.push(picture(h, t, time));
+    f.dead = f.dead?.filter((h) => going(h, t));
+    for (const h of f.dead || []) list.push(picture(h, t, time));
     const r = f.boss;
     if (r && !r.gone) {
-      const k = t.reduced ? 0 : r.hit / 0.22 || 0;
       const to = r.aim ? Math.sign(r.aim[0]) || 1 : r.face || 1;
-      const o =
-        k > 0
-          ? { lean: (r.from || 1) * 12 * k, squash: 4 * k, white: k > 0.6 ? 0.6 : 0 }
-          : r.mode === "wind"
-            ? { lean: -to * 9, squash: 6 }
-            : r.mode === "dash"
-              ? { lean: to * 15, squash: 5 }
-              : r.mode === "raise" || r.mode === "frost"
-                ? { lean: -to * 6, squash: -3 }
-                : r.mode === "reel"
-                  ? { lean: Math.sin(time * 6) * 7, squash: 8 }
-                  : r.mode === "rest"
-                    ? { lean: to * 5, squash: 6 + Math.sin(time * 6) }
-                    : {};
-      list.push({
-        img: creature(
-          r,
-          art.rider[/wind|dash|raise|pin|frost/.test(r.mode) ? 2 : Math.floor(time * 2) % 2],
-          t.reduced ? {} : o,
-        ),
-        x: r.x,
-        y: r.y,
-        z: r.y,
-        shade: 34,
-      });
+      if (/stalk|wind|dash/.test(r.mode)) r.dir = to;
+      list.push(knight(r, t, r.warded > 0 && r.mode === "stalk" ? "ward" : r.mode === "reel" && r.hp < 3 ? "stagger" : r.mode));
     }
-    if (f.ciri && !f.ciri.gone)
+    for (const m of f.mates)
       list.push(
-        ...drawPartner(f.ciri, t, {
-          metal: f.kind === "duel" ? METAL.silver : METAL.iron,
-          foe: near([...f.foes, ...(r ? [r] : [])], f.ciri),
-          act: f.won ? { kind: "cheer" } : null,
+        ...drawPartner(m, t, {
+          metal: f.kind === "last" ? METAL.iron : null,
+          foe: near([...f.foes, ...(r ? [r] : [])], m),
+          act: f.won ? partnerWon(m, t.time - (f.wonAt ?? t.time)) : withHim(f, m),
         }),
       );
     if (f.roll > 0 && !t.reduced)
@@ -878,10 +1488,36 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
           ghost: 0.3 / n,
         });
     list.push(self(f, t));
+    for (const q of f.shots) list.push({ img: sheets()[Math.floor(((time * 9 + q.off) % 8 + 8) % 8)], x: q.x, y: q.y - q.z + 11, z: q.y, shade: 7, shadeY: q.y });
     return list;
   };
+  // She wipes it and puts it away. He puts his in the ground and stays.
+  const withHim = (f, m) => {
+    if (f.duo?.who === m && m.id === "guts" && f.duo.at < 1.05) return { kind: "offer", k: Math.min(1, f.duo.at / 0.62) };
+    if (f.save?.m === m && !f.save.done) return { kind: m.id === "guts" ? "brace" : "parry", k: m.id === "guts" ? 0.7 : 0.5, n: 2 };
+    return null;
+  };
+  const partnerWon = (m, s) => (m.id === "guts" ? { kind: "plant", k: Math.min(1, s / 1.2) } : s < 2.6 ? { kind: "wipe", k: Math.min(1, s / 2.6) } : { kind: "idle", bare: true });
   const me0 = (t, f) => (f.dir > 0 ? t.me.sheet.sitRight : t.me.sheet.sitLeft);
-  const sparks = (g, t, f) => drawImpacts(g, f.fx, ...t.origin);
+  const sparks = (g, t, f) => {
+    drawImpacts(g, f.fx, ...t.origin);
+    // The ring that closes. When the two of them are one, that's when.
+    const s = f.save;
+    if (!s || s.done) return;
+    const [x, y] = [t.me.x - t.origin[0], t.me.y - 30 - t.origin[1]];
+    const k = Math.max(0, 1 - s.at / CLOSES);
+    const ready = Math.abs(s.at - CLOSES) < 0.17;
+    circle(g, x, y, 27, ready ? "#fff0c4" : "#ffcf70", 1, 2);
+    circle(g, x, y, 27 + k * 44, "#ffffff", 0.85, 2);
+  };
+  // Round, unlike the ones on the ground.
+  const circle = (g, x, y, r, color, alpha, w) => {
+    g.globalAlpha = alpha;
+    g.fillStyle = color;
+    const n = Math.round(r * 4);
+    for (let i = 0; i < n; i++) g.fillRect(Math.round(x + Math.cos((i / n) * 6.283) * r) - 1, Math.round(y + Math.sin((i / n) * 6.283) * r) - 1, w, w);
+    g.globalAlpha = 1;
+  };
   const loop = (g, x, y, r, color, alpha, gap = 1) => {
     g.fillStyle = color;
     g.globalAlpha = alpha;
@@ -899,6 +1535,25 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
   };
   const paint = (g, ox, oy, t, f) => {
     if (f.over) return;
+    for (const q of f.ice) {
+      const wide = q.r * Math.min(1, q.life * 1.5);
+      g.fillStyle = "#cfe8fa";
+      for (let dy = -Math.round(wide * 0.55); dy <= wide * 0.55; dy += 2) {
+        const w = Math.sqrt(Math.max(0, 1 - (dy / (wide * 0.56)) ** 2)) * wide;
+        g.globalAlpha = 0.34;
+        g.fillRect(Math.round(q.x - w - ox), Math.round(q.y + dy - oy), Math.round(w * 2), 2);
+      }
+      g.globalAlpha = 0.8;
+      for (let i = 0; i < 5; i++) g.fillRect(Math.round(q.x - ox + Math.cos(i * 2.4) * wide * 0.6), Math.round(q.y - oy + Math.sin(i * 2.4) * wide * 0.3), 6 - (i % 3), 1);
+    }
+    // They have agreed on something. It goes straight through him.
+    if (f.link) {
+      const [a, b] = f.link.pair;
+      g.fillStyle = f.kind === "grave" ? "#ff8a5c" : "#bfe6ff";
+      g.globalAlpha = 0.75;
+      for (let i = 0; i <= 1; i += 0.045) g.fillRect(Math.round(lerp(a.x, b.x, i) - ox) - 1, Math.round(lerp(a.y, b.y, i) - oy), 4, 2);
+    }
+    if (f.focus > 0) loop(g, t.me.x - ox, t.me.y - oy, 20 + f.focus * 12, "#ffcf70", 0.7, 2);
     const r = f.boss;
     if (r?.mode === "wind" && r.aim)
       for (let i = 2; i < 24; i++) {
@@ -922,15 +1577,33 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
     }
     if (r && /rest|reel|pin/.test(r.mode) && f.kind !== "duel" && !f.foes.length)
       loop(g, r.x - ox, r.y - oy, 24, "#8fd6a0", 0.85, 2);
-    for (const h of f.foes)
-      if (h.mode === "tell") {
-        g.fillStyle = "#ffe3a6";
-        g.fillRect(Math.round(h.x - ox) - 1, Math.round(h.y - oy) - 34, 3, 7);
-        g.fillRect(Math.round(h.x - ox) - 1, Math.round(h.y - oy) - 25, 3, 3);
-      }
+    const ink = {
+      loop: (x, y, w, color, alpha) => loop(g, x - ox, y - oy, w, color, alpha),
+      dot(x, y, w, color, alpha) {
+        g.globalAlpha = alpha;
+        g.fillStyle = color;
+        g.fillRect(Math.round(x - ox - w / 2), Math.round(y - oy - w / 2), w, Math.max(2, w - 1));
+      },
+    };
+    for (const h of f.foes) if (h.up >= 1) warning(h, ink, t.time);
+    for (const q of f.falls) {
+      const k = Math.min(1, Math.max(0, q.clock / q.long));
+      const hue = r ? "#bfe6ff" : "#ff8a5c";
+      ink.loop(q.x, q.y, 26, hue, 0.8);
+      ink.loop(q.x, q.y, 26 * k, hue, 0.4);
+      // It has been falling for a while by the time he looks up.
+      for (let i = 0; i < 9; i++) ink.dot(q.x + Math.sin(i * 2 + t.time * 5) * 3, q.y - k * 230 - i * 4, 4, r ? "#dff1ff" : i % 3 ? "#e3dac7" : "#a8352a", 0.9);
+    }
+    if (f.held) ink.loop(t.me.x, t.me.y, 18, "#ff8a5c", 0.9);
     g.globalAlpha = 1;
   };
   const veil = (g, t, f) => {
+    if (f.focus > 0 && !f.over) {
+      g.globalAlpha = 0.16 * Math.min(1, f.focus * 2);
+      g.fillStyle = "#101a33";
+      g.fillRect(0, 0, t.w, t.h);
+      g.globalAlpha = 1;
+    }
     if (!(f.hurt > 0.85) || f.over) return;
     g.globalAlpha = t.reduced ? 0.12 : 0.25;
     g.fillStyle = "#6fa4d8";
@@ -939,14 +1612,20 @@ export function bout({ at: [cx, cy], win, lose, thrown }) {
   };
   // Nobody runs with a sword over their head.
   const pace = (f) =>
-    f.over || f.roll > 0 || f.duo || f.stop > 0
+    f.over || f.held || f.hop > 0 || f.roll > 0 || f.duo || f.save || f.stop > 0
       ? 0
+      : f.broken > 0
+        ? 0.15
+      : f.guard
+        ? 0.4
       : f.heavy > 0
         ? 0.12
         : f.swing > 0
           ? 0.45
           : f.hurt > 0.8
             ? 0.3
-            : 1;
-  return { start, tick, swing, duck, show, actors, paint, veil, sparks, pace, keep };
+            : f.slick
+              ? 0.6
+              : 1;
+  return { rise, start, tick, swing, duck, show, actors, paint, veil, sparks, pace, keep };
 }

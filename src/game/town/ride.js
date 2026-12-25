@@ -62,7 +62,7 @@ function side(b, bike, { sheet, pal, cat, go, rev, foot, spin, hum }) {
   const sit = (p, x, foot, hand) => {
     warp(b.g, p.trunk.side, X + x, Y - up, { lean });
     leg(f, p.leg, foot);
-    const from = [x - 1 + at(0.42), -24 - up];
+    const from = [x - 1 + at(0.42), -24 * p.low - up];
     const mid = [(from[0] + hand[0]) / 2 - 1, Math.max(from[1], hand[1]) + 4];
     arm(f, p.arm, [from, mid, hand]);
   };
@@ -96,7 +96,7 @@ const tyre = (b, top) =>
 const grips = (f, p, hum) => {
   for (const s of [-1, 1])
     arm(f, p.arm, [
-      [s * 8, -23 - SEAT - hum],
+      [s * 8, -23 * p.low - SEAT - hum],
       [s * 11, -32],
       [s * 10, -28],
     ], 3);
@@ -163,7 +163,7 @@ function up(b, { sheet, pal, cat, foot, hum }) {
 const made = new Map();
 // One picture of the bike and whoever is on it, standing on the bottom row.
 export function ride(key, face, o, art) {
-  const id = [key, face, Boolean(o.cat), o.go, o.rev, o.foot, o.go ? o.spin : 0, o.hum].join();
+  const id = [key, face, o.sheet?.key, o.pal?.key, Boolean(o.cat), o.go, o.rev, o.foot, o.go ? o.spin : 0, o.hum].join();
   if (!made.has(id)) {
     const flat = face === "left" || face === "right";
     const c = sprite(W, H, (b) =>

@@ -2,12 +2,14 @@
 // on, and which film starts when somebody is spoken to.
 import { MOMENTS } from "../after.js";
 import { isMet } from "../bonds.js";
+import { aside, waiting } from "./along.js";
 import { BIKE_START } from "./scenes.js";
 import { guestCues, working } from "./guests.js";
-import { supperCue } from "./supper.js";
 import { gameCues, gameWith } from "./games.js";
 import { leftovers } from "./left.js";
 import { bedroom } from "./nights.js";
+import { atBed } from "./bed.js";
+import { hurtByOak, tends, toCamp } from "./rider.js";
 
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
 const on = (t, f) => t.flags.has(f);
@@ -21,11 +23,14 @@ export const absent = (t, id) => {
   if (t.night?.dream) return true;
   // She only falls out of the console once somebody has left it running.
   if (id === "ciri" && !on(t, "ciri-met") && !on(t, "t1")) return true;
-  if (id === "ciri") return part ? part !== 2 && part !== 3 : on(t, "r6");
+  if (id === "ciri" && (part ? part !== 2 && part !== 3 : on(t, "r6"))) return true;
   // He can’t be sitting on her floor and standing in the archive.
   if (id === "tenma" && on(t, "fr-doc") && !on(t, "fr")) return t.sceneId !== "ward";
   if (id === "andrew" && working(t)) return true;
-  return GUESTS.has(id) && part > 4;
+  if (GUESTS.has(id) && part > 4) return true;
+  // Whoever said they'd wait somewhere is there, and nowhere else.
+  const w = waiting(t, id);
+  return Boolean(w && w.scene !== t.sceneId);
 };
 
 function* shows(t, id, then) {
@@ -43,6 +48,7 @@ const onward = (t, part, scene, spot) => {
 };
 // Posting it. Everything after this is Friday.
 export function* post(t) {
+  if (t.company()) yield* aside(t, "That’s one you do on your own. I’ll be over here.", "calm");
   const r = t.shows("seventh");
   yield r.done;
   t.on.flag("posted");
@@ -106,13 +112,14 @@ const once = (id, flag, after) =>
 
 // Things that start by themselves once he is standing in the right place.
 const CUES = [
+  { at: "forest", when: hurtByOak, play: toCamp },
+  { at: "forest", when: (t) => on(t, "r5-tend") && !on(t, "r5-tended") && !on(t, "r5") && !t.scene.state.fight, play: tends },
   { at: "forest", when: (t) => on(t, "r6-told") && !on(t, "r6"), play: once("leave", "r6") },
   { at: "home", when: (t) => on(t, "r6") && !on(t, "kn") && !partOf(t), play: once("knocks", "kn", (t) => t.dare(1)) },
   { at: "street", when: (t) => partOf(t) === 1, play: function* (t) { yield* shows(t, "ten", () => onward(t, 2, "street", [BIKE_START[0] + 70, BIKE_START[1] + 40])); } },
   { at: "home", when: (t) => partOf(t) === 5, play: herself },
   { at: "home", when: (t) => partOf(t) === 7 && on(t, "eaten") && !on(t, "knock"), play: knock },
   ...guestCues,
-  supperCue,
   ...gameCues,
 ];
 export const cueFor = (t) => CUES.find((c) => c.at === t.sceneId && c.when(t));
@@ -139,7 +146,7 @@ export function occasion(t, id) {
 }
 
 export function lateness(scenes, make) {
-  const { street, home, mill, hill, grave, archive } = scenes;
+  const { street, home, mill, hill, archive } = scenes;
   const at = (n) => (t) => partOf(t) === n;
   street.people.push(
     { id: "ciri", x: BIKE_START[0] + 34, y: BIKE_START[1] + 34, face: "down", reach: 40, when: at(2) },
@@ -147,7 +154,6 @@ export function lateness(scenes, make) {
     { id: "tenma", x: 1010, y: 236, face: "down", reach: 34, when: (t) => on(t, "tenma-met") && on(t, "case-name") },
   );
   hill.people.push({ id: "ciri", x: 338, y: 262, face: "left", reach: 46, when: at(3) });
-  grave.people.push({ id: "guts", x: 330, y: 330, sit: "front", reach: 44, when: (t) => !on(t, "guts-fed") });
   archive.people.push({ id: "tenma", x: 262, y: 176, face: "down", reach: 34, when: (t) => !(on(t, "tenma-met") && on(t, "case-name")) });
 
   (street.props ||= []).push({
@@ -180,15 +186,15 @@ export function lateness(scenes, make) {
     still("hers", 292, 306, "Touch the silver sword", "blade", ["She said she’d be back for it.", "It hums a bit, if you’re very quiet. I’m often very quiet.", "I polished it once, and then I thought she’d want the smudge."], { gone: (s, t) => !on(t, "r6") || partOf(t) === 2 || partOf(t) === 3, mark: [292, 270] }),
     still("twocups", 382, 280, "Look at the two cups", "cup", ["Two cups. Mine’s still warm.", "I could wash them. I’m not going to wash them.", "I made two. I stood here with the kettle and I made two."], { gone: (s, t) => partOf(t) !== 6, first: true }),
     still("coat", 212, 322, "Put your hand in the pocket", "cloth", ["There’s nothing in it.", "I keep checking. It’s only a pocket.", "She mended it so nothing would fall out. There’s nothing to fall out."], { gone: (s, t) => partOf(t) !== 6 }),
-    {
-      id: "sleep", x: 444, y: 304, reach: 34, first: true, quiet: true,
-      gone: (s, t) => partOf(t) !== 6,
+    atBed({
+      id: "sleep", first: true,
+      gone: (s, t) => partOf(t) !== 6 || !t.me.sit?.edge,
       verb: "Go to bed",
       act: (s, t) => {
         t.direct(sleeps);
         return ["cloth", ""];
       },
-    },
+    }),
   );
   leftovers(scenes);
   bedroom(scenes);

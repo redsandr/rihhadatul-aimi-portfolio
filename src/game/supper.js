@@ -15,7 +15,7 @@ export const SUPPERS = [
   { id: "sp2", when: (k) => has("r2", "w1")(k) && !k.flags.has("r4-met") },
   { id: "sp3", when: (k) => has("wt-up")(k) && !k.flags.has("r6-on") },
   { id: "sp4", when: (k) => has("r6", "kn")(k) && !k.flags.has("cf") },
-  { id: "sp5", when: (k) => has("sp4", "t7", "sk")(k) && !k.flags.has("cf") },
+  { id: "sp5", when: (k) => has("sp4", "t7", "sk")(k) && !k.flags.has("cf") && Number(k.vars?.fed ?? 9) >= 4 },
   { id: "sp6", when: (k) => part(k) === 7 && k.flags.has("knock") },
 ];
 export const laid = (k) => (part(k) && part(k) !== 7 ? null : SUPPERS.find((s) => !k.flags.has(s.id) && s.when(k)));
@@ -92,14 +92,14 @@ export const table = {
       ],
       [
         between("sp5-on", "sp5"),
-        `[surprised] LADIES AND GENTLEMEN! She came by HERSELF!
-        theresa: [shy] I knocked on the glass, and nobody answered, so I climbed out. I hope that’s all right. I’ve brought bread.
+        `[surprised] LADIES AND GENTLEMEN! Nobody even FETCHED her!
+        theresa: [shy] I knocked on the glass, and nobody answered, so I climbed out by myself. I hope that’s all right. I’ve brought bread.
         ashley: [excited] She climbed out of a TELEVISION with BREAD!
-        fran: [calm] That’s the only good reason to climb out of one.
-        > (Four loaves. Two cloths. Thirteen people on nine chairs, and one chair with nobody on it that everybody kept warm by sitting close.)
-        nenek: [warm] So you’re the one who feeds him.
-        theresa: [warm] So you’re the one who sits outside his door.
-        nenek: [smug] We should have met years ago.
+        sebastian: [calm] Best reason I’ve heard for it.
+        > (Four loaves. Two cloths. More people than chairs, and one chair with nobody on it that everybody kept warm by sitting close.)
+        nenek: [warm] There she is. The one who feeds him.
+        theresa: [warm] There she is. The one who sits outside his door.
+        nenek: [smug] We should have started this years ago.
         sebastian: [calm] Hey, kid. You all right?
         > I’m counting.
         sebastian: [calm] Counting what?

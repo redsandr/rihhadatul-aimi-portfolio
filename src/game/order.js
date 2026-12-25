@@ -23,10 +23,20 @@ const WHY = {
   t3: ["t3", "Learn from Theresa which herbs heal first"],
   r1: ["r1", "Share a plate with Ciri first"],
   r3: ["r3", "Walk a bit of the road with Ciri first"],
+  r5: ["r5", "Get Ciri her medicine first"],
   r6: ["r6", "See Ciri home first"],
 };
+// While Ciri is lying in the forest, nobody starts on anything else.
+const hurt = (flags) => flags.has("r4") && !flags.has("r5");
 export const held = (flag, flags) =>
-  !flags.has(flag) && FIRST[flag]?.find((f) => !flags.has(f));
+  !flags.has(flag) &&
+  ((/^t[3-7]-on$/.test(flag) && hurt(flags) && "r5") || FIRST[flag]?.find((f) => !flags.has(f)));
+// Said before anything else, by whoever it is said to.
+export const MUST = ["r4-met", "r4", "r5-iron", "r6-rider"];
+// No small talk with these people right now: there's something in front of them.
+export const urgent = (id, flags) =>
+  (id === "ciri" && flags.has("r4-met") && !flags.has("r4")) ||
+  (id === "theresa" && flags.has("r5-iron") && hurt(flags));
 export const whyHeld = (flag, flags) => {
   const f = held(flag, flags);
   return f ? { quest: WHY[f][0], text: WHY[f][1] } : null;

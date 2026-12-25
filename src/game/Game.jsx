@@ -1,5 +1,6 @@
 import Bag from "./Bag.jsx";
 import { carried } from "./bag.js";
+import { goodFor, learned } from "./kit.js";
 import { useEffect, useRef, useState } from "react";
 import {
   artworks,
@@ -36,6 +37,7 @@ import {
   stepOf,
   tapes,
 } from "./quests.js";
+import { Stance } from "./Stance.jsx";
 import { Dance, NightShift, PuzzleBox, Trap, VisitorsBook } from "./Tasks.jsx";
 import { Cutting, Hum, Jar, Mix, Shells, Sketch, Straight, Wayside } from "./Games.jsx";
 import { Dialogue, FolkTalk } from "./Talk.jsx";
@@ -43,19 +45,23 @@ import { Beat, Grill, MapFix, Signpost, Stars } from "./Trips.jsx";
 import { friends, trusts, whose } from "./bonds.js";
 import { beat } from "./pace.js";
 import { TABLES } from "./Friends.jsx";
+import { dance } from "./town/dance.js";
 import Film from "./Film.jsx";
 import { post } from "./town/friday.js";
 import { FILMS } from "./films.js";
 import { canPost, unfinished, whyHeld } from "./order.js";
 import { Notebook } from "./Notebook.jsx";
-import { callOf, nameOf } from "./talk.js";
+import { callOf, folk, nameOf } from "./talk.js";
 import { ART_SCENES, NOTE, artOf } from "./town/art.js";
-import { portraits } from "./town/hero.js";
+import { fetchFace } from "./town/muka.js";
 import { Town } from "./town/Town.js";
+import { kota } from "./town/kota.js";
 
 const total = claims.length;
 const receiptById = Object.fromEntries(receipts.map((r) => [r.id, r]));
 // Rooms you can walk out of at any time, and where that puts you.
+// Danced out in the town itself, so the panel only takes the bottom of it.
+const DANCES = ["dance", "with-nenek", "stance"];
 const wayOut = {
   inside: ["gallery", "Wake up"],
   grave: ["home", "Step back out"],
@@ -286,6 +292,26 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
   const left = claims.filter((c) => !progress.done.includes(c.id));
   const skipped =
     done - progress.done.filter((id) => progress.solved.includes(id)).length;
+  // The letter gets the box to itself. Everything else can be read tomorrow.
+  if (!left.length && !posted && canPost(p))
+    return (
+      <div>
+        <p className="panel-place">The red mailbox</p>
+        <h2 tabIndex={-1}>It’s still in my pocket.</h2>
+        <p className="panel-task">
+          Every claim’s been checked, by somebody who isn’t me. Nobody’s waiting
+          for me to finish a sentence. There’s only this.
+        </p>
+        <div className="panel-foot">
+          <button type="button" className="btn" onClick={onPost}>
+            Post the letter
+          </button>
+          <button type="button" className="btn-plain" onClick={onWait}>
+            One more night
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div>
       <p className="panel-place">The red mailbox</p>
@@ -330,7 +356,7 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
           </p>
           {posted ? (
             <p className="fine">The letter’s in. It’s Friday.</p>
-          ) : !canPost(p) ? (
+          ) : (
             <>
               <p className="panel-task">
                 The claims are checked. The letter still won’t go in. There are
@@ -346,15 +372,6 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
                 ))}
               </ul>
             </>
-          ) : (
-            <div className="panel-foot">
-              <button type="button" className="btn" onClick={onPost}>
-                Post the letter
-              </button>
-              <button type="button" className="btn-plain" onClick={onWait}>
-                One more night
-              </button>
-            </div>
           )}
         </>
       )}
@@ -552,12 +569,15 @@ const canFilm = ({ flags, scene }) =>
 const MOVES = [
   { id: "swing", name: "Swing", codes: ["Space", "KeyE"], key: "Space" },
   { id: "strike", name: "Strike", codes: ["KeyF"], key: "F" },
+  { id: "block", name: "Block", codes: ["KeyC"], key: "C" },
   { id: "roll", name: "Dodge", codes: ["KeyQ", "ShiftLeft", "ShiftRight"], key: "Q" },
+  { id: "focus", name: "Focus", codes: ["KeyT"], key: "T" },
   { id: "call", name: "Together", codes: ["KeyR"], key: "R" },
   { id: "eat", name: "Eat", codes: ["KeyH"], key: "H" },
 ];
-function Hearts({ hp, full }) {
+function Hearts({ hp, full, breath = null, lungs = 4, firm = null }) {
   return (
+    <>
     <span className="hearts" role="img" aria-label={`${hp} of ${full} hearts`}>
       {Array.from({ length: full }, (_, i) => (
         <svg key={i} viewBox="0 0 9 8" className={i < hp ? "is-on" : ""} aria-hidden="true">
@@ -565,13 +585,21 @@ function Hearts({ hp, full }) {
         </svg>
       ))}
     </span>
+    {breath !== null && (
+      <span className="breath" role="img" aria-label={`Breath: ${breath} of ${lungs}${firm ? ". Braced." : ""}`}>
+        {Array.from({ length: lungs }, (_, i) => <i key={i} className={i < breath ? "is-on" : ""} />)}
+        {firm !== null && <b className={firm ? "is-on" : ""} title="Stand still and take one" />}
+      </span>
+    )}
+    </>
   );
 }
-function Fight({ foe, left, meter, food, bare, touch, onMove }) {
+function Fight({ foe, left, meter, food, bare, touch, onMove, now, guard, calm = null }) {
   const shown = MOVES.filter(
     (m) =>
       (m.id !== "strike" || !bare) &&
       (m.id !== "call" || meter !== null) &&
+      (m.id !== "focus" || calm !== null) &&
       (m.id !== "eat" || food > 0),
   );
   return (
@@ -587,21 +615,24 @@ function Fight({ foe, left, meter, food, bare, touch, onMove }) {
           <button
             key={m.id}
             type="button"
-            className={`prompt is-${m.id}`}
-            disabled={m.id === "call" && meter < 100}
+            className={`prompt is-${m.id}${(m.id === "swing" && now) || (m.id === "block" && guard) ? " is-now" : ""}`}
+            disabled={(m.id === "call" && meter < 100) || (m.id === "focus" && calm < 100)}
             // On the way down, not on the way up: a dodge can't wait for a finger.
             onPointerDown={(e) => {
               e.preventDefault();
+              if (m.id === "block") e.currentTarget.setPointerCapture?.(e.pointerId);
               onMove(m.id);
             }}
-            onClick={(e) => e.detail === 0 && onMove(m.id)}
+            // A sword stays up for as long as somebody holds it up.
+            {...(m.id === "block" && { onPointerUp: () => onMove("unblock"), onPointerCancel: () => onMove("unblock"), onLostPointerCapture: () => onMove("unblock") })}
+            onClick={(e) => e.detail === 0 && onMove(m.id === "block" && guard ? "unblock" : m.id)}
           >
-            {m.id === "call" && (
-              <i style={{ transform: `scaleX(${meter / 100})` }} aria-hidden="true" />
+            {(m.id === "call" || m.id === "focus") && (
+              <i style={{ transform: `scaleX(${(m.id === "call" ? meter : calm) / 100})` }} aria-hidden="true" />
             )}
             <span>
               {!touch && <kbd>{m.key}</kbd>}
-              {m.id === "swing" && bare ? "Punch" : m.name}
+              {m.id === "swing" && now ? "Now!" : m.id === "swing" && bare ? "Punch" : m.name}
               {m.id === "eat" ? ` ${food}` : ""}
             </span>
           </button>
@@ -696,6 +727,8 @@ export default function Game() {
     open === "sebas" || open === "piano" || open?.startsWith("npc:");
   const trap = open?.startsWith("trap:") ? Number(open.slice(5)) : -1;
   const show = (id) => {
+    // Somebody only passing through has nothing to open.
+    if (id.startsWith("npc:") && !folk[id.slice(4)]) return;
     if (id.startsWith("npc:") && world.current?.occasion(id.slice(4))) return;
     if (id.startsWith("npc:")) world.current?.turn(id);
     play(id.startsWith("npc:") ? "tap" : "paper");
@@ -735,9 +768,12 @@ export default function Game() {
   };
   useEffect(() => {
     let gone = false;
-    const wait = Promise.race([
-      document.fonts.load('20px "Jersey 20"'),
-      new Promise((r) => setTimeout(r, 2500)),
+    const wait = Promise.all([
+      kota(),
+      Promise.race([
+        document.fonts.load('20px "Jersey 20"'),
+        new Promise((r) => setTimeout(r, 2500)),
+      ]),
     ]);
     wait.finally(() => {
       if (gone) return;
@@ -820,6 +856,13 @@ export default function Game() {
         kind === "met" ? "There’s a page about them in my notebook now." : null,
       );
     }
+    // Some people give him something that doesn’t fit in a bag.
+    for (const id of fresh) {
+      const l = learned(id);
+      if (!l) continue;
+      play("light");
+      tell(l.title, `Learned from ${l.from}`, l.what);
+    }
     // Something changed hands. Say so once the talking is over.
     const had = new Set(carried(was.flags).map((t) => t.id));
     const got = carried(p.flags).filter((t) => !had.has(t.id));
@@ -828,7 +871,7 @@ export default function Game() {
       tell(
         got.map((t) => t.name).join(", "),
         "In your bag",
-        touch ? "Open Bag to have a look at it." : "Press I to have a look at it.",
+        goodFor(got[0].id) || (touch ? "Open Bag to have a look at it." : "Press I to have a look at it."),
       );
     }
     let track = progress.track;
@@ -900,7 +943,7 @@ export default function Game() {
     if (!ready) return;
     const set = () => setChip(world.current?.headOf("sebas", "calm", false, false, true));
     set();
-    portraits.then(set);
+    fetchFace("sebas").then(set);
   }, [ready]);
   const aim = JSON.stringify(goal || null);
   useEffect(() => {
@@ -926,7 +969,7 @@ export default function Game() {
       else
         w.setInset(
           narrow ? 0 : Math.min(580, vw * 0.46) / 2,
-          narrow ? vh * 0.36 : 0,
+          narrow ? vh * (DANCES.includes(open) ? 0.2 : 0.36) : 0,
         );
     };
     place();
@@ -1007,8 +1050,18 @@ export default function Game() {
       if (e.code === "KeyB") toggleMusic();
       if (e.code === "KeyC" && canFilm(now)) world.current?.aimLens(!now.lens);
     };
+    // Letting go of the block, or of the whole window.
+    const off = (e) => {
+      if (e.type === "blur" || MOVES.some((m) => m.id === "block" && m.codes.includes(e.code))) world.current?.duck("unblock");
+    };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("keyup", off);
+    window.addEventListener("blur", off);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", off);
+      window.removeEventListener("blur", off);
+    };
   }, []);
 
   const toggleSound = () => {
@@ -1091,6 +1144,13 @@ export default function Game() {
 
   // Time together: at a table it's a panel, out in the town they simply go.
   const spend = (id) => {
+    // This one is danced out there, under the lamp, and not at a table.
+    if (id === "nenek") {
+      away();
+      return world.current?.direct((t) =>
+        dance(t, { id, at: [160, 398], open: "with-nenek", ask: ["Under the lamp. I want to see where my feet are.", "smug"], back: [392, 426] }),
+      );
+    }
     if (TABLES[id]) return show(`with-${id}`);
     away();
     world.current?.outing(id);
@@ -1112,6 +1172,10 @@ export default function Game() {
     if (!at) return;
     if (at.open) return show(at.open);
     if (at.hint) return close();
+    if (at.say) {
+      away();
+      return world.current?.think(at.say);
+    }
     away();
     world.current?.lead(at);
   };
@@ -1350,7 +1414,7 @@ export default function Game() {
               <button
                 type="button"
                 aria-expanded={!slim}
-                onClick={() => (slim ? setSlim(false) : show("missions"))}
+                onClick={() => setSlim(!slim)}
               >
                 <strong>{quest.title}</strong>
                 <span>
@@ -1551,7 +1615,7 @@ export default function Game() {
 
           {open && !talking && open !== "night" && (
             <section
-              className="panel"
+              className={DANCES.includes(open) ? "panel is-low" : "panel"}
               role="dialog"
               aria-label={
                 claim?.place ||
@@ -1754,6 +1818,7 @@ export default function Game() {
                     }}
                   />
                 )}
+                {open === "stance" && <Stance town={world.current} onClose={close} />}
                 {trap >= 0 && (
                   <Trap
                     index={trap}

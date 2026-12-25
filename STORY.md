@@ -416,6 +416,28 @@ Aturannya: tidak ada yang berdiri di bawah hujan tanpa alasan. Gerimis dan hujan
 - **Halaman skripsi** menempel di jalan basah. **Memancing** lebih cepat dapat ikan. **Antar paket** diberi waktu lebih karena jalannya licin.
 - **Adegan duduk:** obrolan baru dimulai setelah semua orang benar-benar duduk.
 
+### Peluang dan akibat cuaca
+
+- Hujan tidak boleh mendominasi. Sebelum ending, sekitar 13 persen waktu terasa basah, dan selalu ada jeda kering di antara dua hujan.
+- Momen cerita yang membutuhkan cuaca tertentu menentukan cuacanya sendiri. Salju hanya datang bersama anjing pemburu dan penunggang.
+- Cuaca mengubah tanah: basah, genangan, kering, panas, dan salju naik turun pelan. Genangan tumbuh dan mengering sendiri. Tanah basah dan salju mengubah langkah.
+- Cuaca mengubah cahaya, tempat orang berdiri, kegiatan mereka, dan apa yang mereka bicarakan.
+
+## Aturan teman yang ikut
+
+Aturan ini berlaku untuk siapa pun, tidak hanya Theresa.
+
+- Teman tidak pernah hilang tanpa kata. Kalau cerita beralih ke orang lain, dia pamit, berjalan, dan menunggu di tempat yang masuk akal.
+- Sebelum tempat berbahaya, dia bicara dulu. Pemain memilih: dia menunggu, atau diantar pulang.
+- Beberapa orang bisa menunggu di tempat berbeda. Saat Sebas terlihat lagi, mereka ikut kembali.
+- Kesabarannya terbatas. Kalau terlalu lama, dia pulang sendiri dan meninggalkan tanda.
+
+## Hadiah dan pelajaran
+
+- Barang yang berpindah tangan selalu terlihat diberikan dan diterima, siapa pun orangnya.
+- Setiap hadiah berguna di saat yang cocok: sarung tangan saat dingin, pelampung saat memancing, peluit dan lonceng saat dikepung.
+- Tiga pelajaran Guts mengubah pertarungan: kuda-kuda rendah, satu napas tambahan, dan menahan satu pukulan sambil diam. Tanpa pelajaran itu, Sebas berdiri terlalu tegak dan terbawa ayunannya.
+
 ## Suara dan musik
 
 - Setiap tempat punya beberapa lagu yang bergantian, dengan jeda supaya jalanannya terdengar. Hujan, badai, kabut, dan embun beku punya lagunya sendiri.

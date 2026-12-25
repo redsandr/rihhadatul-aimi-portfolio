@@ -1,0 +1,2 @@
+// Written by art/kota/barang.py: where each thing is in the sheet (x, y, w, h).
+export const THINGS_AT = {"lamp": [0, 0, 13, 126], "board": [14, 0, 61, 58], "pole": [76, 0, 28, 214], "cart": [105, 0, 169, 106], "tarp": [275, 0, 179, 46], "tree1": [455, 0, 104, 145], "tree2": [560, 0, 98, 146], "tree3": [659, 0, 87, 138], "lidah": [747, 0, 13, 32], "bunga": [761, 0, 24, 22], "lidah2": [786, 0, 13, 32], "bunga2": [800, 0, 24, 22], "cabai": [825, 0, 18, 31]};

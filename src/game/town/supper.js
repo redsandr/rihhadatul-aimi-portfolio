@@ -25,10 +25,10 @@ const CAST = {
   sp6: ["nenek", "courier", "fisher", "guard", "nurse"],
 };
 // They have to have got as far as this street first.
-const HERE = { ashley: "case-flat", andrew: "case-flat", fran: "case-fran", guts: "guts-fed", tenma: "tenma-met", sebastian: "seb-met" };
+const HERE = { ashley: "case-flat", andrew: "case-flat", fran: "fr", guts: "guts-fed", tenma: "tenma-met", sebastian: "seb-met" };
 const comes = (t, id, must) => must.includes(id) || (HERE[id] ? on(t, HERE[id]) : isMet(id, t.flags));
 // Anybody with something to say in the talk has to be sitting there.
-const SAYS = { sp1: ["ciri", "courier", "guard"], sp2: ["ciri", "nenek", "sebastian", "student", "nurse"], sp3: ["ciri", "nenek", "sebastian", "fisher"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "ashley", "fran"], sp6: ["nenek", "courier", "fisher"] };
+const SAYS = { sp1: ["ciri", "courier", "guard"], sp2: ["ciri", "nenek", "sebastian", "student", "nurse"], sp3: ["ciri", "nenek", "sebastian", "fisher"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "ashley"], sp6: ["nenek", "courier", "fisher"] };
 
 // Four lines of eight. It's in G, and it doesn't hurry.
 const TUNE = [
@@ -58,29 +58,100 @@ function* hum(t, lines, slow = 1.15) {
   }
 }
 
+// ------------------------------------------------------------- they gather
+// Nobody is simply there. The cook shouts down the street, and they put down
+// what they were doing and come, one after the other, while he can see it.
+const DOORS = { ashley: [1400, 240], andrew: [1400, 240], student: [928, 240], barista: [928, 240], sebastian: [928, 240], theresa: [544, 240], fran: [1400, 240], tenma: [1460, 300], guts: [1460, 310] };
+const STALL = { x: 880, y: 370 };
+const CHAIR = { x: MINE[0], y: MINE[1] + 18 };
+const SHOUT = {
+  sp1: "Bang Sebas! BANG SEBAS! I’ve grilled too much! Somebody has to sit down!",
+  sp2: "MOVE UP, everybody! There’s a crate! Bang Sebas, there’s a CRATE!",
+  sp3: "Bang Sebas! We’ve run out of CHAIRS! Come and stand in the way!",
+  sp4: "Bang Sebas. ... I’ve got it warm. If you’re passing.",
+  sp5: "EVERYBODY’S here, Bang Sebas! I counted! I counted TWICE!",
+  sp6: "Bang Sebas. ... The chairs are out.",
+};
+const guestsOf = (t, id) => {
+  let n = 0;
+  // Whoever is out with him tonight eats with him tonight.
+  const pal = t.company()?.id;
+  return [...new Set(pal ? [...CAST[id], pal] : CAST[id])]
+    .filter((who) => who === pal || comes(t, who, SAYS[id]))
+    .map((who) => [who, who === "ciri" || (who === "theresa" && !on(t, "ciri-met")) ? [...HERS, 1] : SEATS[n++]])
+    .filter(([, spot]) => spot);
+};
+const settles = (t, p, [x, y, sits]) => {
+  if (sits) Object.assign(p, { x, y, sit: "front", step: 0, way: null, moving: false });
+  p.face = sits ? "down" : t.toward(p, { x: 870, y: 410 });
+  p.home = true;
+};
+const place = ([x, y]) => [x, y - (y > 400 ? 0 : -14)];
+const ready = (f) => f && f.guests.filter((g) => g.p?.home).length >= Math.ceil(f.guests.length * 0.6);
+const off = (t) => {
+  const f = t.feast;
+  t.feast = null;
+  if (f?.hop === t.hop) t.stage = t.stage.filter((p) => !f.guests.some((g) => g.p === p));
+};
+export function gathering(t, dt) {
+  const f = t.feast;
+  if (f && (f.hop !== t.hop || t.mode !== "play")) off(t);
+  if (t.sceneId !== "street" || t.mode !== "play" || t.cut || t.pending) return;
+  const id = laid(t.know())?.id;
+  if (f && (f.id !== id || t.trip)) return off(t);
+  if (!f) {
+    if (!id || t.trip || Math.abs(t.me.x - STALL.x) > 640) return;
+    // He has been and gone: they're where he left them.
+    const again = t.feastAt?.id === id && t.feastAt.hop !== t.hop;
+    t.feastAt = { id, hop: t.hop };
+    t.feast = { id, hop: t.hop, k: again ? 60 : 0, guests: guestsOf(t, id).map(([who, spot], i) => ({ who, spot, at: again ? 0 : 1.6 + i * 0.7 })) };
+    if (!again) {
+      const cook = t.people().find((p) => p.id === "cook");
+      if (cook) t.after(0.6, () => t.feast && !t.cut && t.cry(cook, [SHOUT[id]]));
+    }
+    return;
+  }
+  f.k += dt;
+  const again = f.k > 60 && !f.guests[0].p;
+  for (const g of f.guests) {
+    if (f.k < g.at || g.p?.home) continue;
+    const to = place(g.spot);
+    if (!g.p) {
+      const old = t.people().find((p) => p.id === g.who);
+      const from = again ? { x: to[0], y: to[1] } : old ? t.free(old.x, old.y + (old.sit ? 14 : 0)) : t.free(...(DOORS[g.who] || [g.spot[0] < STALL.x ? 40 : 1460, 306]));
+      g.p = t.actor(g.who, from.x, from.y, { sit: null });
+      if (!again && !old) t.on.sound("door");
+      if (again) settles(t, g.p, g.spot);
+      continue;
+    }
+    if (t.walk(g.p, t.free(...to), dt, 88)) settles(t, g.p, g.spot);
+  }
+}
+// The one that's his.
+export const chair = {
+  id: "his-chair", x: CHAIR.x, y: CHAIR.y, reach: 40, first: true, mark: [MINE[0], MINE[1] - 34],
+  verb: "Sit down with them",
+  gone: (s, t) => !ready(t.feast) || Boolean(t.cut || t.trip),
+  act: (s, t) => {
+    t.direct(supper(t.feast.id));
+    return ["step", ""];
+  },
+};
+
 export function supper(id) {
   return function* (t) {
     const cook = t.people().find((p) => p.id === "cook");
     const crowd = {};
-    let n = 0;
-    const seated = CAST[id].filter((who) => comes(t, who, SAYS[id])).map((who) => {
-      const spot = who === "ciri" || (who === "theresa" && !on(t, "ciri-met")) ? [...HERS, 1] : SEATS[n++];
-      return [who, spot];
-    }).filter(([, spot]) => spot);
-    const walks = seated.map(([who, [x, y]]) => {
-      const old = t.people().find((p) => p.id === who);
-      // From wherever they were, but nobody walks in from the far end of town.
-      const side = x < 870 ? -1 : 1;
-      const from = old && Math.abs(old.x - 880) < 330 ? old : { x: 880 + side * 330, y: 330 + (x % 5) * 6 };
-      const p = (crowd[who] = t.actor(who, from.x, from.y, { sit: null }));
-      return t.goes(p, x, y - (y > 400 ? 0 : -14), 96);
+    const here = t.feast?.guests || [];
+    t.feast = null;
+    const walks = guestsOf(t, id).map(([who, spot]) => {
+      const g = here.find((q) => q.who === who);
+      const p = (crowd[who] = g?.p || t.actor(who, undefined, undefined, { sit: null }));
+      if (p.home) return () => true;
+      const go = t.goes(p, ...place(spot), 104);
+      return (dt) => go(dt) && (settles(t, p, spot), true);
     });
-    yield all([...walks, t.goes(t.me, MINE[0], MINE[1] + 18, 92)]);
-    for (const [who, [x, y, sits]] of seated) {
-      const p = crowd[who];
-      if (sits) Object.assign(p, { x, y, sit: "front", step: 0, way: null });
-      p.face = sits ? "down" : t.toward(p, { x: 870, y: 410 });
-    }
+    yield all([...walks, t.goes(t.me, CHAIR.x, CHAIR.y, 92)]);
     t.sit(MINE[0], MINE[1], "front");
     if (id !== "sp6") for (const p of Object.values(crowd)) if (p.sit) p.eat = "sate";
     t.look = { x: 862, y: 392 };
@@ -89,17 +160,26 @@ export function supper(id) {
     yield id === "sp6" || id === "sp4" ? 2.4 : 0.9;
     yield t.hears("cook");
     yield () => !t.held;
-    if (!on(t, id)) return leave(t, crowd);
-    yield 0.6;
-    yield* SINGS[id](t, cook, crowd);
-    yield 1;
-    leave(t, crowd);
+    if (on(t, id)) {
+      // An empty chair needs a while. The next one isn’t laid until he’s been away.
+      t.set("fed", 0);
+      yield 0.6;
+      yield* SINGS[id](t, cook, crowd);
+      yield 1;
+    }
+    // They get up one at a time, and each of them walks home.
+    t.look = null;
+    const leaving = Object.values(crowd);
+    for (const p of leaving) {
+      if (p.sit) Object.assign(p, t.free(p.x, p.y + 12), { sit: null, eat: null, above: 0 });
+      t.on.sound("cloth");
+      t.stage = t.stage.filter((q) => q !== p);
+      t.settle(0);
+      yield leaving.length > 5 ? 0.35 : 0.55;
+    }
+    t.stand();
   };
 }
-const leave = (t, crowd) => {
-  t.stage = t.stage.filter((p) => !Object.values(crowd).includes(p));
-  t.stand();
-};
 const SINGS = {
   *sp1(t, cook, { ciri, guard }) {
     yield* sing(t, cook, "cook");
@@ -164,5 +244,3 @@ const SINGS = {
   },
 };
 const plays = Object.fromEntries(Object.keys(CAST).map((id) => [id, supper(id)]));
-export const called = (t) => (t.sceneId === "street" && !t.bike.on && Math.hypot(t.me.x - 880, (t.me.y - 370) * 1.2) < 120 ? laid(t.know()) : null);
-export const supperCue = { at: "street", when: (t) => Boolean(called(t)), play: function* (t) { const s = called(t); if (s) yield* plays[s.id](t); } };

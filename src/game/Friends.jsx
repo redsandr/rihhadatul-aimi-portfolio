@@ -1,5 +1,6 @@
 // Time spent together at a table, a counter or a shelf. None of these can be
 // lost: they only go better or worse, and somebody has something to say.
+import { step as danceStep } from "./town/dance.js";
 import { useEffect, useRef, useState } from "react";
 import { play } from "./sfx.js";
 import { useFrames, useKeys } from "./Tasks.jsx";
@@ -364,8 +365,8 @@ export function SlowDance({ town, onSolve, onClose }) {
   const [toes, setToes] = useState(0);
   const [begun, setBegun] = useState(false);
   const [[mood, says], setSays] = useState(["smug", "Hand here. Not there, that’s my bad hip. Here."]);
-  const view = useRef(null);
-  const now = useRef({ t: 0, lean: 0, x: 0, hit: -1 });
+  const bar = useRef(null);
+  const now = useRef({ t: 0, lean: 0 });
   const free = calm();
   const done = n === HER.length;
   const side = n % 2 ? 1 : -1;
@@ -378,12 +379,13 @@ export function SlowDance({ town, onSolve, onClose }) {
       setToes(toes + 1);
       return setSays(read(EARLY[toes % EARLY.length]));
     }
-    s.hit = s.t;
+    danceStep(town, side * 13, n % 4 < 2 ? 2 : -2);
     play("note", [294, 330, 392, 440, 392, 330, 294, 330, 392, 587][n]);
     setSays(read(HER[n]));
     setN(n + 1);
     if (n + 1 === HER.length) {
       setTimeout(() => play("light"), 600);
+      if (town.duo) town.duo.sway = 2.5;
       onSolve(Math.max(0, 10 - toes));
     }
   };
@@ -392,56 +394,20 @@ export function SlowDance({ town, onSolve, onClose }) {
     const s = now.current;
     s.t += dt;
     s.lean = free ? 0 : Math.sin(s.t * 1.75) * (begun ? 1 : 0.25);
-    s.x += ((done ? 0 : side * -9) - s.x) * Math.min(1, dt * 2.2);
-    const g = view.current?.getContext("2d");
-    if (!g) return;
-    g.imageSmoothingEnabled = false;
-    // Sea, wall, cobbles.
-    g.fillStyle = "#1f2740";
-    g.fillRect(0, 0, 240, 120);
-    g.fillStyle = "#2b3a5c";
-    g.fillRect(0, 34, 240, 22);
-    g.fillStyle = "#5b76a4";
-    for (let i = 0; i < 14; i++)
-      g.fillRect((i * 37 + Math.sin(s.t * 0.7 + i) * 6) % 240, 38 + ((i * 5) % 16), 9, 1);
-    g.fillStyle = "#3a3446";
-    g.fillRect(0, 56, 240, 64);
-    g.fillStyle = "#474055";
-    for (let y = 60; y < 120; y += 8)
-      for (let x = (y / 8) % 2 ? 0 : 9; x < 240; x += 18) g.fillRect(x, y, 15, 6);
-    const lamp = 120 + s.lean * 26;
-    g.globalCompositeOperation = "lighter";
-    g.globalAlpha = 0.5;
-    g.drawImage(town.glowOf(64, "255,190,110"), Math.round(lamp) - 64, 34);
-    g.globalAlpha = 0.8;
-    g.drawImage(town.glowOf(26, "255,210,140"), 94, -6);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-    g.fillStyle = "#17131d";
-    g.fillRect(118, 0, 4, 12);
-    g.fillRect(110, 12, 20, 4);
-    g.fillStyle = "#ffdf9a";
-    g.fillRect(114, 16, 12, 6);
-    // Two feet to stand on, and the one that's next.
-    for (const f of [-1, 1]) {
-      g.fillStyle = f === side && !done ? "#ffcf6b" : "#6b5f78";
-      g.fillRect(120 + f * 26 - 7, 108, 14, 3);
-    }
-    const swing = Math.round(s.x + s.lean * 3);
-    const f = s.t - s.hit < 0.28 ? 1 + (n % 2) : 0;
-    const him = town.me.sheet.right;
-    const her = town.guest("nenek").left;
-    const he = him[f % him.length];
-    g.drawImage(he, 107 + swing - he.width / 2, 105 - he.height);
-    g.drawImage(her[(f ? 3 - f : 0) % her.length], 120 + swing - 3, 104 - 57);
+    // The light leans over one foot and then the other.
+    bar.current?.style.setProperty("--lean", s.lean.toFixed(3));
   }, true);
   return (
     <div>
       <p className="panel-place">Under the lamp, by the sea wall</p>
       <h2 tabIndex={-1}>{done ? "That was one." : "Step when the light is over your foot."}</h2>
-      <div className="dance-view">
-        <canvas ref={view} width={240} height={120} aria-hidden="true" />
-      </div>
+      {!done && (
+        <div className="feet" ref={bar} aria-hidden="true">
+          <i className={side < 0 ? "is-next" : ""} />
+          <i className={side > 0 ? "is-next" : ""} />
+          <b />
+        </div>
+      )}
       <Them town={town} id="nenek" mood={mood}>{says}</Them>
       <div className="panel-foot">
         {!begun ? (

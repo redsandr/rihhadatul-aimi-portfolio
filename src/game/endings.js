@@ -70,11 +70,11 @@ const leave = film("The one who leaves", { end: "Stay by the fire", music: "ciri
     ciri: [calm] Everyone thinks leaving is the brave part. I’ve left everywhere, Sebas. It’s easy. You just go.
     ciri: [sad] The brave part is telling somebody first. So. I’m telling you.
     > When?
-    ciri: [laughing] Now. If I sit down again I’ll never get up. It’s a very good log.`),
+    ciri: [laughing] Now. If I sit down, I’ll never get up. It’s a very good log.`),
   reel(gift, `
     ~ land
-    (She unbuckles the silver sword, and puts it in my hands. It’s still warm from her back.)
-    ciri: [calm] Keep this for me. I’ll be back for it.`),
+    (She takes the silver sword from me, wipes the frost off it with her sleeve, and puts it back in my hands.)
+    ciri: [calm] That was a loan. Now you’re keeping it for me. I’ll be back for it.`),
   reel(camp, `
     = 1
     > That’s what people say.
@@ -203,7 +203,7 @@ const quietTalk = film("Two cups", { end: "Drink it while it’s hot", music: "t
 // ----------------------------------------------------------- the seventh claim
 const seventh = {
   title: "The seventh claim",
-  skip: "Skip to the last goodbye",
+  skip: "Skip to this evening",
   end: "2:15",
   music: "theresa",
   shots(art) {
@@ -272,7 +272,7 @@ const sticks = (b, art) => {
   row(66, 172, Math.min(10, Math.floor((art.rival || 0) * 10)), "CIRI");
   row(166, 172, Math.min(10, art.count), "SEBAS");
 };
-const ten = film("Ten for the lady", { skip: "Skip to the last goodbye", end: "Wipe your hands", music: "warung" },
+const ten = film("Ten for the lady", { skip: "Skip to this evening", end: "Wipe your hands", music: "warung" },
   reel(stall(), `
     ~ sizzle
     cook: [excited] TEN FOR THE LADY!
@@ -387,7 +387,7 @@ const bikeRide = at((art, t) => {
     },
   };
 });
-const ironHorse = film("Iron horse", { skip: "Skip to the last goodbye", end: "Up the hill", music: "ciri" },
+const ironHorse = film("Iron horse", { skip: "Skip to this evening", end: "Up the hill", music: "ciri" },
   reel(bikeRide, `
     ~ jingle
     > It’s got oil in it. I checked. It’s got petrol in it. I checked twice.
@@ -473,7 +473,7 @@ const hill = (b, k, t, art) => {
   }
   shade(b, up < 0.4 ? "20,24,60" : "255,190,130", up < 0.4 ? 0.3 - up * 0.6 : 0.06);
 };
-const sunrise = film("The first sun", { skip: "Skip to the last goodbye", end: "Put the camera on the fence", music: "ciri" },
+const sunrise = film("The first sun", { skip: "Skip to this evening", end: "Put the camera on the fence", music: "ciri" },
   reel(hill, `
     ciri: [calm] Does it always take this long?
     > I don’t know. I’m usually asleep. Or I’m not, and I’m looking at a screen.
@@ -516,7 +516,7 @@ const camera = (b, k, t, art) => {
   for (const [x, y, dx, dy] of [[78, 20, 1, 1], [242, 20, -1, 1], [78, 160, 1, -1], [242, 160, -1, -1]]) b.r(dx > 0 ? x : x - 14, y, 14, 1, "#fffaf0").r(x, dy > 0 ? y : y - 14, 1, 14, "#fffaf0");
   if (art.step) b.text(String(left), 160, 22, 26, "#fffaf0");
 };
-const tenSec = film("Ten seconds", { skip: "Skip to the last goodbye", end: "Keep it", music: "ciri" },
+const tenSec = film("Ten seconds", { skip: "Skip to this evening", end: "Keep it", music: "ciri" },
   reel(camera, `
     (It’s borrowed. It has a timer. Ten seconds, and one picture left on the roll.)
     ciri: [worried] What do I do with my face?
@@ -557,7 +557,7 @@ const road = at((art, t) => {
     ],
   };
 });
-const bye = film("So take it", { skip: "Skip to the last goodbye", end: "Ride home", music: "ciri" },
+const bye = film("So take it", { skip: "Skip to this evening", end: "Ride home", music: "ciri" },
   reel(road, `
     > This is yours.
     ciri: [calm] I said I’d be back for it.
@@ -743,14 +743,14 @@ const moments = {
     q.img(bike, 120 + (off ? Math.min(240, (tt - art.left) * 34) : 0), 166 - bike.height * 2, bike.width * 2, bike.height * 2);
   } })(b, k, t, art), `
     driver: [excited] I’ve told four hundred people about the view from the hill!
-    > And you’ve never been past this lamp.
-    driver: [shy] I turn round here. My hands do it. They’re very good at it.
-    driver: [worried] What if it’s not as nice as I’ve been saying?
+    > And you’ve never gone up there for yourself.
+    driver: [shy] There’s always been somebody on the back. When there isn’t, I turn round here. My hands do it.
+    driver: [worried] What if it’s not as nice, with nobody to show it to?
     ? Then you’ll have something new to say. => driver: [laughing] HAH! True! I’m sick of the old one!
     ? I’ll be here. Go and look. => driver: [warm] ... Don’t wave until I’m past it. I’ll look at you.
     ~ rev
     = 2
-    (The lamp. The end of the kerb. Then the bit of road he’s never been on.)
+    (The lamp. The end of the kerb. Then the bit of road he’s only ever done for somebody else.)
     @tap Wave|8
     (He didn’t turn round. He put one hand up.)`),
   student: moment("The last page", at({ at: ["grave", 300, 190], zoom: 2, hour: "gold", cast: [{ id: "student", x: 286, y: 226, face: "down", mood: "sad" }, { id: "sebas", x: 330, y: 230, face: "left" }] }), `
@@ -808,7 +808,7 @@ const moments = {
 // --------------------------------------------------------- the guests go home
 const porch = (cast, more) => at((art, t) => ({ at: ["street", 500, 212], zoom: 2, hour: "day", cast: typeof cast === "function" ? cast(art, t) : cast, ...more }));
 const stairs = (cast) => at((art, t) => ({ at: ["street", 1410, 196], zoom: 2, hour: "day", cast: cast(art, t) }));
-const goodbyes = film("Everybody goes home", { skip: "Skip to the last goodbye", end: "One left", music: "morning" },
+const goodbyes = film("Everybody goes home", { skip: "Skip to this evening", end: "One left", music: "morning" },
   // Somebody who was still looking for a door when the letter went in.
   (art) => (has(art, "ciri-met") && !has(art, "r6") ? reel(at({ at: ["street", 884, 362], zoom: 2, hour: "day", cast: [{ id: "cook", x: 850, y: 404, mood: "sad" }, { id: "sebas", x: 942, y: 402, face: "left" }] }), `
     (There’s nobody in Ciri’s seat. There’s a clean plate, ten sticks in a row, and a napkin with terrible handwriting on it.)
@@ -862,7 +862,7 @@ const goodbyes = film("Everybody goes home", { skip: "Skip to the last goodbye",
     cahara: [smug] Lend me the coin. One throw, for who goes first. Heads, me.
     ~ tap
     > Heads.
-    cahara: [shy] ... It’s always heads. It’s got two of them. I’ve been asking a coin with one answer.
+    cahara: [shy] ... It’s always heads. I told you this was the honest one. It’s got two of them. I’ve been asking a coin with one answer.
     > What was the question?
     cahara: [calm] Whether to go up some stairs and say a thing to somebody. I kept getting “go”. So I kept throwing.
     ? Go. => cahara: [laughing] See? Even without the coin.

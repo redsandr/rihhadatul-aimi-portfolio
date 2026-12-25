@@ -2,6 +2,7 @@
 // stall, a knee, a needle, two feet, a door, and a very slow six o'clock.
 import { FEET } from "../guests.js";
 import { sprite } from "./brush.js";
+import { lesson } from "./stance.js";
 
 const partOf = (t) => Number(t.vars.fri) || 0;
 const on = (t, f) => t.flags.has(f);
@@ -108,49 +109,6 @@ function* hem(t) {
 }
 
 // ------------------------------------------------------------------- two feet
-const TRY = [
-  function* (t, him) {
-    yield t.says(him, "Knees. They bend.", "calm");
-    yield 1.6;
-    yield t.says(t.me, "Is this right?");
-    yield t.says(him, "No.", "calm");
-    yield 1.2;
-    yield t.says(him, "... Now it is.", "calm");
-  },
-  function* (t, him) {
-    yield 1.4;
-    t.on.sound("wind");
-    t.quake(2);
-    yield t.says(t.me, "That’s only the wind.");
-    yield t.says(him, "It’s always only something.", "tired");
-    yield 1;
-    yield t.says(him, "You didn’t move.", "calm");
-  },
-  function* (t, him) {
-    yield 1;
-    him.face = "right";
-    // One finger is plenty.
-    yield t.says(him, "Hm.", "calm");
-    t.on.sound("land");
-    t.quake(5);
-    t.burst(t.me.x, t.me.y - 4, "#cfc6b8");
-    yield 0.8;
-    yield t.says(t.me, "OW. Was that one FINGER?");
-    yield t.says(him, "You’re still up.", "surprised");
-    yield 0.6;
-    yield t.says(t.me, "... I’m still up.");
-  },
-];
-const stance = (i) =>
-  function* (t) {
-    const him = find(t, "guts");
-    if (!him) return;
-    yield t.goes(t.me, ...FEET[i], 70);
-    t.me.face = t.toward(t.me, him);
-    yield 0.4;
-    yield* TRY[i](t, him);
-    t.on.flag(`gl-${i + 1}`);
-  };
 const feet = sprite(18, 9, (b) => {
   for (const x of [2, 11]) b.r(x, 2, 5, 6, "#e7dcc6").r(x + 1, 1, 3, 1, "#e7dcc6").r(x + 1, 3, 3, 4, "#8d8478");
 });
@@ -262,7 +220,7 @@ export function company(scenes) {
       id: `feet-${i}`, x, y, reach: 30, first: true, mark: [x, y - 40], verb: "Stand where he pointed",
       gone: (s, t) => gone(t),
       act: (s, t) => {
-        t.direct(stance(i));
+        t.direct((q) => lesson(q, i));
         return ["step", ""];
       },
     });

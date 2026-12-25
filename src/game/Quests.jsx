@@ -89,7 +89,10 @@ export function Board({ p, onTake }) {
   );
 }
 
+// Its title unfolds it and folds it up again. "Take me there" stays where it
+// is, so a second tap can never land on it by accident.
 function Mission({ q, p, tracked, onFollow, onLead }) {
+  const [wide, setWide] = useState(tracked);
   const done = isDone(q, p);
   const step = stepOf(q, p);
   const count = step?.count?.(p);
@@ -99,14 +102,33 @@ function Mission({ q, p, tracked, onFollow, onLead }) {
         done ? "mission is-done" : tracked ? "mission is-tracked" : "mission"
       }
     >
-      <div>
-        <h4>{q.title}</h4>
-        {q.from && <em>{q.from}</em>}
-        {!done && <Scare n={q.scare} />}
-      </div>
+      {done ? (
+        <div>
+          <h4>{q.title}</h4>
+          {q.from && <em>{q.from}</em>}
+        </div>
+      ) : (
+        <div className="mission-head">
+          <h4>
+            <button
+              type="button"
+              aria-expanded={wide}
+              onClick={() => {
+                if (!tracked) onFollow(q.id);
+                setWide(!wide);
+              }}
+            >
+              {q.title}
+            </button>
+          </h4>
+          {q.from && <em>{q.from}</em>}
+          <Scare n={q.scare} />
+          {tracked && <small>Following</small>}
+        </div>
+      )}
       {!done && (
         <>
-          <p>{tracked ? q.brief : null}</p>
+          {wide && <p>{q.brief}</p>}
           <p className="mission-step">
             {step.text}
             {count && (
@@ -117,11 +139,6 @@ function Mission({ q, p, tracked, onFollow, onLead }) {
             )}
           </p>
           <div className="go-list">
-            {!tracked && (
-              <button type="button" onClick={() => onFollow(q.id)}>
-                Follow
-              </button>
-            )}
             <button
               type="button"
               className="is-visit"
@@ -649,7 +666,7 @@ const DISCS = [
 const SHELF = [
   [
     "The Witcher 3",
-    "Ciri is at the notice board. The field in the box is for her world too.",
+    "The girl who’s always late. The field in the box is for her world too.",
   ],
   [
     "The Evil Within",
@@ -661,6 +678,13 @@ const SHELF = [
   ["Berserk", "Something tall walks the field behind that box."],
   ["Monster", "Read the archivist’s visitors’ book."],
 ];
+// Who is where right now, and not where they were when he bought the game.
+const shelfText = (name, text, p) =>
+  name !== "The Witcher 3" || !p.flags.has("ciri-met")
+    ? text
+    : p.flags.has("r6") && !(p.vars?.fri > 0 && p.vars?.fri < 4)
+      ? "She’s gone on. The field in the box is for her world too."
+      : "Ciri’s out on my street. The field in the box is for her world too.";
 export function Console({ p, onVisit, onLoad }) {
   // Afterwards there is one disc in it, and one save.
   if (p.vars?.fri === 7)
@@ -723,7 +747,7 @@ export function Console({ p, onVisit, onLoad }) {
         {SHELF.map(([name, text]) => (
           <div key={name}>
             <dt>{name}</dt>
-            <dd>{text}</dd>
+            <dd>{shelfText(name, text, p)}</dd>
           </div>
         ))}
       </dl>

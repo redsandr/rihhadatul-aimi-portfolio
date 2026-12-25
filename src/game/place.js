@@ -1,5 +1,8 @@
 // A camera inside the town: any corner of any place, close up, at any hour,
 // with whoever was there. Films use it so they happen where they happened.
+import { marks } from "./town/dress.js";
+import { NIGHT } from "./town/wet.js";
+
 const HOURS = {
   night: { mul: [104, 110, 164], sky: ["#0f0f20", "#1f2446", "#2b3260"], lamps: 1 },
   dark: { mul: [40, 44, 78], sky: ["#090914", "#12142a", "#1a1e3a"], lamps: 0 },
@@ -10,6 +13,7 @@ const HOURS = {
   late: { mul: [255, 226, 190], sky: ["#6f93c4", "#e8c79a", "#ffe2b4"], lamps: 0.1 },
 };
 const glows = {};
+const maps = {};
 const glow = (r, color) => {
   const key = r + color;
   if (!glows[key]) {
@@ -59,7 +63,9 @@ export function place(b, art, set, t, voice) {
   }
   for (const p of cast) {
     if (!p || p.x === undefined) continue;
-    const sheet = p.id === "sebas" ? art.me : art.guest(p.id);
+    const plain = p.id === "sebas" ? art.me : art.guest(p.id);
+    const on = p.on || marks(town.flags, p.id);
+    const sheet = on && plain.wear ? plain.wear(JSON.stringify(on), on) : plain;
     const go = p.to ? clamp((t - (p.from || 0)) / (p.sec || 2), 0, 1) : 0;
     const x = p.x + (p.to ? (p.to[0] - p.x) * go : 0);
     const y = p.y + (p.to ? (p.to[1] - p.y) * go : 0);
@@ -92,19 +98,36 @@ export function place(b, art, set, t, voice) {
     g.globalAlpha = 1;
   }
   g.restore();
-  // The light of the hour, then the lamps that are still on.
-  g.globalCompositeOperation = "multiply";
-  g.fillStyle = `rgb(${mood.mul})`;
-  g.fillRect(0, 0, W, H);
-  g.globalCompositeOperation = "lighter";
+  // The light of the hour with the lamps in it, laid over everything at once,
+  // the way the town does it: a lamp shows what is there, it doesn't cover it.
   const power = lamps ?? mood.lamps;
+  const base = hour === "night" ? (at[0] === "street" ? NIGHT : scene.film?.base || mood.mul) : hour === "room" ? scene.ambient || mood.mul : mood.mul;
+  const map = (maps[`${w},${h}`] ||= Object.assign(document.createElement("canvas"), { width: Math.ceil(w), height: Math.ceil(h) }));
+  const m = map.getContext("2d");
+  m.globalCompositeOperation = "source-over";
+  m.globalAlpha = 1;
+  m.fillStyle = `rgb(${base})`;
+  m.fillRect(0, 0, map.width, map.height);
+  m.globalCompositeOperation = "lighter";
+  const lit = [...(set.only ? [] : scene.lights || []), ...(set.lights || [])].filter((l) => !l.key || scene.state?.[l.key]);
   if (power)
-    for (const l of [...(set.only ? [] : scene.lights || []), ...(set.lights || [])]) {
-      const r = Math.round((l.r || 60) * zoom * 0.8);
-      const [x, y] = [(l.x - ox) * zoom, (l.y - oy) * zoom];
-      if (x + r < 0 || x - r > W || y + r < 0 || y - r > H) continue;
-      g.globalAlpha = Math.min(1, (l.power || 0.8) * power * 0.75);
-      g.drawImage(glow(r, String(l.color || "255,190,112")), Math.round(x - r), Math.round(y - r));
+    for (const l of lit) {
+      const r = l.r || 60;
+      const [x, y] = [l.x - ox, l.y - oy];
+      if (x + r < 0 || x - r > w || y + r < 0 || y - r > h) continue;
+      const wave = l.flicker && !art.still ? 1 - l.flicker * (0.5 + 0.5 * Math.sin(t * 9 + l.x) * Math.sin(t * 5.3 + l.y)) : 1;
+      m.globalAlpha = Math.min(1, (l.power || 0.8) * power * wave * 0.92);
+      m.drawImage(town.glowOf(r, String(l.color || "255,190,112")), Math.round(x - r), Math.round(y - r));
+    }
+  g.imageSmoothingEnabled = false;
+  g.globalCompositeOperation = "multiply";
+  g.drawImage(map, 0, 0, map.width * zoom, map.height * zoom);
+  g.globalCompositeOperation = "lighter";
+  if (power && !set.only)
+    for (const [x, y, r, a = 0.34] of scene.halos || []) {
+      if (x + r < ox || x - r > ox + w || y + r < oy || y - r > oy + h) continue;
+      g.globalAlpha = Math.min(0.7, a) * Math.min(1, power);
+      g.drawImage(glow(r, "255,180,96"), (x - r - ox) * zoom, (y - r - oy) * zoom, r * 2 * zoom, r * 2 * zoom);
     }
   g.globalAlpha = 1;
   g.globalCompositeOperation = "source-over";

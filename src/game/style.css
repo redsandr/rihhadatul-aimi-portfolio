@@ -248,6 +248,10 @@ noscript,
   border-top-color: var(--cream);
   border-bottom: 0;
 }
+/* Pushed up by somebody else’s line: no arrow into the middle of it. */
+.bubble.is-up::after {
+  visibility: hidden;
+}
 .bubble.is-going {
   opacity: 0;
   transition: opacity 0.2s;
@@ -457,8 +461,8 @@ kbd {
   animation: rise 0.35s var(--ease);
 }
 .remark img {
-  width: 60px;
-  height: 60px;
+  width: 52px;
+  height: 52px;
   image-rendering: pixelated;
 }
 .remark p {
@@ -590,11 +594,12 @@ kbd {
   -webkit-user-select: text;
   animation: rise 0.28s var(--ease);
 }
-.dialogue > img {
+.dialogue > :is(img, canvas) {
   flex: none;
-  width: 172px;
-  height: 172px;
-  background: #49332f;
+  box-sizing: content-box;
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(circle at 80% 22%, #7c5645 0 20%, #674739 0 38%, #543a31 0 58%, #44302b 0 78%, #392824 0);
   border: 2px solid var(--edge);
   image-rendering: pixelated;
 }
@@ -658,6 +663,13 @@ kbd {
 }
 .dialogue-options button:hover {
   background: #785044;
+}
+/* Somebody is still talking. The answers are there, but not yet. */
+.dialogue-options button {
+  transition: opacity 0.18s;
+}
+.dialogue-options.is-waiting button {
+  opacity: 0.38;
 }
 .dialogue-options .is-end {
   background: var(--cream);
@@ -783,7 +795,7 @@ kbd {
     justify-content: center;
     flex-wrap: wrap;
   }
-  .dialogue.is-me > img {
+  .dialogue.is-me > :is(img, canvas) {
     left: auto;
     right: 12px;
   }
@@ -804,9 +816,9 @@ kbd {
     gap: 0.7rem;
     padding: 0.9rem 1rem 1rem;
   }
-  .dialogue > img {
-    width: 88px;
-    height: 88px;
+  .dialogue > :is(img, canvas) {
+    width: 100px;
+    height: 100px;
     position: absolute;
     bottom: calc(100% - 2px);
     left: 12px;
@@ -1583,6 +1595,52 @@ mark {
   color: var(--red);
 }
 
+/* Two feet, and the light that leans from one to the other. */
+.feet {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  width: min(260px, 100%);
+  margin: 1rem auto 0.6rem;
+}
+.feet i {
+  width: 64px;
+  height: 14px;
+  border-radius: 4px;
+  background: #cdbb97;
+}
+.feet i.is-next {
+  background: var(--gold);
+  outline: 2px solid var(--frame);
+}
+.feet b {
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 14px);
+  width: 28px;
+  height: 32px;
+  border-radius: 14px;
+  background: #ffcf6b;
+  opacity: 0.75;
+  transform: translateX(calc(var(--lean, 0) * min(98px, 36vw)));
+}
+/* The dance itself is out there, so the panel stays out of its way. */
+.panel.is-low {
+  top: auto;
+}
+.panel.is-low .panel-scroll {
+  height: auto;
+  max-height: 80dvh;
+}
+@media (max-width: 799px) {
+  .panel.is-low {
+    height: auto;
+  }
+  .panel.is-low .panel-scroll {
+    max-height: 60dvh;
+  }
+}
+
 /* ---------- Missions ---------- */
 .tracker {
   position: absolute;
@@ -1755,6 +1813,31 @@ mark {
 }
 .mission h4 {
   font: 400 1.5rem/1.2 var(--display);
+}
+/* The whole row is the button, so there is nothing small to aim for. */
+.mission-head {
+  position: relative;
+  min-height: 44px;
+}
+.mission-head button {
+  min-height: 44px;
+  text-align: left;
+}
+.mission-head button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.mission-head:hover button {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.mission-head small {
+  margin-left: auto;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--teal);
 }
 .mission.is-tracked {
   padding-inline: 1rem;
@@ -2519,12 +2602,21 @@ mark {
   border-color: #d98a5a;
   color: #fff3dc;
 }
+.moves .is-now {
+  outline: 3px solid #ffcf70;
+  outline-offset: 2px;
+}
+.moves .is-focus i,
 .moves .is-call i {
   position: absolute;
   inset: 0;
   background: #3f6d63;
   transform-origin: left;
 }
+.moves .is-focus i {
+  background: #4b5a8a;
+}
+.moves .is-focus:disabled,
 .moves .is-call:disabled {
   opacity: 1;
 }
@@ -2536,26 +2628,34 @@ mark {
   .moves {
     left: auto;
     display: grid;
-    grid-template-columns: repeat(2, minmax(104px, 1fr));
+    grid-template-columns: repeat(3, minmax(92px, 1fr));
+    gap: 8px;
   }
   .moves .prompt {
     min-height: 58px;
+    padding-inline: 6px;
     justify-content: center;
   }
   .moves .is-eat {
-    grid-area: 1 / 2;
+    grid-area: 1 / 3;
   }
-  .moves .is-call {
+  .moves .is-focus {
     grid-area: 2 / 1;
   }
-  .moves .is-strike {
+  .moves .is-call {
     grid-area: 2 / 2;
+  }
+  .moves .is-strike {
+    grid-area: 2 / 3;
   }
   .moves .is-roll {
     grid-area: 3 / 1;
   }
-  .moves .is-swing {
+  .moves .is-block {
     grid-area: 3 / 2;
+  }
+  .moves .is-swing {
+    grid-area: 3 / 3;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2771,9 +2871,9 @@ mark {
   margin: 1rem 0;
 }
 .page header img {
-  width: 92px;
-  height: 92px;
-  background: #49332f;
+  width: 100px;
+  height: 100px;
+  background: radial-gradient(circle at 80% 22%, #7c5645 0 20%, #674739 0 38%, #543a31 0 58%, #44302b 0 78%, #392824 0);
   image-rendering: pixelated;
 }
 .stamps {
@@ -2847,16 +2947,16 @@ mark {
 }
 .with-them {
   display: grid;
-  grid-template-columns: 84px 1fr;
+  grid-template-columns: 100px 1fr;
   gap: 1rem;
   align-items: center;
-  min-height: 84px;
+  min-height: 100px;
   margin: 1rem 0;
 }
 .with-them img {
-  width: 84px;
-  height: 84px;
-  background: #49332f;
+  width: 100px;
+  height: 100px;
+  background: radial-gradient(circle at 80% 22%, #7c5645 0 20%, #674739 0 38%, #543a31 0 58%, #44302b 0 78%, #392824 0);
   image-rendering: pixelated;
 }
 .with-them p {
@@ -3135,6 +3235,12 @@ mark {
 .film-hold span {
   position: relative;
 }
+.film-hold small {
+  position: relative;
+  display: block;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
 @media (max-height: 520px) {
   .film {
     gap: 0.4rem;
@@ -3198,6 +3304,10 @@ mark {
     font-size: 1.08rem;
     white-space: nowrap;
     text-align: center;
+  }
+  /* The hearts need the room, and nobody reads a map with a hound on his back. */
+  .hud:has(.hearts) nav > .chip:nth-child(-n + 2) {
+    display: none;
   }
   .hud .menu-chip {
     position: static;
@@ -3345,10 +3455,10 @@ mark {
     padding: 0.7rem 0.9rem 0.8rem 0.8rem;
     overflow-y: auto;
   }
-  .dialogue > img {
+  .dialogue > :is(img, canvas) {
     position: static;
-    width: 104px;
-    height: 104px;
+    width: 100px;
+    height: 100px;
   }
   .game:has(.dialogue) :is(.hud, .tracker, .toast-zone),
   .game:has(.panel) :is(.tracker, .toast-zone) {
@@ -3404,4 +3514,65 @@ mark {
 }
 .tried strong {
   white-space: nowrap;
+}
+/* How much air he has left. Four steps, or two rolls. */
+.breath {
+  display: flex;
+  gap: 3px;
+  margin-top: 4px;
+}
+.breath i {
+  width: 16px;
+  height: 5px;
+  background: #49332f;
+}
+.breath .is-on {
+  background: #9fd0e8;
+}
+/* Two feet, and at most two buttons. */
+.stance-pad {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.stance-pad .btn {
+  flex: 1;
+  min-height: 52px;
+  touch-action: none;
+  user-select: none;
+}
+
+/* What a present is good for, and what he has been taught. */
+.bag-good {
+  color: #ffcf6b;
+}
+.bag-learned {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.bag-learned li {
+  padding: 8px 10px;
+  border-left: 3px solid #ffcf6b;
+  background: rgb(255 255 255 / 5%);
+}
+.bag-learned span {
+  opacity: 0.75;
+}
+.bag-learned p {
+  margin: 3px 0 0;
+}
+/* Two feet on the ground: lit when he can take one standing. */
+.breath b {
+  align-self: center;
+  width: 9px;
+  height: 7px;
+  margin-left: 2px;
+  background: #49332f;
+  clip-path: polygon(0 0, 100% 0, 100% 30%, 70% 30%, 70% 100%, 30% 100%, 30% 30%, 0 30%);
+}
+.breath b.is-on {
+  background: #ffcf6b;
 }

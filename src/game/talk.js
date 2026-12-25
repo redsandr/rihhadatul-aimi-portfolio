@@ -16,12 +16,13 @@ import { longer } from "./guests.js";
 import { table } from "./supper.js";
 import { lost, strange } from "./prologue.js";
 import { RAINY } from "./town/rain.js";
+import { UNDERFOOT } from "./town/ground.js";
 import { closeness, isHurt, isMet, friends, milestones, nameIn, nerveOf, offers } from "./bonds.js";
 import { lives } from "./lives.js";
 import { readers, without } from "./after.js";
 import { missed } from "./missed.js";
 import { fallen, later as second, low, overheard as murmurs } from "./later/index.js";
-import { early, held } from "./order.js";
+import { MUST, early, held } from "./order.js";
 import { newcomers, overheard, tales } from "./tales.js";
 
 const has =
@@ -46,7 +47,7 @@ export function voiced(raw) {
     .match(/^(?:\[(\w+)\] ?)?(.*?)(?: @([\w-]+))?$/);
   return { text: tidy(body), ...(mood && { mood }), ...(flag && { flag }) };
 }
-function parse(text) {
+export function parse(text) {
   const out = [];
   for (const raw of text.trim().split("\n")) {
     const line = raw.trim();
@@ -191,7 +192,7 @@ export const folk = {
         I'll allow it. Next one's on the house.`,
       ],
       [
-        has("umbrella"),
+        but("umbrella", "umbrella-back"),
         `Where's my umbrella?
         > It has a hospital name tag on it.
         I was looking after it. Since March. Emotionally.
@@ -1768,6 +1769,7 @@ for (const [id, list] of [
   ...Object.entries(exchanges),
   ...Object.entries(overheard),
   ...Object.entries(RAINY),
+  ...Object.entries(UNDERFOOT),
 ])
   ambient[id] = weave(
     ambient[id] || [],
@@ -1829,7 +1831,9 @@ const seenBy = (id, know) => ({ ...know, bond: closeness(id, know) });
 const firstOf = (list, know) =>
   list?.find(([when]) => !when || when(know))?.[1];
 export const bondWith = closeness;
-export const nameOf = (id, flags) => nameIn(id, flags, folk[id].name);
+export const nameOf = (id, flags) =>
+  // Until the helmet comes off, nobody knows there's a cold man in it.
+  id === "rider" && !flags.has("r6-won") ? "The rider" : nameIn(id, flags, folk[id].name);
 // "Talk to the satay cook", or to Bang Zul.
 export const callOf = (id, flags) =>
   nameOf(id, flags).replace(/^The /, "the ").replace(/^A /, "a ").replace(/,.*$/, "");
@@ -1887,6 +1891,8 @@ export function nextTalk(id, facts) {
     ? strangers[id]
     : steps[id].find((s) => s.seen.includes("-hello-"));
   // The mark over their head is for people who need something, not for hello.
+  const must = f.key.findIndex((t) => t.lines.some((l) => MUST.includes(l.flag)) && t.when(know));
+  if (must >= 0) return { seen: `~${id}-key-${must}`, lines: f.key[must].lines, key: true };
   if (hello?.when(know))
     return { ...hello, key: f.key.some((t) => t.when(know)) };
   // Something that can only be said right now: who is standing next to him,

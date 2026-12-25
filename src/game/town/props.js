@@ -1,15 +1,18 @@
 import { Brush, INK, RAMP, random, sprite } from "./brush.js";
+import { LAMP } from "./scale.js";
 
 const { wood, dark, steel, cream, red, olive, teal, stone } = RAMP;
 const LIT = ["#e58b42", "#f3ab58", "#ffc66d", "#ffe3a6"];
 
 export const lampPost = () =>
-  sprite(24, 92, (b) => {
-    b.r(10, 26, 4, 60, steel[1]).r(10, 26, 1, 60, steel[2]);
-    b.r(7, 82, 10, 6, steel[1])
-      .r(7, 82, 10, 1, steel[2])
-      .r(5, 87, 14, 4, steel[1]);
-    b.r(8, 30, 8, 2, steel[2]).r(9, 52, 6, 2, steel[2]);
+  sprite(24, LAMP + 1, (b) => {
+    const h = LAMP + 1;
+    b.r(10, 26, 4, h - 32, steel[1]).r(10, 26, 1, h - 32, steel[2]);
+    b.r(8, h - 22, 8, 12, steel[1]).r(8, h - 22, 1, 12, steel[2]);
+    b.r(7, h - 10, 10, 6, steel[1])
+      .r(7, h - 10, 10, 1, steel[2])
+      .r(5, h - 5, 14, 4, steel[1]);
+    b.r(8, 30, 8, 2, steel[2]).r(9, 62, 6, 2, steel[2]).r(9, h - 24, 6, 2, steel[2]);
     b.spans(12, 2, [2, 4, 8, 12, 14], steel[1]);
     b.r(6, 7, 12, 17, LIT[1]).r(8, 8, 8, 14, LIT[2]).r(10, 10, 4, 9, LIT[3]);
     b.r(6, 7, 1, 17, steel[1])
@@ -21,14 +24,20 @@ export const tree = (seed = 1, w = 72, h = 100) =>
   sprite(w, h, (b) => {
     const rand = random(seed);
     const cx = w / 2;
-    b.r(cx - 4, h - 64, 8, 63, wood[1])
-      .r(cx - 4, h - 64, 2, 63, wood[2])
-      .r(cx - 7, h - 4, 14, 3, wood[1]);
-    const puffs = Array.from({ length: 13 }, () => [
-      cx + (rand() - 0.5) * (w - 32),
-      18 + rand() * (h - 66),
-      10 + Math.floor(rand() * 6),
-    ]);
+    // The crown starts above people's heads, so they can stand under it.
+    const big = w / 72;
+    const low = Math.min(h - 58, h * 0.6);
+    b.r(cx - 4, h * 0.36, 9, h * 0.64 - 1, wood[1])
+      .r(cx - 4, h * 0.36, 2, h * 0.64 - 1, wood[2])
+      .r(cx + 1, h * 0.5, 1, h * 0.3, wood[0])
+      .r(cx - 6, h - 7, 13, 3, wood[1])
+      .r(cx - 8, h - 4, 17, 3, wood[1])
+      .line(cx, h * 0.62, cx - 13 * big, h * 0.47, wood[1], 3)
+      .line(cx, h * 0.58, cx + 14 * big, h * 0.44, wood[1], 3);
+    const puffs = Array.from({ length: 15 }, () => {
+      const r = Math.round((10 + Math.floor(rand() * 6)) * big);
+      return [cx + (rand() - 0.5) * (w - 2 * r - 4), r + 1 + rand() * (low - 2 * r), r];
+    });
     for (const [x, y, r] of puffs)
       b.ell(Math.round(x), Math.round(y) + 4, r + 1, r, teal[0]);
     for (const [x, y, r] of puffs)
@@ -36,7 +45,7 @@ export const tree = (seed = 1, w = 72, h = 100) =>
     for (const [x, y, r] of puffs)
       b.ell(Math.round(x) - 2, Math.round(y) - 3, r - 4, r - 5, "#43604f");
     for (const [x, y, r] of puffs)
-      for (let i = 0; i < 9; i++)
+      for (let i = 0; i < 9 * big * big; i++)
         b.r(
           x - r + rand() * r * 1.5,
           y - r + rand() * r * 1.4,
@@ -47,21 +56,21 @@ export const tree = (seed = 1, w = 72, h = 100) =>
   });
 
 export const palm = (seed = 1) =>
-  sprite(92, 116, (b) => {
-    for (let i = 0; i < 76; i++) {
-      const x = 44 + Math.round(Math.sin(i / 34) * 6);
-      b.r(x - 3, 114 - i, 6, 1, i % 6 < 1 ? wood[1] : wood[2]).r(
+  sprite(112, 160, (b) => {
+    for (let i = 0; i < 116; i++) {
+      const x = 54 + Math.round(Math.sin(i / 52) * 6);
+      b.r(x - 3, 158 - i, 6, 1, i % 6 < 1 ? wood[1] : wood[2]).r(
         x - 3,
-        114 - i,
+        158 - i,
         1,
         1,
         wood[3],
       );
     }
-    const top = [49, 38];
+    const top = [59, 42];
     for (let k = 0; k < 9; k++) {
       const a = Math.PI + (k / 8) * Math.PI;
-      const len = 34 + ((k * seed) % 3) * 4;
+      const len = 42 + ((k * seed) % 3) * 4;
       for (let i = 0; i < len; i++) {
         const u = i / len;
         const x = top[0] + Math.cos(a) * i * 1.1;
@@ -70,7 +79,7 @@ export const palm = (seed = 1) =>
         b.r(x, y, 2, t, k % 2 ? teal[1] : "#43604f").r(x, y, 1, 1, "#7b9364");
       }
     }
-    b.ell(46, 42, 3, 3, wood[1]).ell(52, 43, 3, 3, wood[2]);
+    b.ell(56, 46, 3, 3, wood[1]).ell(62, 47, 3, 3, wood[2]).ell(59, 49, 3, 3, wood[1]);
   });
 
 export const bush = (seed = 1, w = 40) =>
@@ -348,6 +357,19 @@ export const table = (w, top, ramp = wood) =>
     for (let y = 6; y < top; y += 6) b.r(3, y, w - 6, 1, ramp[2]);
   });
 
+// The old kind: a slab of marble on iron feet, a ring where every cup has been.
+export const marble = (w, top) =>
+  sprite(w, top + 22, (b) => {
+    for (const x of [7, w - 12]) b.r(x, top + 5, 4, 15, "#2b2835").r(x, top + 5, 1, 15, "#5d5a68").r(x - 4, top + 19, 12, 2, "#2b2835");
+    b.r(10, top + 11, w - 20, 2, "#2b2835");
+    b.r(1, 1, w - 2, top, "#a39b90").r(1, 1, w - 2, 1, "#c4bcae").r(1, top + 1, w - 2, 4, "#756a62").r(1, top + 4, w - 2, 1, "#6a5c56");
+    const r = random(w);
+    for (let i = 0; i < w / 14; i++) {
+      let [x, y] = [4 + r() * (w - 20), 4 + r() * (top - 8)];
+      for (let k = 0; k < 9; k++) { b.r(x, y, 2, 1, "#8a8279"); x = Math.min(w - 5, x + 1 + r()); y = Math.max(3, Math.min(top - 2, y + (r() - 0.45) * 2)); }
+    }
+  });
+
 export const ledgerDesk = () =>
   sprite(104, 66, (b) => {
     b.block(1, 18, 102, 22, 24, wood);
@@ -455,6 +477,8 @@ export const pressBench = () =>
         .r(x + 2, 48, 10, 1, cream[1])
         .r(x + 2, 50, 6, 1, cream[1]);
     b.r(73, 49, 4, 3, red[3]);
+    // Bolted to the top, so it stands on the bench and not behind it.
+    for (const x of [19, 47]) b.r(x, 42, 12, 5, INK).r(x + 1, 42, 10, 3, teal[3]).r(x + 1, 45, 10, 1, teal[1]);
     b.r(66, 21, 24, 18, steel[0]).r(68, 23, 20, 13, "#26352f");
     for (let i = 0; i < 4; i++)
       b.r(70, 25 + i * 3, [11, 7, 14, 9][i], 1, i === 2 ? LIT[2] : "#93ab8d");

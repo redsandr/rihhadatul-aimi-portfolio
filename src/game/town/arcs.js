@@ -3,8 +3,10 @@
 import { roadside } from "./road.js";
 import { EVENING, MET, contextAt, knockAt } from "../arcs.js";
 import { sprite } from "./brush.js";
+import { knight } from "./foes.js";
 import { company } from "./guests.js";
 import { partOf } from "./friday.js";
+import { chair } from "./supper.js";
 
 const on = (t, f) => t.flags.has(f);
 const between = (t, a, z) => on(t, a) && !on(t, z);
@@ -99,7 +101,9 @@ function* argument(t) {
   const her = find(t, "ciri");
   if (!her) return;
   const x = her.x + 74;
-  const p = t.actor("sebastian", Math.min(1420, x + 190), 336, { face: "left" });
+  // From wherever he was standing, if that’s on the street already.
+  const was = find(t, "sebastian");
+  const p = t.actor("sebastian", was?.x ?? Math.min(1420, x + 190), was?.y ?? 336, { face: "left" });
   yield t.goes(p, x - 20, 402, 88);
   p.face = "left";
   t.show(p, "wow");
@@ -181,6 +185,7 @@ export function enrich(scenes) {
   // ---- the street
   const { saddle: old } = street;
   street.saddle = (t) => old?.(t) || saddle(t);
+  street.props.push(chair);
   wrap(street, "tick", (t, s) => {
     if (t.bike.on && !t.cut && t.company()?.id === "ciri" && on(t, "bk-on") && !on(t, "bk-dead") && t.me.x > 1180) {
       t.dismount();
@@ -273,7 +278,14 @@ export function enrich(scenes) {
   );
   wrap(forest, "tick", (t, s, dt) => {
     const her = watching(t) && on(t, "wt-1") ? find(t, "ciri") : null;
-    for (const p of forest.people) if (p.id === "ciri") p.asleep = p === her;
+    for (const p of forest.people)
+      if (p.id === "ciri" && p.base.x > 560) {
+        const now = p === her;
+        if (now === Boolean(p.asleep) && (!now || p.lying)) continue;
+        // Off the log and onto the mat, and back up again in the morning.
+        const spot = now ? { x: CAMP.x - 58, y: CAMP.y + 46, sit: null } : { x: CAMP.x - 46, y: CAMP.y + 22, sit: "front" };
+        Object.assign(p, spot, { asleep: now, mute: now, lying: now, chair: null, trek: null, base: { ...p.base, ...spot } });
+      }
     if (!her) return;
     her.hailed = true;
     if (on(t, "wt-door") || s.low) return;
@@ -288,14 +300,14 @@ export function enrich(scenes) {
   forest.actors = function (s, time, t) {
     const list = actors.call(this, s, time, t);
     const r = s.saved;
-    if (r?.rider) list.push({ img: forest.knight[Math.floor(time * (r.hit ? 8 : 2)) % 2], x: r.rider.x, y: r.rider.y, z: r.rider.y, shade: 34 });
+    if (r?.rider) list.push(knight(r.rider, t, r.hit ? "reel" : "raise"));
     if (r?.shovel) list.push({ img: shovel, x: r.shovel.x + 13, y: r.shovel.y - (r.hit ? 2 : 14), z: r.shovel.y + 1 });
     return list;
   };
 
   // ---- an evening off, and the door
   wrap(mill, "begin", (t) => {
-    if (t.vars.with !== "theresa") return;
+    if (t.vars.with !== "theresa" || t.vars.waits) return;
     t.set("with", null);
     if (enough(t)) t.on.flag("t6-home");
   });

@@ -26,8 +26,8 @@ export const tales = {
         but("case-ciri", "r1-on"),
         `[curious] You’re walking over here like a man with a question.
         > Have you eaten?
-        [surprised] ... You asked me that before.
-        > And you said no. That was hours ago. So I’m asking again.
+        [surprised] ... People usually start with the sword.
+        > I’ll get to the sword. You’ve been standing there for hours.
         [calm] I usually eat standing. With my back to something.
         ? There’s a table. You can still have the wall side. => [laughing] You’ve thought about this! You’ve thought about my BACK!
         ? I’ll watch the road, you watch the food. => [warm] That’s a better offer than most kings make.
@@ -98,10 +98,11 @@ export const tales = {
         ? I’m coming with you, by the way. => [surprised] Into a dark forest? In THOSE shoes?
         > It’s one road. I’ve audited longer.
         + r2
-        [happy] Past the last lamp, then. Together. I’ll walk behind you. I’m practising.`,
+        [happy] Past the last lamp, then. Together. I’ll walk behind you. I’m practising.
+        [calm] After supper, though. He’s been carrying crates about all evening and telling everybody he isn’t.`,
       ],
       [
-        (k) => k.flags.has("r3-sign") && !k.flags.has("r3"),
+        (k) => k.flags.has("r3-sign") && k.flags.has("sp2") && !k.flags.has("r3"),
         `[calm] That was no prank. Every arm turned by exactly the same amount. That’s patience.
         > Who’d do that to a signpost?
         [worried] Somebody who wants travellers to walk in circles until they’re tired. You catch more that way.
@@ -156,21 +157,18 @@ export const tales = {
       [
         and(
           has("r5-yarrow", "r5-resin", "r5-honey", "r5-kunyit", "r5-iron"),
-          no("r5"),
+          and(no("r5"), no("r5-tend")),
         ),
         `[surprised] ... You came back.
         > I said I would.
         [tired] People do say that. Then they come back with an army, or they don’t come back.
         > I came back with a jar. Hold still.
-        ~ water
-        [surprised] Ow! That’s turmeric? It’s on my SHIRT!
-        > It’s on everybody’s shirt. That’s how you know somebody loves you.
-        [laughing] Is that a saying?
-        > It is now. Yarrow first. Then honey. Then the resin, and then don’t move for ten minutes.
-        [warm] You’ve got careful hands. Most people patch me up like they’re closing a sack.
-        ? Theresa taught me. => [warm] Then I owe her a sack.
-        ? I do small things slowly. It’s my whole job. => [calm] It suits you. It’d suit me, I think.
-        [sad] I lay here and I thought, he’s home by now. He’s got a lamp and a kettle. And I was glad. I was honestly glad. And I hated it.
+        + r5-tend
+        [tired] I’m holding.`,
+      ],
+      [
+        and(has("r5-tended"), no("r5")),
+        `[sad] I lay here and I thought, he’s home by now. He’s got a lamp and a kettle. And I was glad. I was honestly glad. And I hated it.
         > I was at the mill, asking for a sword.
         ~ land
         > Theresa says it belonged to a soldier who paid for flour with it and never came back for the flour.
@@ -181,7 +179,7 @@ export const tales = {
         > I’ve never... I model swords. On a screen.
         [laughing] Then you know which end’s which! That’s half of it!
         + r5
-        [calm] Sit a minute. Let the honey do its work. Then we finish this, and then I want supper.`,
+        [calm] Ten minutes, you said? Let the honey do its work. Then we finish this, and then I want supper.`,
       ],
       [
         but(["r5", "wt-up"], "r6-on"),
@@ -245,6 +243,10 @@ export const tales = {
       [
         but("r2-on", "has-map"),
         "The archive, the coffee man, the one who says “hm”. Three pieces. I’ll guard the table.",
+      ],
+      [
+        (k) => but("r2", "r3")(k) && !k.flags.has("sp2"),
+        "Supper first. All of them. I’m not walking into a wood on a promise and one stick of satay.",
       ],
       [
         but("r2", "r3"),
@@ -681,7 +683,7 @@ export const tales = {
         > Seven. One has a tyre mark on it. I think it improves the argument.
         [excited] Twelve, forty, three, sixty-one... Where’s... HERE. Look. Look at it. In the margin.
         > “Good.”
-        [warm] “Good.” With a full stop. He doesn’t give out full stops.
+        [warm] “Good.” With a full stop. She doesn’t give those out.
         ? Frame it. => [laughing] I’m going to frame it! I’m going to frame a MARGIN!
         ? You knew it was good before the wind did. => [shy] ... I kind of did. I just wanted it in somebody else’s handwriting.
         > Staple the rest.
@@ -1321,7 +1323,7 @@ export const newcomers = {
       ],
       [
         has("pk"),
-        `[happy] I gave the card away! To the woman on the hill!
+        `[happy] There was a second card! Right at the bottom! I gave it to the woman on the hill!
         > Was it her birthday?
         [laughing] NO! In JUNE! She cried anyway!`,
       ],

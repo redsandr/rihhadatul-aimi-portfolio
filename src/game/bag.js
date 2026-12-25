@@ -175,6 +175,17 @@ const ART = {
 const drawn = {};
 export const picture = (id) =>
   (drawn[id] ||= sprite(28, 28, (b) => ART[id](b)).toDataURL());
+// The same thing, the size it has in somebody's hands.
+const LONG = new Set(["sword", "iron"]);
+const held = {};
+export const image = ({ id, art = id }) => {
+  if (held[art]) return held[art];
+  const n = LONG.has(art) ? 26 : 14;
+  return (held[art] = sprite(n, n, (b) => {
+    b.g.imageSmoothingEnabled = false;
+    b.g.drawImage(sprite(28, 28, (q) => ART[art](q)), 0, 0, n, n);
+  }));
+};
 
 const f = (...ids) => (k) => ids.every((id) => k.has(id));
 
@@ -210,13 +221,13 @@ export const things = [
     use: ["Smell it", "leaf", ["Grass, and a little bit of her kitchen."]],
   },
   {
-    id: "pocket", from: "theresa", name: "A mended pocket", has: f("t5"),
+    id: "pocket", hands: false, from: "theresa", name: "A mended pocket", has: f("t5"),
     note: "She found the hole all my receipts fell through.",
     says: "You’re the least careless man I’ve met. You’ve a hole. It’s different.",
     looks: ["Red thread on a black coat. She said it was the only colour she had. She has nine colours.", "Nothing has fallen out since. I keep checking, because then I get to see the stitches."],
   },
   {
-    id: "crossmap", art: "map", from: "ciri", name: "The road map", has: f("r2"),
+    id: "crossmap", hands: false, art: "map", from: "ciri", name: "The road map", has: f("r2"),
     note: "I drew it. She wouldn’t take it.",
     says: "You keep it. Then I’ve got to come with you.",
     looks: ["The coffee ring is somewhere north-east of the world.", "She added a cow. It has a sword."],
@@ -228,7 +239,7 @@ export const things = [
     looks: ["It’s got the whole case on it. The time, the place, the hood. And then a line, and nothing on the line.", "He pressed hard. You can feel where he didn’t write it."],
   },
   {
-    id: "lastlighter", art: "lighter", from: "sebastian", name: "An empty lighter", has: f("posted", "w1", "fin"),
+    id: "lastlighter", hands: false, art: "lighter", from: "sebastian", name: "An empty lighter", has: f("posted", "w1", "fin"),
     note: "“So one of us quits.”",
     says: "Sebastian.",
     looks: ["It doesn’t light. That’s what it’s for."],
@@ -240,7 +251,7 @@ export const things = [
     looks: ["I played four notes. It knew the other eleven.", "There’s a coffee ring on it. The piano’s been drinking."],
   },
   {
-    id: "us", from: "ciri", name: "The two of us, on a hill", has: f("has-photo"),
+    id: "us", hands: false, from: "ciri", name: "The two of us, on a hill", has: f("has-photo"),
     note: "Ten seconds. She leaned on the last one.",
     says: "What do I do with my face?",
     looks: ["Neither of us is looking at the camera. It’s the best one on the roll.", "It’s the only proof there was a night like that.", "I look tired. I look happy. I didn’t know I could do both."],
@@ -306,7 +317,7 @@ export const things = [
     looks: ["I stuck it on the laptop first. Then I moved it to the coat."],
   },
   {
-    id: "glass", art: "cup", from: "barista", name: "Your own glass", has: f("sg"),
+    id: "glass", hands: false, art: "cup", from: "barista", name: "Your own glass", has: f("sg"),
     note: "It stays on the top shelf, and it’s yours when you come in.",
     says: "It was his. It’s the only one without a chip.",
     looks: ["You can see the maker’s mark if you finish the coffee. I always finish the coffee.", "He washed it twice before he gave it to me, and he only washes things once."],

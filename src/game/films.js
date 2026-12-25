@@ -4,6 +4,7 @@ import { endings } from "./endings.js";
 import { reaching } from "./hands.js";
 import { letter } from "./letter.js";
 import { middle } from "./middle.js";
+import { tending } from "./tending.js";
 
 export { H, W };
 // ------------------------------------------------------------- the pictures move
@@ -148,5 +149,6 @@ export const FILMS = {
     ],
   },
   ...middle,
+  ...tending,
   ...endings,
 };

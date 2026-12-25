@@ -1533,7 +1533,7 @@ export const lives = {
     ],
     do: [
       [
-        "Read a page for her",
+        "Read a page for him",
         `~ paper
         > Second paragraph’s good. Cut the third.
         [surprised] The third was my FAVOURITE.
@@ -2394,7 +2394,7 @@ export const lives = {
     do: [
       [
         "Help her knead the dough",
-        `~ hop
+        `~ flour
         [laughing] It’s dough, not a debtor! Gently!
         > It’s fighting back.
         [warm] Fold it over like you’re tucking it in. ... There. See? It trusts you.`,
@@ -2420,6 +2420,8 @@ export const lives = {
     voice: 230,
     temper: "Quick, wry, always half ready to leave",
     moods: [
+      [and(has("r4-down"), (k) => !k.flags.has("r5")), "tired"],
+      [and(has("r6-won"), (k) => !k.flags.has("r6")), "tired"],
       [and(has("case-ciri"), at(3)), "happy"],
       [has("case-ciri"), "warm"],
       [has("ciri-met"), "curious"],
@@ -2954,7 +2956,7 @@ export const lives = {
     ],
     hail: [
       ["Mind the goats.", "... seven, eight. Evening."],
-      ["You again. Good. Stand there, you’re a landmark.", "All ten. For now."],
+      ["You again. Good. Stand there, you’re a landmark.", "Nobody’s missing. For now."],
       ["Sebas! Eleven! ELEVEN!", "Sit. Not there. That’s a goat."],
       ["She heard you coming. She rang.", "I saved you a gate to lean on."],
     ],

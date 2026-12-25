@@ -3,7 +3,7 @@
 // trips over it; anything tall has a small footprint of its own.
 import { RAMP, random, sprite } from "./brush.js";
 
-const { wood, red, teal, stone, olive, cream } = RAMP;
+const { wood, red, stone } = RAMP;
 const lay = (scene, img, x, y) => scene.items.push({ img, x, y, above: -600 });
 const stand = (scene, img, x, y, solid) => {
   scene.items.push({ img, x, y, solid });
@@ -33,39 +33,42 @@ const palm = () =>
   sprite(52, 60, (b) => { b.block(18, 44, 16, 3, 12, red); for (let k = -3; k <= 3; k++) for (let i = 0; i < 24; i++) { const x = 26 + k * i * 0.36; const y = 44 - i * 1.6 + Math.abs(k) * (i * i) * 0.034; b.r(x, y, 2, 2, i % 3 ? "#4f7a5a" : "#74a077").r(x - 2 + (k > 0 ? 3 : 0), y + 2, 2, 2, "#39614a"); } });
 
 function warung(scene) {
-  // Cement tiles, the kind every grandmother's front room has.
-  const g = scene.bg.getContext("2d");
-  const tile = sprite(24, 24, (b) => {
-    b.r(0, 0, 24, 24, "#c9a36c").r(0, 0, 24, 1, "#8f6a44").r(0, 0, 1, 24, "#8f6a44");
-    for (const [x, y] of [[0, 0], [24, 0], [0, 24], [24, 24]]) b.ell(x, y, 8, 8, "#8a3a32").ell(x, y, 5, 5, "#e0c48a").ell(x, y, 2, 2, "#3f5f5a");
-    b.ell(12, 12, 6, 6, "#3f5f5a").ell(12, 12, 4, 4, "#e0c48a").r(11, 6, 2, 12, "#8a3a32").r(6, 11, 12, 2, "#8a3a32").ell(12, 12, 1, 1, "#3f5f5a");
-  }, null);
-  const [w, y0, y1] = [scene.w, 101, 292];
-  g.save();
-  g.beginPath();
-  g.rect(16, y0, w - 32, y1 - y0);
-  g.clip();
-  g.globalAlpha = 0.36;
-  for (let y = y0; y < y1; y += 24) for (let x = 16; x < w; x += 24) g.drawImage(tile, x, y);
-  g.restore();
-  const r = random(77);
-  for (let i = 0; i < 900; i++) { g.fillStyle = r() > 0.5 ? "#2b202930" : "#fff0d21c"; g.fillRect(16 + r() * (w - 32), y0 + r() * (y1 - y0), 1 + r() * 4, 1); }
+  // A fan that has been on low since before the student was born.
+  const blades = Array.from({ length: 8 }, (_, f) => sprite(64, 100, (b) => {
+    b.r(31, 0, 2, 84, "#2b2029").r(27, 82, 10, 6, "#6d6a78").r(27, 82, 10, 1, "#b4aeb8");
+    for (let k = 0; k < 4; k++) { const a = ((f / 8 + k) * Math.PI) / 2; for (let i = 6; i < 30; i++) { const [x, y] = [32 + Math.cos(a) * i, 88 + Math.sin(a) * i * 0.26]; b.r(x - 1, y, 2, i > 12 ? 3 : 1, i > 25 ? "#c9945a" : "#8f6644"); } }
+    b.r(30, 89, 4, 3, "#e0c06a");
+  }));
+  scene.items.push({ img: (_, time, t) => blades[t.reduced ? 1 : Math.floor(time * 11) % 8], x: 422, y: 114, above: 700 });
   const rattan = ["#8a5f36", "#c9945a", "#f0c98a"];
   hang(scene, pendant(86, rattan, "#fff0b8"), 330, 115);
-  hang(scene, pendant(74, rattan, "#fff0b8"), 84, 103);
+  hang(scene, pendant(74, rattan, "#fff0b8"), 136, 103);
   hang(scene, pendant(74, rattan, "#fff0b8"), 512, 103);
   // A tin of crackers, a stack of stools, and somebody's sandals.
-  stand(scene, sprite(26, 36, (b) => b.block(3, 6, 20, 5, 24, RAMP.steel).r(6, 14, 14, 11, "#a8352a").text("KRUPUK", 13, 16, 5, "#f2e4c4").r(5, 3, 16, 4, "#b4b9bc")), 236, 120, [20, 8]);
+  stand(scene, sprite(38, 38, (b) => b.block(3, 6, 32, 5, 26, RAMP.steel).r(4, 15, 30, 10, "#a8352a").text("KRUPUK", 19, 17, 5, "#f2e4c4").r(5, 3, 28, 4, "#b4b9bc")), 242, 120, [30, 8]);
   lay(scene, sprite(24, 10, (b) => b.r(2, 3, 8, 4, "#3f5f5a").r(13, 4, 8, 4, "#3f5f5a").r(5, 3, 1, 2, "#e0c48a").r(16, 4, 1, 2, "#e0c48a"), null), 330, 294);
-  lay(scene, rug(96, 34, "#5a2a34", "#a05a34", "#e0b46a"), 458, 268);
 }
 function home(scene) {
   lay(scene, papers(4, 5, 54, 20), 150, 158);
   lay(scene, papers(8, 3, 40, 18), 350, 178);
+  // How he lives, by how many people have made him eat something: first like
+  // this, then with a second cushion out, then with one again.
+  const lived = (t) => ["r1", "sp1", "t2", "sp2", "r3", "t3", "sp3", "r6", "gm", "fr"].filter((f) => t.flags.has(f)).length;
+  const alone = (t) => (Number(t.vars.fri) || 0) > 4;
+  const when = (img, x, y, ok, above = -600) => scene.items.push({ img: (_, __, t) => (ok(t) ? img : null), x, y, above });
+  const cup = (b, x, y) => b.r(x, y, 9, 9, "#d9d2c0").r(x, y, 9, 2, "#f2ead8").r(x, y + 3, 9, 3, "#a8352a").r(x + 1, y + 8, 7, 1, "#8f8778").r(x + 6, y - 5, 1, 6, "#c9a45a").r(x + 8, y - 4, 1, 5, "#c9a45a");
+  when(sprite(40, 22, (b) => { cup(b, 3, 10); cup(b, 15, 7); b.r(27, 14, 10, 6, "#d9d2c0").r(27, 14, 3, 6, "#a8352a").r(36, 15, 2, 4, "#6a5c56"); }), 214, 158, (t) => lived(t) < 2);
+  when(sprite(58, 24, (b) => { b.ell(24, 15, 20, 7, "#2b2835").ell(20, 12, 13, 6, "#3d3a4a").r(8, 12, 14, 2, "#5d5a68").ell(38, 14, 12, 6, "#6b2430").r(32, 10, 10, 2, "#96332f").r(40, 17, 12, 3, "#8b91a0").r(4, 18, 9, 3, "#d9d2c0"); }), 184, 188, (t) => lived(t) < 3);
+  when(sprite(26, 26, (b) => b.ell(13, 16, 10, 9, "#1b1822").ell(11, 14, 6, 6, "#2f2b3a").r(9, 9, 2, 5, "#4d4858").r(11, 2, 4, 6, "#1b1822").r(9, 1, 8, 2, "#2f2b3a")), 284, 304, (t) => lived(t) < 4, 0);
+  const cushion = (a, c) => sprite(34, 16, (b) => b.ell(17, 9, 15, 5, a).ell(17, 7, 14, 5, c).r(10, 5, 9, 1, "#f2ead83c").r(16, 7, 3, 2, a));
+  when(cushion("#5a2a34", "#96433a"), 236, 252, (t) => lived(t) > 3);
+  when(cushion("#23413f", "#3f6a5f"), 290, 256, (t) => lived(t) > 3 && !alone(t));
+  when(sprite(36, 18, (b) => { b.ell(18, 11, 16, 5, "#573b37").ell(18, 10, 15, 4, "#8a5f42"); for (const x of [10, 21]) b.r(x, 5, 6, 5, "#e9dfc6").r(x, 5, 6, 1, "#3b2a26").r(x + 6, 6, 1, 3, "#e9dfc6"); }), 263, 246, (t) => lived(t) > 3 && !alone(t));
+  when(sprite(26, 18, (b) => { b.ell(13, 11, 11, 5, "#573b37").ell(13, 10, 10, 4, "#8a5f42").r(10, 5, 6, 5, "#e9dfc6").r(10, 5, 6, 1, "#3b2a26").r(16, 6, 1, 3, "#e9dfc6"); }), 263, 246, alone);
   // Lyusha's corner
   stand(scene, sprite(38, 20, (b) => b.ell(19, 11, 17, 7, "#33474a").ell(19, 10, 13, 5, "#6f8c78").ell(19, 11, 11, 4, "#e7d8b8").r(9, 10, 6, 1, "#c9b98a")), 312, 318, [26, 6]);
   lay(scene, sprite(26, 10, (b) => b.ell(7, 5, 5, 3, "#a8352a").ell(7, 4, 3, 1, "#e7d8b8").ell(19, 5, 5, 3, "#4f6a8a").ell(19, 4, 3, 1, "#9fc4e8")), 286, 324);
-  lay(scene, sprite(22, 10, (b) => b.r(1, 3, 8, 4, "#4a3a63").r(12, 4, 8, 4, "#4a3a63").r(2, 3, 3, 2, "#7a6a9a").r(13, 4, 3, 2, "#7a6a9a")), 214, 322);
+  lay(scene, sprite(22, 10, (b) => b.r(1, 3, 8, 4, "#4a3a63").r(12, 4, 8, 4, "#4a3a63").r(2, 3, 3, 2, "#7a6a9a").r(13, 4, 3, 2, "#7a6a9a")), 229, 325);
   stand(scene, stack(2, 7), 62, 300, [16, 6]);
   stand(scene, stack(5, 5), 440, 178, [16, 6]);
   // A tall lamp by the bed
@@ -73,7 +76,6 @@ function home(scene) {
   scene.lights.push({ x: 418, y: 184, r: 74, color: "255,200,120", power: 0.95, flicker: 0 });
 }
 function archive(scene) {
-  lay(scene, rug(44, 170, "#23413f", "#8a6a3a", "#c9a45a"), 218, 300);
   hang(scene, pendant(70, ["#1f4a3c", "#2f6a52", "#8fd0a0"], "#f4ffd8"), 188, 96);
   hang(scene, pendant(70, ["#1f4a3c", "#2f6a52", "#8fd0a0"], "#f4ffd8"), 398, 96);
   stand(scene, stack(1, 9), 146, 150, [16, 6]);
@@ -84,20 +86,12 @@ function archive(scene) {
   lay(scene, papers(12, 4, 50, 18), 300, 236);
 }
 function gallery(scene) {
-  const g = scene.bg.getContext("2d");
-  // An inlaid border, and a star in the floor under every other picture.
-  for (const y of [172, 268]) for (let x = 20; x < scene.w - 20; x++) { g.fillStyle = x % 16 < 8 ? "#c9a45a66" : "#1d172466"; g.fillRect(x, y, 1, 3); }
-  for (let x = 120; x < scene.w - 60; x += 220) {
-    for (let y = -20; y <= 20; y++) { const k = 1 - Math.abs(y) / 21; g.fillStyle = "#c9a45a3c"; g.fillRect(Math.round(x - 46 * k), 222 + y, Math.round(92 * k), 1); g.fillStyle = "#3a1c2c70"; g.fillRect(Math.round(x - 34 * k), 222 + y, Math.round(68 * k), 1); }
-    g.fillStyle = "#e0c48a55";
-    g.fillRect(x - 4, 220, 8, 4);
-  }
   for (const x of [262, 500, 738, 976]) stand(scene, palm(), x, 280, [14, 6]);
 }
 function flat(scene) {
   lay(scene, rug(120, 54, "#3b2a3a", "#6a4450", "#a8785a"), 222, 236);
-  lay(scene, candles(4), 224, 150);
-  scene.lights.push({ x: 224, y: 146, r: 46, color: "255,170,80", power: 0.8, flicker: 0.12 });
+  lay(scene, candles(4), 206, 152);
+  scene.lights.push({ x: 206, y: 146, r: 46, color: "255,170,80", power: 0.8, flicker: 0.12 });
   stand(scene, sprite(30, 26, (b) => { for (const [x, y] of [[4, 16], [13, 16], [22, 16], [8, 8], [17, 8]]) b.r(x - 2, y, 8, 8, "#8b91a0").r(x - 2, y + 2, 8, 4, y > 10 ? "#a8553a" : "#c98a3a").r(x - 2, y, 8, 1, "#d8dbe0"); }), 40, 262, [24, 7]);
   lay(scene, sprite(60, 30, (b) => { for (let i = 0; i < 4; i++) b.r(2 + i * 14, 8, 12, 1, "#d8d0c0").r(2 + i * 14, 20, 12, 1, "#d8d0c0").r(2 + i * 14, 8, 1, 13, "#d8d0c0"); b.r(57, 8, 1, 13, "#d8d0c0"); }, null), 330, 262);
   hang(scene, sprite(12, 66, (b) => b.r(5, 0, 1, 54, "#17131c").r(3, 54, 6, 4, "#5c5560").ell(6, 60, 3, 3, "#fff0b8")), 226, 66, 1.6);
@@ -110,7 +104,7 @@ function tidy(scene) {
 }
 function ward(scene) {
   lay(scene, sprite(120, 44, (b) => { const c = ["#e08a8a", "#8ab0e0", "#e0c46a", "#8ac08a"]; for (let i = 0; i < 6; i++) { const x = 4 + i * 18; const y = i % 2 ? 12 : 20; b.r(x, y, 16, 1, c[i % 4]).r(x, y + 14, 16, 1, c[i % 4]).r(x, y, 1, 15, c[i % 4]).r(x + 15, y, 1, 15, c[i % 4]).r(x + 6, y + 5, 3, 5, c[i % 4]); } }, null), 300, 282);
-  lay(scene, sprite(30, 14, (b) => b.r(2, 4, 8, 8, "#d9603a").r(12, 5, 7, 7, "#4f7ab0").r(21, 4, 7, 8, "#e0b44a").r(4, 6, 4, 1, "#fff0d0").r(14, 7, 3, 3, "#fff0d0")), 382, 262);
+  lay(scene, sprite(30, 14, (b) => b.r(2, 4, 8, 8, "#d9603a").r(12, 5, 7, 7, "#4f7ab0").r(21, 4, 7, 8, "#e0b44a").r(4, 6, 4, 1, "#fff0d0").r(14, 7, 3, 3, "#fff0d0")), 366, 264);
   lay(scene, papers(21, 4, 50, 20), 204, 206);
 }
 function dungeon(scene) {

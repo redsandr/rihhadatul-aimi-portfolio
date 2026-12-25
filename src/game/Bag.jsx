@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { carried, keepsakes, picture } from "./bag.js";
+import { goodFor, lessons } from "./kit.js";
 import { play } from "./sfx.js";
 import { callOf } from "./talk.js";
 
@@ -93,6 +94,7 @@ export default function Bag({ flags, seen, onSeen, receipts, count }) {
                   {". "}
                   {thing.note}
                 </p>
+                {goodFor(thing.id) && <p className="bag-good">{goodFor(thing.id)}</p>}
                 {thing.says && <blockquote>“{thing.says}”</blockquote>}
                 <p>{used ?? thing.looks[n % thing.looks.length]}</p>
                 <div className="bag-do">
@@ -126,6 +128,19 @@ export default function Bag({ flags, seen, onSeen, receipts, count }) {
                 </div>
               </div>
             </article>
+          )}
+          {lessons(flags).length > 0 && (
+            <>
+              <h3 className="bag-head">What I’ve been taught</h3>
+              <ul className="bag-learned">
+                {lessons(flags).map((l) => (
+                  <li key={l.id}>
+                    <b>{l.title}</b> <span>{l.from}</span>
+                    <p>{l.what}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {now.length > 0 && (
             <>

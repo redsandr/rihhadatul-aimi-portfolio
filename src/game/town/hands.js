@@ -15,7 +15,8 @@ const FORE = 7.7;
 // Everything here is measured from the feet, facing right. `at` puts it on the
 // picture, mirrored for somebody facing left.
 // `k` brings heights down for somebody with lower shoulders.
-export const frame = (g, x, y, dir = 1, k = 1) => {
+export const frame = (g, x, y, way = 1, k = 1) => {
+  let dir = way;
   const put = (dx, dy, w, color) => {
     g.fillStyle = color;
     g.fillRect(Math.round(x + dir * dx - w / 2), Math.round(y + dy * k - w / 2), w, w);
@@ -31,7 +32,9 @@ export const frame = (g, x, y, dir = 1, k = 1) => {
     for (let i = 0; i <= n; i++)
       put(lerp(ax, bx, i / n), lerp(ay, by, i / n), w, color);
   };
-  return { g, k, put, along, line };
+  // Turning on the spot: what was in front of him is now on the other side.
+  const turn = (face) => (dir = face === "left" ? -1 : face === "right" ? 1 : dir * 0.35);
+  return { g, k, put, along, line, turn };
 };
 // From one place to another round the shoulder, because an arm swings. In a
 // straight line the hand would pass through his own neck.
@@ -190,7 +193,7 @@ const REACH = {
 // Draws the arm and what it holds. x and y are the feet on the picture.
 export function eatArm(g, p, x, y, view, dir, reduced) {
   const { arm } = p.sheet;
-  const f = frame(g, x, y, dir, p.sit ? 1 : p.sheet.k);
+  const f = frame(g, x, y, dir, p.sit ? p.sheet.low : p.sheet.k);
   const set = REACH[view];
   const [rest, a0, mouth, a1] = set[p.eat] || set.cup;
   const { lift, there, k } = reduced ? { lift: 0 } : meal(p);

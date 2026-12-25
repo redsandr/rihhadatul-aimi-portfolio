@@ -1,5 +1,6 @@
 // The small games inside the missions. Each one can be retried as often as
 // needed, and none of them flashes or jumps at the player.
+import { step as danceStep } from "./town/dance.js";
 import { useEffect, useRef, useState } from "react";
 import { CAMS, hourOf, newShift, tick } from "./night.js";
 import { play } from "./sfx.js";
@@ -463,10 +464,8 @@ export function Dance({ town, onSolve, onClose }) {
   );
   const [toes, setToes] = useState(0);
   const [begun, setBegun] = useState(false);
-  const view = useRef(null);
   const bar = useRef(null);
   const left = useRef(1);
-  const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0, t: 0 });
   const done = step === DANCE.length;
   const free = calm();
   const next = DANCE[step];
@@ -481,9 +480,7 @@ export function Dance({ town, onSolve, onClose }) {
     if (done || !begun) return;
     if (dir !== next) return miss();
     const [, , , dx, dy] = STEP[dir];
-    const p = pos.current;
-    p.tx = Math.max(-26, Math.min(26, p.tx + dx * 13));
-    p.ty = Math.max(-8, Math.min(8, p.ty + dy * 7));
+    danceStep(town, dx * 14, dy * 7);
     play(
       "note",
       [392, 440, 494, 587, 659, 587, 494, 440, 494, 587, 659, 784][step],
@@ -493,6 +490,7 @@ export function Dance({ town, onSolve, onClose }) {
     wait();
     if (step + 1 === DANCE.length) {
       setTimeout(() => play("light"), 500);
+      if (town.duo) town.duo.sway = 2.5;
       setSays(
         "There. That’s the dance I was owed. Thank you, Sebas. ... Your pocket’s mended, by the way. I did it while you were counting.",
       );
@@ -508,53 +506,10 @@ export function Dance({ town, onSolve, onClose }) {
     ),
   );
   useFrames((dt) => {
-    const p = pos.current;
-    p.t += dt;
-    p.x += (p.tx - p.x) * Math.min(1, dt * 7);
-    p.y += (p.ty - p.y) * Math.min(1, dt * 7);
-    if (begun && !done && !free) {
-      left.current -= dt / 2.4;
-      if (left.current <= 0) miss();
-      if (bar.current)
-        bar.current.style.setProperty("--fill", Math.max(0, left.current));
-    }
-    const g = view.current?.getContext("2d");
-    if (!g) return;
-    g.imageSmoothingEnabled = false;
-    g.fillStyle = "#232a44";
-    g.fillRect(0, 0, 240, 120);
-    g.fillStyle = "#3c4a31";
-    g.fillRect(0, 62, 240, 58);
-    g.fillStyle = "#8a7355";
-    for (let y = -16; y <= 16; y++) {
-      const w = Math.round(78 * Math.sqrt(1 - (y / 16.5) ** 2));
-      g.fillRect(120 - w, 94 + y, w * 2, 1);
-    }
-    for (const [x, y] of [
-      [36, 24],
-      [120, 14],
-      [204, 24],
-    ]) {
-      g.drawImage(town.glowOf(26, "255,190,110"), x - 26, y - 22);
-      g.fillStyle = "#2b2230";
-      g.fillRect(x - 4, y - 2, 8, 11);
-      g.fillStyle = "#ffcf6b";
-      g.fillRect(x - 2, y, 4, 7);
-    }
-    const f =
-      Math.abs(p.tx - p.x) + Math.abs(p.ty - p.y) > 1.5
-        ? 1 + (Math.floor(p.t * 8) % 2)
-        : 0;
-    const sway = done && !free ? Math.round(Math.sin(p.t * 1.6) * 3) : 0;
-    const cx = Math.round(120 + p.x) + sway;
-    const cy = Math.round(100 + p.y);
-    const her = town.guest("theresa").left;
-    const him = town.me.sheet.right;
-    g.fillStyle = "#6e5a44";
-    g.fillRect(cx - 24, cy - 2, 48, 4);
-    const he = him[f % him.length];
-    g.drawImage(he, cx - 11 - he.width / 2, cy + 1 - he.height);
-    g.drawImage(her[f % her.length], cx - 5, cy - 57);
+    if (!begun || done || free) return;
+    left.current -= dt / 2.4;
+    if (left.current <= 0) miss();
+    bar.current?.style.setProperty("--fill", Math.max(0, left.current));
   }, true);
   return (
     <div>
@@ -562,9 +517,6 @@ export function Dance({ town, onSolve, onClose }) {
       <h2 tabIndex={-1}>
         {done ? "The dance she was owed." : "Follow her feet."}
       </h2>
-      <div className="dance-view">
-        <canvas ref={view} width={240} height={120} aria-hidden="true" />
-      </div>
       <blockquote className="she-says" aria-live="polite">
         <strong>Theresa</strong>
         {says}

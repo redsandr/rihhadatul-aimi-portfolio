@@ -85,6 +85,84 @@ const bin = () =>
     for (const x of [14, 20, 25]) b.r(x, 4, 1, 18, "#3a3735");
   });
 
+function onWall(s, g, ox, oy, t) {
+  // The reflection arrives half a second late.
+  const [, x, y, face] = s.trail[0] || [0, t.me.x, t.me.y, t.me.face];
+  if (y < 190)
+    for (const m of MIRRORS) {
+      if (Math.abs(m - x) > 26) continue;
+      g.save();
+      g.beginPath();
+      g.rect(m - 13 - ox, 48 - oy, 26, 40);
+      g.clip();
+      g.globalAlpha = 0.72;
+      const sheet = t.me.sheet;
+      const odd = s.wrong > t.time;
+      const f = odd ? "down" : { up: "down", down: "up" }[face] || face;
+      const rise = Math.round((y - 132) * 0.3);
+      g.drawImage(sheet[f][0], Math.round(x - sheet[f][0].width / 2 - ox), 114 - sheet[f][0].height + rise - oy);
+      if ((t.lens && t.flags.has("phone")) && m === 92)
+        g.drawImage(sheet.down[0], Math.round(x + 17 - sheet.down[0].width / 2 - ox), 110 - sheet.down[0].height + rise - oy);
+      g.restore();
+    }
+  MIRRORS.forEach((m, i) => {
+    if (!s.taps[i]) return;
+    g.fillStyle = ["#8fa0a8", "#8a5a34", "#7d1f1c", "#1a1416"][
+      Math.min(3, s.taps[i] - 1)
+    ];
+    g.fillRect(m - 1 - ox, 106 - oy, 2, 7 + (Math.floor(t.time * 10) % 2));
+  });
+  if (!(t.lens && t.flags.has("phone"))) return;
+  const got = (id) => t.flags.has(`shot-${id}`);
+  g.globalAlpha = got("tap") ? 0.35 : 0.9;
+  g.fillStyle = "#6b1712";
+  for (const [hx, hy] of [
+    [166, 100],
+    [190, 96],
+    [174, 92],
+    [196, 108],
+  ])
+    for (const [dx, dy, w, h] of [
+      [0, 3, 6, 5],
+      [0, 0, 1, 3],
+      [2, -1, 1, 4],
+      [4, 0, 1, 3],
+      [6, 3, 2, 1],
+    ])
+      g.fillRect(hx + dx - ox, hy + dy - oy, w, h);
+  g.globalAlpha = got("shoes") ? 0.35 : 1;
+  g.fillStyle = "#0a090b";
+  g.fillRect(325 - ox, 124 - oy, 7, 4);
+  g.fillRect(336 - ox, 124 - oy, 7, 4);
+  g.fillStyle = "#e8e4d8";
+  g.fillRect(326 - ox, 121 - oy, 5, 3);
+  g.fillRect(337 - ox, 121 - oy, 5, 3);
+}
+function inBin(g, ox, oy, t) {
+  g.globalAlpha = t.flags.has("shot-bin") ? 0.35 : 1;
+  g.fillStyle = Math.sin(t.time * 1.1) > 0.96 ? "#171418" : "#f0ecd2";
+  g.fillRect(203 - ox, 193 - oy, 2, 2);
+  g.fillRect(208 - ox, 193 - oy, 2, 2);
+}
+// The clock shows the visitor's real time.
+function hands(g, ox, oy) {
+  const now = new Date();
+  const hand = (turn, len, color) => {
+    g.fillStyle = color;
+    for (let i = 1; i <= len; i++)
+      g.fillRect(
+        Math.round(40 + Math.sin(turn * Math.PI * 2) * i - ox),
+        Math.round(53 - Math.cos(turn * Math.PI * 2) * i - oy),
+        1,
+        1,
+      );
+  };
+  const m = now.getMinutes() / 60;
+  hand(((now.getHours() % 12) + m) / 12, 5, "#f2e4c4");
+  hand(m, 8, "#f2e4c4");
+  hand(now.getSeconds() / 60, 8, "#d2566a");
+}
+
 export function bathroom() {
   const W = 460;
   const H = 300;
@@ -218,65 +296,11 @@ export function bathroom() {
         t.on.sound("drip");
       }
     },
-    paint(g, ox, oy, t) {
-      const s = this.state;
-      // The reflection arrives half a second late.
-      const [, x, y, face] = s.trail[0] || [0, t.me.x, t.me.y, t.me.face];
-      if (y < 190)
-        for (const m of MIRRORS) {
-          if (Math.abs(m - x) > 26) continue;
-          g.save();
-          g.beginPath();
-          g.rect(m - 13 - ox, 48 - oy, 26, 40);
-          g.clip();
-          g.globalAlpha = 0.72;
-          const sheet = t.me.sheet;
-          const odd = s.wrong > t.time;
-          const f = odd ? "down" : { up: "down", down: "up" }[face] || face;
-          const rise = Math.round((y - 132) * 0.3);
-          g.drawImage(sheet[f][0], Math.round(x - sheet[f][0].width / 2 - ox), 114 - sheet[f][0].height + rise - oy);
-          if (cam(t) && m === 92)
-            g.drawImage(sheet.down[0], Math.round(x + 17 - sheet.down[0].width / 2 - ox), 110 - sheet.down[0].height + rise - oy);
-          g.restore();
-        }
-      MIRRORS.forEach((m, i) => {
-        if (!s.taps[i]) return;
-        g.fillStyle = ["#8fa0a8", "#8a5a34", "#7d1f1c", "#1a1416"][
-          Math.min(3, s.taps[i] - 1)
-        ];
-        g.fillRect(m - 1 - ox, 106 - oy, 2, 7 + (Math.floor(t.time * 10) % 2));
-      });
-      if (!cam(t)) return;
-      const got = (id) => t.flags.has(`shot-${id}`);
-      g.globalAlpha = got("tap") ? 0.35 : 0.9;
-      g.fillStyle = "#6b1712";
-      for (const [hx, hy] of [
-        [166, 100],
-        [190, 96],
-        [174, 92],
-        [196, 108],
-      ])
-        for (const [dx, dy, w, h] of [
-          [0, 3, 6, 5],
-          [0, 0, 1, 3],
-          [2, -1, 1, 4],
-          [4, 0, 1, 3],
-          [6, 3, 2, 1],
-        ])
-          g.fillRect(hx + dx - ox, hy + dy - oy, w, h);
-      g.globalAlpha = got("shoes") ? 0.35 : 1;
-      g.fillStyle = "#0a090b";
-      g.fillRect(325 - ox, 124 - oy, 7, 4);
-      g.fillRect(336 - ox, 124 - oy, 7, 4);
-      g.fillStyle = "#e8e4d8";
-      g.fillRect(326 - ox, 121 - oy, 5, 3);
-      g.fillRect(337 - ox, 121 - oy, 5, 3);
-      g.globalAlpha = got("bin") ? 0.35 : 1;
-      g.fillStyle = Math.sin(t.time * 1.1) > 0.96 ? "#171418" : "#f0ecd2";
-      g.fillRect(203 - ox, 193 - oy, 2, 2);
-      g.fillRect(208 - ox, 193 - oy, 2, 2);
-      g.globalAlpha = 1;
-    },
+    // On the wall and in the basins: behind anybody who stands at them.
+    layers: (s, t) => [
+      { z: 130.5, draw: (g, ox, oy) => onWall(s, g, ox, oy, t) },
+      ...(t.lens && t.flags.has("phone") ? [{ z: 206.5, draw: (g, ox, oy) => inBin(g, ox, oy, t) }] : []),
+    ],
     props: [
       ...SHOTS.map((shot) => ({
         id: `shot-${shot.id}`,
@@ -619,24 +643,7 @@ export function tidy() {
         t.muse(["One lamp, two sofas, nothing to check. Sit down a minute."]);
       }
     },
-    paint(g, ox, oy) {
-      // The clock shows the visitor's real time.
-      const now = new Date();
-      const hand = (turn, len, color) => {
-        g.fillStyle = color;
-        for (let i = 1; i <= len; i++)
-          g.fillRect(
-            Math.round(40 + Math.sin(turn * Math.PI * 2) * i - ox),
-            Math.round(53 - Math.cos(turn * Math.PI * 2) * i - oy),
-            1,
-            1,
-          );
-      };
-      const m = now.getMinutes() / 60;
-      hand(((now.getHours() % 12) + m) / 12, 5, "#f2e4c4");
-      hand(m, 8, "#f2e4c4");
-      hand(now.getSeconds() / 60, 8, "#d2566a");
-    },
+    layers: () => [{ z: 0, draw: hands }],
     props: [
       {
         id: "sofa",

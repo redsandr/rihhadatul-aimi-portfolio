@@ -69,17 +69,17 @@ export function Hum({ onSolve, onClose }) {
   const [note, setNote] = useState("");
   const s = useRef({ k: 0, y: 0.35, v: 0, held: false, good: 0, all: 0, trail: [], beep: 0 });
   const start = () => {
-    s.current = { k: 0, y: HUMS[n].line(0), v: 0, held: false, good: 0, all: 0, trail: [], beep: 0 };
+    s.current = { miss: s.current.miss, k: 0, y: HUMS[n].line(0), v: 0, held: false, good: 0, all: 0, trail: [], beep: 0 };
     setNote("");
     setOn(true);
   };
   useFrames((dt) => {
     const q = s.current;
-    q.k += dt / 5.2;
+    q.k += dt / (5.2 + Math.min(3, q.miss || 0) * 1.3);
     q.v = clamp(q.v + (q.held ? 2.1 : -2.1) * dt, -0.5, 0.5);
     q.y = clamp(q.y + q.v * dt, 0.05, 0.95);
     if (q.y <= 0.05 || q.y >= 0.95) q.v = 0;
-    const near = Math.abs(q.y - HUMS[n].line(q.k)) < 0.16;
+    const near = Math.abs(q.y - HUMS[n].line(q.k)) < 0.2;
     q.all += dt;
     if (near) q.good += dt;
     q.trail.push([q.k, q.y, near]);
@@ -89,12 +89,16 @@ export function Hum({ onSolve, onClose }) {
     }
     if (q.k < 1) return;
     setOn(false);
-    if (q.good / q.all > 0.58) {
+    if (q.good / q.all > 0.5) {
       play("stamp");
       setNote(HUMS[n].says);
+      q.miss = 0;
       if (n === 2) onSolve();
       setN(n + 1);
-    } else setNote("Not quite. That one meant “mackerel”.");
+    } else {
+      s.current.miss = (s.current.miss || 0) + 1;
+      setNote(s.current.miss > 1 ? "Not quite. He’s doing it again, slower. He says take your time." : "Not quite. That one meant “mackerel”.");
+    }
   }, on);
   const all = n > 2;
   return (

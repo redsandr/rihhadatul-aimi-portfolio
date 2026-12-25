@@ -1,15 +1,28 @@
 import { decorate } from "./decor.js";
 import { develop, expose, foreground, polish, shadows } from "./film.js";
-import { FINE, hero, portrait } from "./hero.js";
+import { LAGS, FINE, nearest } from "./figure.js";
+import { hero } from "./hero.js";
+import { fetchFaces, near } from "./muka.js";
+import { bodyOf, looks, smear } from "./looks.js";
+import { wear } from "./dress.js";
 import * as make from "./props.js";
 import { canvas } from "./brush.js";
 import { BIKE_START, RECEIPTS, STOPS, buildScenes, glow } from "./scenes.js";
-import { nameOf, ambientOf, fallen, hailOf, knows, moodOf, nextTalk, voiced } from "../talk.js";
+import { nameOf, ambientOf, fallen, hailOf, knows, moodOf, nextTalk, parse, voiced } from "../talk.js";
 import { lives } from "../lives.js";
+import { carried } from "../bag.js";
+import { kitOf } from "../kit.js";
+import { MARKS, feels, listens, rests, shake } from "../mood.js";
 import { ART_SCENES } from "./art.js";
 import { INK, turned } from "./brush.js";
 import { chew, eatArm, meal } from "./hands.js";
-import { daylight, drawWeather, extraCalls, lit, PLACES, REMARKS, ROOFED, sunAt, turn, weather } from "./weather.js";
+import { daylight, drawWeather, extraCalls, lit, PLACES, REMARKS, ROOFED, sunAt, turn, weather, feltAs } from "./weather.js";
+import { breath, caps, lying, treads } from "./snow.js";
+import { airOf, haunt, hello, mutter, torches } from "./habits.js";
+import { errand, routines } from "./routines.js";
+import { deckOf, story, winter } from "./sky.js";
+import { lowMist, mirrorPeople, mirrorStreet, NIGHT } from "./wet.js";
+import { drawGround, drawPools, footing, isWater, land, restore, tread } from "./ground.js";
 import { LIFT, POUR, hauling } from "./haul.js";
 import { COVERED, HIDE, SAY, WET, dry, grip, gripping, hat, nearestDry } from "./rain.js";
 import { catWalk } from "./people.js";
@@ -20,14 +33,22 @@ import { EVENING, MET } from "../arcs.js";
 import { enrich } from "./arcs.js";
 import { past214 } from "./left.js";
 import { LOWSKY, afterwards, leaves, low, lowCup, tucked } from "./nights.js";
+import { along, aside, parting, seats, sitters, waiting } from "./along.js";
+import { noted, owes } from "./handover.js";
+import { gathering } from "./supper.js";
 import { HOURS, absent, cueFor, lateness, occasion, partOf } from "./friday.js";
 import { open as openNight } from "./opening.js";
 import { befriend, pairing } from "./pairs.js";
 import { OUTINGS, props as found, together } from "./outing.js";
-import { facing, puppet, warp, stage } from "./puppet.js";
-import { furnish } from "./things.js";
-import { HELLO, TALK, idleFor, idling, lasts, pick, suits } from "./gesture.js";
-import { PAWS, kitten, kittenFrame, live } from "./kitten.js";
+import { bedded, snores } from "./doze.js";
+import { facing, piggyback, puppet, warp, stage } from "./puppet.js";
+import { besides, furnish } from "./things.js";
+import { SLAB } from "./mates.js";
+import { turnAbout } from "./dance.js";
+import { easy, handy, idleFor, idling, lasts, pick, suits } from "./gesture.js";
+import { OWN, bearing, greets, mannerOf, moved, rests as rested, speaks } from "./manner.js";
+import { PAWS, kitten, kittenFrame, live, strayed } from "./kitten.js";
+import { nature, startle, stroked } from "./nature.js";
 import { RIDE_FOOT, ride } from "./ride.js";
 
 // How far apart two people stand when they talk.
@@ -37,6 +58,7 @@ const WALK = 96;
 // Two of his steps. As far as his feet reach, or they would slide.
 const LOPE = 38;
 const PACES = 36;
+const BORNE = new WeakMap();
 const ease = (k) => k * k * (3 - 2 * k);
 const RIDE = 215;
 const CELL = 6;
@@ -62,7 +84,7 @@ const clamp = (v, lo, hi) =>
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // How fast somebody walks says who they are.
-const PACE = { nurse: 22, courier: 64, guard: 30 };
+
 // Occasional sounds from outside the picture, and how often they come.
 const CALL = [7, 16];
 const EMOTE = {
@@ -75,6 +97,10 @@ const EMOTE = {
   scared: "drop",
   sad: "dots",
   tired: "sleep",
+  sleepy: "sleep",
+  hurt: "drop",
+  crying: "drop",
+  cold: "drop",
   angry: "anger",
   curious: "what",
   smug: "spark",
@@ -88,7 +114,8 @@ const MOMENTS = {
   dots: { emote: "dots" },
   purr: { emote: "note", sound: "purr" },
   cup: { emote: "cup", sound: "cup" },
-  bite: { emote: "spark", sound: "bite" },
+  bite: { emote: "spark", sound: "bite", chew: true, on: "sauce" },
+  flour: { color: "#f4ecdc", sound: "cloth", on: "flour" },
   smoke: { color: "#b4b9bc", sound: "water" },
   splash: { color: "#8fb4c9", sound: "splash" },
   water: { emote: "dots", sound: "water" },
@@ -114,12 +141,17 @@ export class Town {
     this.reduced = reduced;
     this.layer = bubbles;
     this.flags = new Set();
+    // What everybody has been feeling lately.
+    this.hearts = {};
     this.on = {
       ...on,
       flag: (id) => {
         if (this.flags.has(id)) return;
+        const before = this.flags;
         this.flags = new Set(this.flags).add(id);
+        noted(this, id, before);
         this.grids = {};
+        for (const [who, mood, k] of MARKS[id] || []) shake(this.hearts, this.time || 0, who, mood, k);
         on.flag(id);
       },
     };
@@ -153,7 +185,8 @@ export class Town {
     this.nextBubble = 1.2;
 
     // One sky over the town, another inside Theresa's game.
-    this.skies = { town: weather(), mill: weather() };
+    // It has been raining when the evening begins.
+    this.skies = { town: weather(0.62), mill: weather() };
     this.clock = 6;
     this.felt = new Set();
     const { scenes, cast, loaded } = buildScenes(media);
@@ -260,6 +293,7 @@ export class Town {
     loaded.then(() => {
       if (this.off.signal.aborted) return;
       this.on.ready();
+      fetchFaces();
       this.last = performance.now();
       this.frame = requestAnimationFrame((t) => this.loop(t));
     });
@@ -284,7 +318,7 @@ export class Town {
   prepare(scene) {
     scene.solids = scene.items
       .filter((i) => i.solid)
-      .map((i) => ({ x: i.x, y: i.y, w: i.solid[0], d: i.solid[1] }));
+      .map((i) => ({ x: i.x, y: i.y, w: i.solid[0], d: i.solid[1], when: i.bump && ((t) => i.bump(scene.state, t)) }));
     for (const p of scene.people) {
       p.homeX = p.x;
       p.base = { x: p.x, y: p.y, sit: p.sit, face: p.face || "down" };
@@ -294,8 +328,8 @@ export class Town {
       p.quiet = 0;
       p.face ||= "down";
       // Nobody leaves a wall behind when they run for the awning.
-      const own = p.when;
-      const when = (t) => !p.hid && (!own || own(t));
+      // Nor does somebody who isn’t here tonight stand in the way.
+      const when = (t) => !p.hid && t.around(p);
       if (!p.walk && !p.sit)
         scene.solids.push({ x: p.x, y: p.y, w: 14, d: 6, when });
       if (p.sit === "back")
@@ -339,16 +373,17 @@ export class Town {
   // Everybody who has somewhere better to be when it rains, goes there.
   duckIn(now) {
     const n = this.wetness;
-    const plan = HIDE[this.sceneId];
-    if (!plan || (this.held && !now)) return;
+    const plan = HIDE[this.sceneId] || {};
+    if (this.held && !now) return;
     const { state } = this.scene;
     if ("porch" in state) {
       // Supper moves to his front step, and nobody has to move back mid-bite.
       const supper = this.flags.has("r1-on") && !this.flags.has("r2-on");
       if (n && !state.porch && supper && !now)
         this.after(0.4, () => {
-          const p = this.people().find((q) => q.id === "ciri");
-          if (p && this.onScreen(p)) this.cry(p, SAY["ciri-supper"]);
+          // Whoever is eating with him has an opinion about it.
+          const p = this.people().find((q) => SAY[`${q.id}-supper`] && this.onScreen(q));
+          if (p) this.cry(p, SAY[`${p.id}-supper`]);
         });
       if (n) state.porch = true;
       else if (!this.me.sit) state.porch = false;
@@ -359,27 +394,27 @@ export class Town {
     }
     let wait = 0;
     for (const p of this.scene.people) {
-      if (!plan[p.id] || !p.base || p.led || p.frames || (p.when && !p.when(this))) continue;
-      const to = (n && !p.eat && plan[p.id](this, n)) || null;
+      if (!p.base || p.led || p.frames || (p.when && !p.when(this))) continue;
+      const to = (n ? !p.eat && plan[p.id]?.(this, n) : haunt(this, p) || errand(p)) || null;
       const key = to ? `${to.x},${to.y}` : "";
       if (key === (p.hid || "")) continue;
       p.dryer ||= { base: p.base, walk: p.walk };
       const { base, walk } = p.dryer;
       p.hid = key;
       p.dance = false;
-      p.base = to ? { x: to.x, y: to.y, sit: to.sit, face: to.face } : base;
+      p.base = to ? { x: to.x, y: to.y, sit: to.sit, face: to.face || "down", above: to.above || 0 } : base;
       p.walk = to ? null : walk;
       this.grids = {};
       if (now) {
-        Object.assign(p, p.base, { trek: null, way: null, stand: null, dance: to?.dance });
+        Object.assign(p, p.base, { trek: null, close: null, way: null, stand: null, dance: to?.dance });
         continue;
       }
       p.pace = to?.pace || 58;
-      Object.assign(p, { sit: null, way: null, touch: null, aside: null, stand: null });
+      Object.assign(p, { close: null, sit: null, above: 0, way: null, touch: null, aside: null, stand: null });
       p.trek = this.free(p.base.x, p.base.y + (p.base.sit ? 14 : 0));
       p.after = () => (p.dance = to?.dance);
       // One voice at a time, or it's only noise.
-      if (to && SAY[p.id] && this.onScreen(p) && wait < 3) this.after(0.2 + wait++ * 1.7, () => this.cry(p, SAY[p.id]));
+      if (to && n && SAY[p.id] && this.onScreen(p) && wait < 3) this.after(0.2 + wait++ * 1.7, () => this.cry(p, SAY[p.id]));
     }
   }
   cry(p, lines) {
@@ -400,22 +435,36 @@ export class Town {
       past214(this);
     }
     const s = this.wx;
+    if (!s.begun) restore(s, this.vars.land?.[this.sceneId === "mill" ? "mill" : "town"]);
     const news = turn(s, dt, {
       want:
         (typeof this.trip?.weather === "function" ? this.trip.weather() : this.trip?.weather) ||
-        this.scene.forecast?.(this.scene.state, this),
+        this.scene.forecast?.(this.scene.state, this) ||
+        story(this),
+      deck: deckOf(this),
+      winter: this.sceneId !== "mill" && winter(this),
       hour: this.hour(),
       still: still || this.reduced,
     });
+    if (this.open && this.mode === "play") {
+      treads(this, dt, s.cover, s.snow);
+      breath(this, dt, s.cold);
+      airOf(this, dt);
+      mutter(this, dt);
+    }
     const storm = s.kind === "storm" && s.rain > 0.8;
     const level = storm || (s.level === 2 && s.rain > 0.78) ? 2 : s.rain > (s.level ? 0.12 : 0.28) ? 1 : 0;
     if (level !== s.level) {
       s.level = level;
       this.grids = {};
     }
+    if (!still) routines(this, dt);
     if (!still && this.mode === "play" && !this.cut) this.duckIn();
     if (news && !this.held)
-      this.after(1.6 + Math.random() * 1.8, () => this.on.sound(news));
+      this.after(1.6 + Math.random() * 1.8, () => {
+        this.on.sound(news);
+        if (news === "thunder") startle(this);
+      });
     if (
       this.mode === "play" &&
       this.open &&
@@ -424,7 +473,7 @@ export class Town {
       !this.night &&
       REMARKS[s.kind] &&
       !this.felt.has(s.kind) &&
-      s[{ drizzle: "rain", storm: "rain", frost: "snow" }[s.kind] || s.kind] > 0.3 &&
+      feltAs(s) > 0.22 &&
       !this.bubbles.some((b) => b.p === this.me)
     ) {
       this.felt.add(s.kind);
@@ -442,7 +491,12 @@ export class Town {
     const know = this.know();
     // Strangers on the road only have what they came with.
     const known = this.people().filter((p) => !/^way-/.test(p.id));
-    for (const p of known) p.mood = moodOf(p.id, know);
+    // What has just happened to somebody weighs more than how they usually are,
+    // and a play may say how somebody looks while it lasts.
+    for (const p of known) {
+      const now = this.reduced ? "calm" : rests(this.hearts, this.time, p.id);
+      p.mood = (p.led && p.looks) || (now === "calm" ? moodOf(p.id, know) : now);
+    }
     this.me.mood = low(this) ? "sad" : moodOf("sebas", know);
     this.asking = new Set(
       known
@@ -466,6 +520,9 @@ export class Town {
     this.set(id, Math.max(0, (Number(this.vars[id]) || 0) + n));
     if (n > 0) this.on.gift?.(id, n);
   }
+  get kit() {
+    return kitOf(this.flags, carried);
+  }
   setFlags(set) {
     this.flags = set;
     this.grids = {};
@@ -480,6 +537,7 @@ export class Town {
       scene: this.sceneId,
       weather: this.wx.kind,
       wet: this.wetness,
+      land: this.open ? { soak: this.wx.soak, parch: this.wx.parch, cover: this.wx.cover, heat: this.wx.heat, cold: this.wx.cold } : null,
       day: this.wx.day,
       hour: ((this.hour() ?? 2) + 24) % 24,
       vars: this.vars,
@@ -487,24 +545,46 @@ export class Town {
       trip: this.trip?.id || null,
     };
   }
+  // Whoever a fight is drawing at the moment, by name. The fight moves them,
+  // so nobody else may put them anywhere as long as it lasts.
+  get fighters() {
+    const f = this.scene.state?.fight;
+    return f ? [...new Set([f.ciri, ...(f.mates || [])])].filter((m) => m?.id) : [];
+  }
+  // Everybody who is here, each of them once. Who comes first is a rule: the
+  // fight, then a play, then whoever walks with him, then whoever is waiting
+  // for him, and only then where they usually are.
   people() {
+    const once = new Set(this.fighters.map((m) => m.id));
+    return this.cast().filter((p) => !once.has(p.id) && once.add(p.id));
+  }
+  cast() {
     const pal = this.company();
     const busy = new Set(this.stage.map((p) => p.id));
+    const stays = sitters(this).filter((p) => !busy.has(p.id) && p.id !== pal?.id);
     if (pal) busy.add(pal.id);
-    const list = this.scene.people.filter(
-      (p) => !absent(this, p.id) && !busy.has(p.id) && !(this.naps[p.id] > this.time) && (!p.when || p.when(this)),
+    for (const w of seats(this)) busy.add(w.id);
+    // There is one cat. While it's out with him it isn't on its rug as well.
+    const out = this.mode === "play" && this.flags.has("s-cat") && !(this.catHome && this.stray.inside === this.hop);
+    const usual = this.scene.people.filter(
+      (p) => !(out && p.frames && p.id === "cat") && !absent(this, p.id) && !busy.has(p.id) && !(this.naps[p.id] > this.time) && (!p.when || p.when(this)) && !this.fled(p.id),
     );
-    list.push(...this.stage);
-    if (pal) list.push(pal);
-    return list;
+    return [...this.stage, ...(pal ? [pal] : []), ...stays, ...usual];
+  }
+  // Asked for every step anybody takes, so it is worked out once a moment.
+  around(p) {
+    if (this.crowdAt !== this.time) {
+      this.crowdAt = this.time;
+      this.crowdNow = new Set(this.people());
+    }
+    return this.crowdNow.has(p);
   }
   // Whoever is walking with Sebas at the moment, if anybody.
   company() {
     const c =
-      this.mode === "play" && PAL.find((c) => !absent(this, c.id) && c.when(this.flags, this.vars));
+      this.mode === "play" && PAL.find((c) => c.scenes.includes(this.sceneId) && !absent(this, c.id) && !waiting(this, c.id) && c.when(this.flags, this.vars));
     if (
       !c ||
-      !c.scenes.includes(this.sceneId) ||
       c.off?.(this.scene.state) ||
       this.stage.some((p) => p.id === c.id)
     )
@@ -526,7 +606,15 @@ export class Town {
         reach: 27,
       };
     }
+    // They were here on their own business a moment ago: carry on from there,
+    // and not from wherever he last had them next to him.
+    const seen = this.roll?.hop === this.hop && this.roll.was.get(c.id);
+    if (seen && seen !== this.pal && !this.cut)
+      Object.assign(this.pal, { x: seen.x, y: seen.y, face: seen.face, sit: null, above: 0, way: null, spot: null });
     return this.pal;
+  }
+  fighting(id) {
+    return PAL.some((c) => c.id === id && c.scenes.includes(this.sceneId) && c.off?.(this.scene.state));
   }
   // The nearest way in or out of a scene, seen from somebody's feet.
   door(p) {
@@ -541,21 +629,30 @@ export class Town {
   // Nobody jumps from one spot to the next. They get up and walk there, they
   // come in through a door, and they leave through one.
   settle(dt) {
+    this.panic();
     const now = this.people().filter((p) => !p.frames);
     const map = new Map(now.map((p) => [p.id, p]));
+    // Whoever is fighting is still here. When it is over they carry on from
+    // where it left them.
+    for (const m of this.fighters) map.set(m.id, m);
     if (this.roll?.hop !== this.hop || this.mode !== "play") {
       this.roll = { hop: this.hop, was: map };
       this.leaving = [];
       this.duckIn(true);
       for (const p of this.scene.people)
         if (p.base && !p.walk && !p.led) {
-          p.trek = null;
+          p.trek = p.close = null;
           Object.assign(p, p.base);
         }
       return;
     }
     for (const p of now) {
       const old = this.roll.was.get(p.id);
+      // The same person in another role doesn't stop in the middle of a step.
+      if (old && old !== p) {
+        p.legs = old.legs;
+        if (!p.led && old.face) p.face = old.face;
+      }
       if (old === p || !p.base || p.led) continue;
       // Walkers are always somewhere already, unless they come from somewhere.
       if (p.walk && !old && !p.enter) continue;
@@ -564,20 +661,65 @@ export class Town {
       const from = old || ghost || (p.enter ? { x: p.enter[0], y: p.enter[1] } : this.door(p));
       const to = this.free(p.base.x, p.base.y + (p.base.sit ? 14 : 0));
       if (far(from, p.base) < 10) continue;
-      Object.assign(p, { x: from.x, y: from.y, sit: null, way: null, trek: to });
+      Object.assign(p, { x: from.x, y: from.y, sit: null, way: null, close: null, trek: to });
     }
     for (const [id, old] of this.roll.was)
-      if (!map.has(id) && !old.vanish)
+      // Whoever walks with him and joins a fight is drawn by the fight. They
+      // haven't left, so there must not be a second one on the way to the door.
+      if (!map.has(id) && !old.vanish && !(old.pal && id === this.pal?.id && this.fighting(id)))
         this.leaving.push({
           ...old,
+          sheet: old.sheet || this.guest(id),
           sit: null,
           eat: null,
           way: null,
           pal: false,
           trek: this.door(old),
         });
-    this.leaving = this.leaving.filter((p) => !this.walk(p, p.trek, dt, 74));
+    // Never on their way out and still here at the same time.
+    this.leaving = this.leaving.filter((p) => !map.has(p.id) && !this.walk(p, p.trek, dt, p.flees ? 132 : 74));
     this.roll.was = map;
+  }
+  // Something is coming. Whoever isn't in it for a reason runs for the way
+  // out, and stays away until he has been somewhere else.
+  get danger() {
+    const s = this.scene.state || {};
+    return Boolean(this.mode === "play" && this.scene.horizon && !this.night?.dream && (s.fight || s.iron || s.eyes?.length));
+  }
+  fled(id) {
+    return this.runaway?.hop === this.hop && this.runaway.who.has(id);
+  }
+  panic() {
+    if (!this.danger) return;
+    if (this.runaway?.hop !== this.hop) this.runaway = { hop: this.hop, who: new Set() };
+    for (const p of this.scene.people) {
+      if (p.frames || p.brave?.(this) || this.fled(p.id) || !this.people().includes(p)) continue;
+      this.runaway.who.add(p.id);
+      const old = this.roll?.was.get(p.id);
+      if (this.roll?.hop !== this.hop || !old) continue;
+      this.roll.was.delete(p.id);
+      this.leaving.push({ ...old, sit: null, eat: null, way: null, trek: this.door(old), flees: true });
+      if (this.onScreen(old)) this.show(this.leaving.at(-1), "wow");
+    }
+  }
+  // The last bit, when their own spot is between things nobody else would
+  // squeeze past: straight there, on their own feet, instead of a jump.
+  edgesIn(p, dt) {
+    const d = far(p, p.base);
+    const go = 58 * dt;
+    if (d <= (p.base.sit ? 20 : 3) + go) return true;
+    // That is for the last bit only. Nobody goes through a wall: they stay
+    // where they got to, and take their place once nobody is looking.
+    if (d > 46 && !this.clear(p, p.base, false)) {
+      if (!this.onScreen(p) && !this.onScreen(p.base)) return true;
+      p.step = 0;
+      p.moving = false;
+      return false;
+    }
+    const [dx, dy] = [p.base.x - p.x, p.base.y - p.y];
+    Object.assign(p, { x: p.x + (dx / d) * go, y: p.y + (dy / d) * go, step: (p.step || 0) + go, moving: true });
+    p.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+    return false;
   }
   // One step towards a spot, round whatever is in the way. True on arrival.
   walk(p, to, dt, pace = 66) {
@@ -625,6 +767,13 @@ export class Town {
   // Somebody he spends time with, while he stays in charge of his own feet.
   outing(id) {
     if (!OUTINGS[id]) return;
+    const third = this.company();
+    if (third && third.id !== id && !this.cut)
+      return this.direct(function* (t) {
+        yield* aside(t);
+        t.endCut();
+        t.outing(id);
+      });
     this.endTrip();
     this.stand();
     const trip = (this.trip = {
@@ -702,6 +851,8 @@ export class Town {
       homeX: 3,
       reach: 30,
       led: true,
+      // Whoever a play has put here goes back to their own life when it ends.
+      play: this.cut,
       hailed: true,
       x: at.x,
       y: at.y,
@@ -724,7 +875,10 @@ export class Town {
   }
   endCut() {
     if (!this.cut) return;
-    this.cut = this.cue = this.look = null;
+    const { cut } = this;
+    this.cut = this.cue = this.look = this.drill = this.words = null;
+    this.stage = this.stage.filter((p) => p.play !== cut);
+    this.me.act = null;
     this.on.cut?.(false);
   }
   act2(dt) {
@@ -746,6 +900,8 @@ export class Town {
     p.face = p === this.me ? p.face : this.toward(p);
     if (p === this.me) this.think(text);
     else this.speak(p, text, mood);
+    // It’s somebody else’s turn now.
+    for (const b of this.bubbles) if (b.p !== p) b.life = Math.min(b.life, 0.45);
     return 1 + text.length * 0.042;
   }
   // A film, from inside a play: wait for `done`, then look at `memo`.
@@ -754,12 +910,27 @@ export class Town {
     this.on.film(id, (memo) => (r.memo = memo));
     return r;
   }
+  // One subject is enough for now, unless he was sent to them for the next.
+  // Walking off, or talking to somebody else, makes it another moment.
+  rests(id) {
+    const r = this.lastTalk;
+    return Boolean(!this.cut && r && r.id === id && r.hop === this.hop && this.time - r.at < 40 && this.goal?.npc !== id);
+  }
   // Some conversations have become something else by now.
   occasion(id) {
     if (this.cut || this.trip || this.pending) return false;
     const play = occasion(this, id);
     if (play) this.direct(play);
     return Boolean(play);
+  }
+  pals(id) {
+    return PAL.filter((c) => c.id === id && c.when(this.flags, this.vars));
+  }
+  // Something they say on the spot, with an answer the play can look at.
+  offers(p, text) {
+    this.answer = null;
+    this.words = { id: p.id, lines: parse(text) };
+    return this.hears(p.id);
   }
   hears(id) {
     this.on.arrive(`npc:${id}`);
@@ -790,11 +961,25 @@ export class Town {
     };
   }
   // The ground jumps, briefly.
+  // The picture is pushed the way the blow went, and comes back.
+  kick(x, y) {
+    if (!this.reduced) this.knock = [Math.max(-7, Math.min(7, x)), Math.max(-5, Math.min(5, y))];
+  }
   quake(n) {
     if (!this.reduced) this.shock = Math.min(8, Math.max(this.shock || 0, n));
   }
   // Tells the town where somebody was last seen, so they walk on from there.
-  hand(id, x, y) {
+  // `stays`: that is where they are from now on, not where they used to be.
+  hand(id, x, y, { stays } = {}) {
+    if (stays) {
+      const mine = this.scene.people.filter((p) => p.id === id && p.base);
+      const now = mine.find((p) => !p.when || p.when(this))?.base;
+      const was = now && { x: now.x, y: now.y };
+      if (was)
+        for (const p of mine)
+          for (const b of [p.base, p.dryer?.base]) if (b && far(b, was) < 2) Object.assign(b, { x, y });
+    }
+    this.stage = this.stage.filter((q) => q.id !== id);
     this.leaving = this.leaving.filter((q) => q.id !== id);
     this.leaving.push({ id, x, y, step: 0, face: "down", sheet: this.guest(id), trek: { x, y } });
   }
@@ -936,8 +1121,9 @@ export class Town {
   greet(p) {
     const { me } = this;
     me.face = this.toward(me, p);
-    this.wag(me, p.frames ? pick(["pat", "peek"]) : pick(HELLO));
-    if (!p.frames && !p.sit) this.wag(p, pick(["nod", "wave", "open"]), 0.35);
+    this.wag(me, p.frames ? pick(["pat", "peek"]) : greets("sebas"));
+    if (p.frames) stroked(this, p === this.stray ? p : p.lives || this.stray);
+    if (!p.frames && !p.sit) this.wag(p, greets(p.id), 0.35);
   }
   // Left alone for a while, he does what people do. Never the same thing twice
   // in a row, and any key or tap ends it at once.
@@ -980,6 +1166,7 @@ export class Town {
       me.face = cat.x > me.x ? "right" : "left";
       this.wag(me, "pat");
       this.on.sound("purr");
+      stroked(this, cat);
     } else {
       me.face = "down";
       me.touch = { t: 0, long: idleFor(way), way, idle: true };
@@ -987,10 +1174,10 @@ export class Town {
   }
   // One gesture, unless the hands are full or the body is busy.
   wag(p, way, wait = 0) {
-    if (p.sit || p.lying || p.eat || p.trek || p.moving) return;
+    if (!way || p.sit || p.lying || p.eat || ((p.trek || p.moving) && !easy(way))) return;
     // From the side, a hand on the neck only hides the face.
     if (way === "neck" && (p.face === "left" || p.face === "right")) way = "think";
-    if (p.sheet?.arm && !p.sheet.small) p.touch = { t: -wait, long: lasts(way), way };
+    if (p.sheet?.arm && !p.sheet.small && !p.grip) p.touch = { t: -wait, long: lasts(way), way };
   }
   // A panel is open: stop walking, stop chatter.
   hold(on) {
@@ -1002,12 +1189,17 @@ export class Town {
     this.stop();
     this.hush();
   }
-  headOf(id, mood = "calm", blink = false, talk = false, tight = false) {
-    if (id === "sebas") {
-      if (low(this)) mood = fallen(mood);
-      const near = portrait(mood, blink, talk, tight);
-      if (near) return near.toDataURL();
-    }
+  wornBy(id) {
+    const p = id === "sebas" ? this.me : this.people().find((q) => q.id === id);
+    return p?.worn?.on || null;
+  }
+  // live: here and now, with whatever is on it. In a book they are clean.
+  headOf(id, mood = "calm", blink = false, talk = false, tight = false, live = false) {
+    if (id === "sebas" && low(this)) mood = fallen(mood);
+    const on = live ? looks(this, id) : [];
+    const body = live ? bodyOf(this, id, mood, on) : mood;
+    const face = id !== "sebas" && this.people().find((q) => q.id === id)?.mask?.(this) ? null : near(id, body, blink, talk, on, tight, live ? this.wornBy(id) : null);
+    if (face) return face.toDataURL();
     talk = talk === true || talk === 1;
     blink = blink === true || blink === 2;
     const out = canvas(28, 28);
@@ -1025,24 +1217,31 @@ export class Town {
     else
       g.drawImage(
         p.sheet.look(mood, blink, talk),
-        2,
-        0,
+        ...p.sheet.crown,
         28,
         28,
         0,
-        id === "sebas" ? 0 : 1,
+        0,
         28,
         28,
       );
     return out.toDataURL();
   }
   // Whoever is in the talk box also feels it out in the street.
-  feel(id, mood, talk) {
+  feel(id, mood, talk, to, line) {
     for (const p of [...this.people(), this.me]) p.said = null;
     const p = id === "sebas" ? this.me : this.people().find((q) => q.id === id);
     if (!p) return;
     p.said = { mood, talk };
-    if (talk && !p.touch && Math.random() < 0.7) this.wag(p, pick(TALK), 0.15);
+    // And the other one is listening.
+    const other = to === "sebas" ? this.me : to && this.people().find((q) => q.id === to);
+    if (other && other !== p) other.said = { mood: this.reduced ? "calm" : listens(this.hearts, this.time, other === this.me ? "sebas" : other.id, mood), talk: false };
+    // A hand goes with the sentence, once: not again after every comma.
+    if (!talk || p.touch || (line && this.spoke === line)) return;
+    this.spoke = line;
+    // What they feel comes before what they usually do with their hands.
+    const felt = p.said && moved(id, p.said.mood);
+    if (Math.random() < 0.7) this.wag(p, felt === undefined || (felt && !handy(felt)) || Math.random() < 0.35 ? speaks(id) : felt, 0.15);
   }
   show(p, emote, life = 2) {
     if (this.art.emotes[emote]) p.emote = { id: emote, life };
@@ -1067,6 +1266,10 @@ export class Town {
     if (!m || !p) return;
     if (m.sound) this.on.sound(m.sound);
     if (m.emote) this.show(p, m.emote);
+    if (m.on) smear(this, id, m.on);
+    // Whoever is in the flour with her gets some as well.
+    if (m.on === "flour") smear(this, "sebas", "flour");
+    if (m.chew) (this.chews ||= {})[id] = this.time + 1.7;
     if (m.hop) p.hop = 0.4;
     if (m.color) this.burst(p.x, p.y - 24, m.color);
     if (m.flash) this.flash = 1;
@@ -1121,6 +1324,7 @@ export class Town {
   }
   visit(sceneId, then) {
     if (sceneId === this.sceneId) return then?.();
+    if (parting(this, sceneId, () => this.visit(sceneId, then))) return;
     this.stand();
     this.wipe(() => {
       this.swap(sceneId);
@@ -1231,6 +1435,8 @@ export class Town {
   }
   // "Take me there": straight into the right room, then on foot.
   lead(goal) {
+    // Somebody is in the middle of a sentence.
+    if (this.cut) return;
     if (goal.stop) return this.travel(goal.stop);
     this.stand();
     // Somebody who isn’t there yet: at least he goes to where they’ll be.
@@ -1246,8 +1452,10 @@ export class Town {
         );
       this.gather();
       this.snap();
-      const at = this.free(spot.x, spot.y);
-      this.walkTo(at.x, at.y);
+      // Next to somebody, not inside them.
+      const by = goal.npc ? (this.me.x < spot.x ? -26 : 26) : 0;
+      const at = this.free(spot.x + by, spot.y + (by ? 3 : 0));
+      this.walkTo(at.x, at.y, by ? () => (this.me.face = by < 0 ? "right" : "left") : undefined);
     });
   }
   // The street, small, for the map panel.
@@ -1288,7 +1496,7 @@ export class Town {
   }
   // The other buttons of a fight.
   duck(kind) {
-    if (this.mode !== "play" || this.held || this.pending || this.cut) return;
+    if (kind !== "unblock" && (this.mode !== "play" || this.held || this.pending || this.cut)) return;
     this.scene.duck?.(this, this.scene.state, kind);
   }
   swing() {
@@ -1392,9 +1600,11 @@ export class Town {
 
   // ------------------------------------------------------------------ rooms
   enter(id, from) {
+    this.set("land", Object.fromEntries(Object.entries(this.skies).map(([k, w]) => [k, land(w)])));
     if (this.trip?.scene && this.trip.scene !== id) this.endTrip();
     leaves(this);
     this.hop++;
+    if (this.vars.fed != null && this.vars.fed < 9) this.set("fed", Number(this.vars.fed) + 1);
     this.later = [];
     this.settled = false;
     this.stage = [];
@@ -1435,7 +1645,9 @@ export class Town {
     this.nextBubble = 1.4;
     for (const p of s.people) p.hailed = false;
     // The others come through the same door, a step later.
-    Object.assign(this.stray, { x: this.me.x - 2, y: this.me.y, way: null });
+    Object.assign(this.stray, { ...this.free(this.me.x + (this.me.face === "right" ? -21 : 21), this.me.y + 1), way: null });
+    // Sent home means home. It doesn't come in behind him at the next door.
+    if (this.catHome) this.stray.inside = this.hop;
     if (this.pal)
       Object.assign(this.pal, { x: this.me.x + 2, y: this.me.y - 1, way: null });
     this.calling = 4 + Math.random() * 6;
@@ -1808,6 +2020,8 @@ export class Town {
         (this.scene.pace?.(this.scene.state) ?? 1) *
         (this.vars.awake ? 1.1 : 1) *
         (this.trip?.pace ?? 1) *
+        footing(this) *
+        (this.bike.on ? 1 : this.kit.pace || 1) *
         (this.bike.hop > 0 || (me.touch?.img && me.touch.t < 0.36) ? 0 : 1) *
         (0.5 + 0.5 * (this.push = Math.min(1, (this.push || 0) + dt * 7))) *
         dt;
@@ -1822,7 +2036,7 @@ export class Town {
         me.face = dx > 0 ? "right" : "left";
       else me.face = dy > 0 ? "down" : "up";
       me.moving = moved > 0.05;
-      if (me.moving && me.touch) me.touch = null;
+      if (me.moving && me.touch && (me.touch.idle || me.touch.img || !easy(me.touch.way))) me.touch = null;
       // The first foot lands a quarter of the way in, then every half.
       const foot = () => Math.floor((me.step + LOPE / 4) / (LOPE / 2));
       const old = foot();
@@ -1830,7 +2044,7 @@ export class Town {
       if (!this.bike.on && foot() !== old)
         this.on.sound(
           "step",
-          this.open && this.wx.rain > 0.3 ? "wet" : this.scene.floor,
+          !this.open ? this.scene.floor : this.wx.cover > 0.35 ? "snow" : this.wx.rain > 0.3 ? "wet" : this.scene.floor,
         );
       if (this.path && moved < go * 0.2 && (this.stuck += dt) > 0.5) {
         const then = this.arriving;
@@ -1850,6 +2064,7 @@ export class Town {
       this.wheel = (this.wheel || 0) + this.rev * 170 * dt;
       this.on.engine(this.rev);
     }
+    tread(this, dt);
     if (this.mode === "play" && !this.cut) {
       for (const [id, [scene, x, y]] of Object.entries(RECEIPTS))
         if (
@@ -1873,6 +2088,8 @@ export class Town {
         this.later = this.later.filter((k) => k !== l);
         l.fn();
       }
+      const due = !this.fade && owes(this);
+      if (due) return void this.direct(due);
       const cue = !this.night && !this.trip && !this.fade && cueFor(this);
       if (cue) return void this.direct(cue.play);
       if (!this.night) this.scene.tick?.(this, this.scene.state, dt);
@@ -1884,10 +2101,14 @@ export class Town {
         this.think(this.musing.shift());
       this.pathfind(dt);
     }
+    turnAbout(this, dt);
     this.flash = Math.max(0, this.flash - dt * 2.2);
     this.shock = Math.max(0, (this.shock || 0) - dt * 26);
+    if (this.knock) this.knock = Math.hypot(...this.knock) < 0.4 ? null : this.knock.map((v) => v * Math.exp(-dt * 13));
     this.tail(dt);
+    gathering(this, dt);
     this.settle(dt);
+    along(this);
     this.crowd(dt);
     this.peek(dt);
     this.chatter(dt);
@@ -1940,7 +2161,7 @@ export class Town {
       // Lyusha, when it's along.
       if (this.flags.has("s-cat") && !this.catHome && !this.scene.dark)
         // Only right up close, or it would be on offer all night.
-        offer("npc:cat", this.stray.x, this.stray.y, 15, 40);
+        offer("npc:cat", this.stray.x, this.stray.y, 15, 120);
       for (const d of this.scene.doors || [])
         if (!d.art) offer(`door:${d.to}`, d.x, d.y, 24, 2);
       for (const e of this.scene.edges || [])
@@ -1970,7 +2191,8 @@ export class Town {
   // ----------------------------------------------------------- townspeople
   // The dotted line on the ground: worked out again when the player strays.
   pathfind(dt) {
-    const at = this.here();
+    // Nobody follows a dotted line with something coming at him.
+    const at = this.scene.state.fight || this.cut ? null : this.here();
     this.target = at;
     if (!at || this.bike.on) return void (this.trail = null);
     this.sincePath = (this.sincePath || 0) + dt;
@@ -1991,6 +2213,19 @@ export class Town {
       last = p;
     }
     this.trail = { from, to: { x: at.x, y: at.y }, pts };
+  }
+  // Beside his feet, never on them: on the side it was already on, or on the
+  // other one if there's something standing there.
+  heel() {
+    const { stray: c, me } = this;
+    if (Math.abs(c.x - me.x) > 7) c.side = c.x < me.x ? -1 : 1;
+    // Thunder: behind his legs is the only safe place there is.
+    const hid = c.hide > 0;
+    const at = (s) => (hid ? { x: me.x + s * 9, y: me.y - 5 } : { x: me.x + s * 21, y: me.y + 1 });
+    const one = at((c.side ||= 1));
+    if (!this.blocked(one.x, one.y, false)) return one;
+    const two = at(-c.side);
+    return this.blocked(two.x, two.y, false) ? one : two;
   }
   // The stray, once it has decided that Sebas belongs to it.
   tail(dt) {
@@ -2034,23 +2269,28 @@ export class Town {
           this.shed(c.x, c.y - 10, "#dbe9fa", 12);
         }
         live(c, dt, there ? 0 : 150);
+        if (there) nature(this, c, dt);
         if (there) Object.assign(c, { moving: false, way: null });
         else this.walk(c, roof, dt, c.v);
         if (c.face === "left") c.dir = -1;
         if (c.face === "right") c.dir = 1;
         return;
       }
-      const d = far(c, this.me);
-      c.go = d > 34 || (c.go && d > 22);
-      live(c, dt, c.go ? (d > 150 ? 230 : d > 60 ? 150 : 88) : 0);
+      const heel = this.heel();
+      const d = far(c, heel);
+      c.go = d > 15 || (c.go && d > 3);
+      c.cold = this.scene.outdoor && this.wx.cold > 0.4;
+      if (c.deed?.id === "arch") c.go = false;
+      live(c, dt, c.go ? (d > 150 ? 230 : d > 60 || c.hide > 0 ? 150 : 88) : 0);
       if (!c.v) {
         c.moving = false;
         c.way = null;
         // Once it has settled, it faces him.
         if (c.still > 0.5 && c.still < 0.6) c.dir = this.me.x < c.x ? -1 : 1;
+        nature(this, c, dt);
         return;
       }
-      this.walk(c, this.me, dt, c.v);
+      this.walk(c, heel, dt, c.v);
     }
     if (c.face === "left") c.dir = -1;
     if (c.face === "right") c.dir = 1;
@@ -2120,15 +2360,17 @@ export class Town {
         if (this.held && this.with === p) {
           p.step = 0;
           p.face = this.toward(p);
-        } else if (this.walk(p, p.trek, dt, p.pace || (this.wetness ? 108 : 74))) {
-          p.trek = p.pace = null;
+        } else if ((p.close ||= this.walk(p, p.trek, dt, p.pace || (this.wetness ? 108 : 74))) && this.edgesIn(p, dt)) {
+          p.trek = p.pace = p.close = null;
           Object.assign(p, p.base);
+          p.stand = p.face;
           p.after?.();
           p.after = null;
         }
         continue;
       }
       const close = this.mode === "play" && far(p, this.me) < 34;
+      if (p.lying) continue;
       this.idle(p, dt, close || cast.includes(p));
       if (p.sit) continue;
       if (p.dance && !close && !this.reduced) {
@@ -2143,7 +2385,7 @@ export class Town {
           : cast.find((q) => q && q !== p) || null;
       const talking = cast.includes(p) && other;
       if (!p.walk) {
-        if (this.amble(p, dt, close || talking)) continue;
+        if (this.amble(p, dt, close || talking || p.job)) continue;
         p.face = close
           ? this.toward(p)
           : talking
@@ -2211,7 +2453,24 @@ export class Town {
     if (this.bike.on)
       return void Object.assign(p, { x: me.x, y: me.y, step: 0, way: null });
     if (this.cut) return;
+    // He sits down, so whoever is with him does too, if there's a chair.
+    if (me.sit && !me.sit.bed) {
+      if (p.sit) return;
+      const spot = (p.spot ||= besides(this, p.id) || { none: true });
+      if (!spot.none) {
+        if (far(p, spot) > 16 && !this.walk(p, this.free(spot.x, spot.y + 12), dt, 74)) return;
+        return void Object.assign(p, { x: spot.x, y: spot.y, above: spot.z, sit: spot.pose, step: 0, way: null, moving: false });
+      }
+    } else {
+      p.spot = null;
+      if (p.sit) return void Object.assign(p, this.free(p.x, p.y + 12), { sit: null, above: 0, side: null, way: null });
+    }
     const d = far(p, me);
+    // How fast he is going, so whoever is with him goes just as fast and
+    // doesn't stop and start beside him.
+    const gone = p.hisLast ? far(p.hisLast, me) / (dt || 1) : 0;
+    p.hisLast = { x: me.x, y: me.y };
+    p.keep = me.moving && gone < 300 ? (p.keep ? p.keep + (gone - p.keep) * Math.min(1, dt * 8) : gone) : 0;
     if (d < 15) {
       p.side ||= this.free(me.x + 26, me.y + 6);
       this.walk(p, p.side, dt, 80);
@@ -2225,7 +2484,8 @@ export class Town {
       p.face = this.toward(p);
       return;
     }
-    this.walk(p, me, dt, d > 180 ? 235 : d > 90 ? 160 : 98);
+    const along = p.keep > 30 ? p.keep * clamp((d - 14) / 28, 0.6, 1.35) : 98;
+    this.walk(p, me, dt, d > 180 ? 235 : d > 90 ? Math.max(160, along) : along);
   }
   // What the room should sound like from where he is standing.
   hum() {
@@ -2248,13 +2508,13 @@ export class Town {
     if (this.open) {
       beds.rain = w.rain;
       beds.wind = Math.max(beds.wind || 0, w.wind * 0.9);
-      if (beds.crickets) beds.crickets *= (1 - w.rain) * (1 - w.day);
+      if (beds.crickets) beds.crickets *= (1 - w.rain) * (1 - w.day) * (1 - Math.min(1, w.cold * 1.6)) * (1 + w.heat * 0.6);
     } else if (ROOFED.includes(this.sceneId)) beds.roof = w.rain;
     this.on.beds?.(beds);
     if (title || (this.calling -= 0.5) > 0) return;
     const calls = [
       ...(s.calls || []).filter(
-        (c) => !this.open || w.day < 0.4 || !/owl|frog|dog/.test(c),
+        (c) => !this.open || ((w.day < 0.4 && w.cold < 0.3) || !/owl|frog|dog/.test(c)),
       ),
       ...(this.open ? extraCalls(w, s.outdoor) : []),
     ];
@@ -2291,7 +2551,7 @@ export class Town {
     return p.grip || (p.eat && !p.trek && this.profile(p)) ? p.sheet.free : p.sheet;
   }
   stroll(p, dir, dt) {
-    const step = (PACE[p.id] || 34) * dt;
+    const step = bearing(p.id).pace * dt;
     p.x += dir * step;
     p.step += step;
     p.face = dir > 0 ? "right" : "left";
@@ -2306,12 +2566,16 @@ export class Town {
     if ((p.next = (p.next ?? 1 + Math.random() * 5) - dt) > 0) return;
     p.next = 2.5 + Math.random() * 5;
     if (busy || this.held) return;
-    const roll = Math.random();
+    const roll = p.job?.j.idle ? 0.95 : Math.random();
     if (
       roll > 0.86 && !p.sit && !p.lying && !p.eat && !p.touch && !p.moving && !p.aside && !p.trek &&
-      p.sheet?.arm && !p.sheet.small && p.id !== "courier" && !this.reduced && !p.walk
+      p.sheet?.arm && !p.sheet.small && !p.grip && !this.reduced && !p.walk
     ) {
-      const way = pick(["yawn", "stretch", "hair", "foot", "watch"]);
+      // Everybody has their own way of waiting. Some just wait.
+      const hot = airOf(this) === "hot" && mannerOf(p.id).air.hot === "mop" && Math.random() < 0.6;
+      const felt = Math.random() < 0.6 ? moved(p.id, p.mood) : undefined;
+      const way = p.job?.j.id === "phone" ? "phone" : hot ? "mop" : felt === undefined ? rested(p.id) : felt;
+      if (!way) return;
       p.glance = "down";
       p.face = "down";
       p.touch = { t: 0, long: idleFor(way), way, idle: true };
@@ -2329,7 +2593,14 @@ export class Town {
   // know him. Fast bikes get their own opinion.
   greet(p) {
     if (this.mode !== "play" || this.held || this.pending) return;
-    if (this.cut || p.trek) return;
+    if (this.cut) return;
+    // On their way somewhere: a hand up in passing, and he puts his up too.
+    if (p.trek) {
+      if (p.waved === this.hop || p.frames || this.wetness || far(p, this.me) > 74 || !this.onScreen(p)) return;
+      p.waved = this.hop;
+      this.wag(p, greets(p.id));
+      return void (p.touch && !this.bike.on && this.wag(this.me, greets("sebas"), 0.35));
+    }
     const life = lives[p.id];
     const fast = this.bike.on && (this.rev || 0) > 0.5;
     if (!life?.hail || p.hailed || this.quietFor > 0) return;
@@ -2352,13 +2623,15 @@ export class Town {
     p.hailed = true;
     p.near = false;
     p.visits = (p.visits || 0) + 1;
+    let sky = null;
     const text =
       fast && life.bike
         ? life.bike[p.visits % life.bike.length]
         : this.wetness && WET[p.id]
           ? voiced((this.me.brolly?.way === "open" && COVERED[p.id]) || WET[p.id][p.visits % 2]).text
-        : hailOf(p.id, this.know(), p.visits - 1);
-    this.speak(p, text, p.mood);
+        : (sky = hello(this, p)) ? voiced(sky).text : hailOf(p.id, this.know(), p.visits - 1);
+    this.speak(p, text, (sky && voiced(sky).mood) || p.mood);
+    if (this.me.moving && !this.bike.on) this.wag(this.me, greets("sebas"), 0.3);
     if (p.frames) this.show(p, "heart");
     this.nextBubble = 3;
     this.quietFor = 2.6;
@@ -2366,7 +2639,9 @@ export class Town {
   toward(p, other = this.me) {
     const dx = other.x - p.x;
     const dy = other.y - p.y;
-    return Math.abs(dx) > Math.abs(dy)
+    // On the diagonal they keep facing the way they were.
+    const flat = p.face === "left" || p.face === "right";
+    return Math.abs(dx) * (flat ? 1.3 : 0.77) > Math.abs(dy)
       ? dx > 0
         ? "right"
         : "left"
@@ -2381,7 +2656,7 @@ export class Town {
       if (b.life < 0) b.el.remove();
       return b.life >= 0;
     });
-    if (this.held || this.pending || this.cut || this.trip || this.night || this.way?.met || (this.nextBubble -= dt) > 0)
+    if (this.held || this.pending || this.cut || this.trip || this.night || this.feast || this.scene.state?.fight || this.scene.state?.iron || this.way?.met || (this.nextBubble -= dt) > 0)
       return;
     this.nextBubble = 0.6;
     if (!this.script) this.script = this.pickScript();
@@ -2408,6 +2683,10 @@ export class Town {
     this.nextBubble = this.speak(p, line[1], line[2]) * 0.78;
   }
   speak(p, text, mood) {
+    const id = p === this.me ? "sebas" : p.id;
+    if (id && lives[id])
+      mood = feels(this.hearts, this.time, id, { text, mood }, moodOf(id, this.know()), id === "sebas" || !this.cut ? [] : ["sebas"]);
+    this.bubbles = this.bubbles.filter((b) => b.p !== p || b.el.remove());
     const el = document.createElement("p");
     el.className = "bubble";
     el.textContent = text;
@@ -2455,6 +2734,7 @@ export class Town {
       });
     // While it rains, people talk about the rain first.
     let i = know.wet ? list.findIndex((s, n) => s.when?.wet && fits(s, n)) : -1;
+    if (i < 0) i = list.findIndex((s, n) => s.when?.land && fits(s, n));
     // Two people who've just become friends don't wait for their turn either.
     if (i < 0) i = list.findIndex((s, n) => s.when?.duo && fits(s, n));
     if (i < 0) i = list.findIndex(fits);
@@ -2547,10 +2827,47 @@ export class Town {
   place() {
     const n = this.shock || 0;
     const wave = (f) => Math.round(Math.sin(this.time * f) * n);
+    const [kx, ky] = this.knock || [0, 0];
+    const { x, y } = this.wholeCam();
     this.origin = [
-      Math.round(this.cam.x - this.w / 2) + wave(83),
-      Math.round(this.cam.y - this.h / 2) + wave(61),
+      x - Math.round(this.w / 2 + kx) + wave(83),
+      y - Math.round(this.h / 2 + ky) + wave(61),
     ];
+  }
+  // The camera in whole pixels. It and whoever it follows are both somewhere
+  // between two pixels; rounded each on their own they tremble against each
+  // other. So it goes in his steps, it never goes back on itself, and when it
+  // stands still it takes more than half a pixel to move it.
+  wholeCam() {
+    const { cam, me } = this;
+    const last = this.camAt;
+    const now = { x: Math.round(cam.x), y: Math.round(cam.y), cam: { ...cam }, me: { x: me.x, y: me.y }, go: {}, at: this.sceneId };
+    if (last?.at === this.sceneId)
+      for (const a of ["x", "y"]) {
+        const went = cam[a] - last.cam[a];
+        const walked = me[a] - last.me[a];
+        if (Math.abs(went) > 24) continue;
+        const with_ = Math.abs(walked) > 0.01 && Math.abs(went) > 0.35 * Math.abs(walked) && went * walked > 0;
+        now.go[a] = with_ ? walked : 0;
+        const to = with_ || Math.abs(walked) <= 0.01 ? Math.round(me[a]) + Math.round(cam[a] - me[a]) : now[a];
+        const by = to - last[a];
+        now[a] = !by || by * went < 0 || (!with_ && Math.abs(cam[a] - last[a]) < 0.7) ? last[a] : to;
+      }
+    return (this.camAt = now);
+  }
+  // Somebody walking along at the same pace takes their steps when he does, or
+  // they shiver beside him. Standing, they keep whatever that came to.
+  nudge(p) {
+    const s = (p.whole ||= { x: p.x, y: p.y, at: this.time, by: [0, 0] });
+    if (s.at === this.time) return s.by;
+    ["x", "y"].forEach((a, i) => {
+      const went = p[a] - s[a];
+      const lead = this.camAt?.go?.[a] || 0;
+      if (Math.abs(went) > 24 || this.time - s.at > 0.5) s.by[i] = 0;
+      else if (Math.abs(went) > 0.01)
+        s.by[i] = lead && Math.abs(went - lead) < Math.abs(lead) * 0.35 ? Math.round(this.me[a]) + Math.round(p[a] - this.me[a]) - Math.round(p[a]) : 0;
+    });
+    return Object.assign(s, { x: p.x, y: p.y, at: this.time }).by;
   }
   glowOf(r, color) {
     const key = `${r}|${color}`;
@@ -2691,8 +3008,17 @@ export class Town {
     if (scene.horizon)
       daylight(g, this.w, this.h, scene.horizon - oy, this.wx);
     if (scene.outdoor) this.sea(g, ox, oy);
-    if (scene.puddles) this.wet(g, ox, oy);
+    if (this.open) {
+      drawGround(g, this);
+      drawPools(g, this);
+      mirrorStreet(g, this);
+    }
+    if (this.open) lying(g, this, this.wx.cover);
 
+    if (this.mode === "play") {
+      wear(this, this.me, "sebas");
+      for (const p of this.people()) if (!p.frames) wear(this, p, p.id);
+    }
     const list = scene.items.map((i) => ({
       img:
         typeof i.img === "function"
@@ -2708,10 +3034,12 @@ export class Town {
       z: i.y + (i.above || 0),
       shade: i.solid?.[0],
       tree: i.tree && i,
+      snowed: this.open && typeof i.img !== "function",
     }));
     const sent = this.catHome;
     for (const p of [...this.people(), ...this.leaving])
       if (!(
+        p.carried === true ||
         (p.frames &&
           p.id === "cat" &&
           this.flags.has("s-cat") &&
@@ -2721,9 +3049,17 @@ export class Town {
         (this.bike.on && (p.pal || p === this.trip?.ride))
       ))
         {
-          list.push(this.pose(p));
+          const by = this.nudge(p);
+          const one = this.pose(p);
           const cover = hat(p, this);
-          if (cover) list.push(cover);
+          const zs = p.asleep ? snores(p, this) : null;
+          for (const d of [one, cover, zs]) {
+            if (!d) continue;
+            d.x += by[0];
+            d.y += by[1];
+            if (d.shadeY !== undefined) d.shadeY += by[1];
+            list.push(d);
+          }
         }
     if (this.mode === "play" && scene.actors)
       list.push(
@@ -2750,7 +3086,7 @@ export class Town {
         const lift = (from.h || 0) * (1 - k) + up * k + (c.jump ? Math.sin(k * Math.PI) * 10 : 0);
         list.push({
           img: kittenFrame(c, this.reduced),
-          x: from.x + (c.x - (this.bike.on ? 16 * (this.me.face === "left" ? -1 : 1) : 0) - from.x) * k + (c.shake && !this.reduced ? Math.round(Math.sin(this.time * 58) * 1.7 * Math.min(1, c.shake * 3)) : 0),
+          x: from.x + (c.x - (this.bike.on ? 16 * (this.me.face === "left" ? -1 : 1) : 0) - from.x) * k + (this.bike.on || perch || this.reduced ? 0 : Math.round(strayed(c))) + (c.shake && !this.reduced ? Math.round(Math.sin(this.time * 58) * 1.7 * Math.min(1, c.shake * 3)) : 0),
           y: y - lift + PAWS,
           z: c.y + 0.3,
           shade: lift > 14 ? 0 : 12,
@@ -2785,6 +3121,8 @@ export class Town {
       });
     if (this.mode === "play" && scene.puppet?.(scene.state)) {
       // In a fight the fight draws him.
+    } else if (me.act && this.mode === "play") {
+      list.push({ ...this.acting(me), me: true });
     } else if (bike.on && me.astride) {
       // One leg over, before anything moves.
       list.push({ img: this.parked(me.face), x: me.x, y: me.y, z: me.y, shade: 42 });
@@ -2818,12 +3156,12 @@ export class Town {
     } else if (this.mode === "play" && me.sit?.bed)
       list.push({ img: tucked(me, this.time, this.reduced), x: me.x, y: me.y - 6, z: me.y + 1 });
     else if (this.mode === "play" && me.astride) list.push(this.hopping());
-    else if (this.mode === "play" && me.touch && !me.moving && !me.sit && !/brolly|haul/.test(me.grip?.kind)) {
+    else if (this.mode === "play" && me.touch && !me.sit && !/brolly|haul/.test(me.grip?.kind)) {
       me.grip = null;
-      list.push(this.gesturing(me));
+      list.push(this.gesturing(me, this.gait(me, LOPE)));
     } else if (this.mode === "play" && me.lying)
       list.push({
-        img: (me.flat ||= turned(me.sheet.right[0])),
+        img: (me.flat ||= turned(me.sheet.flat)),
         x: me.x,
         y: me.y + 6,
         z: me.y,
@@ -2840,11 +3178,11 @@ export class Town {
           ? this.lounge(me, this.sitting(me, me.sit?.pose || me.was))
           : this.standing(me, f),
         x: me.x + dx,
-        y: me.y + dy + (down && !dy ? this.breath(me) : 0),
+        y: me.y + dy,
         z: down ? (me.sit?.z ?? me.y) + 0.5 : me.y,
         shade: down ? 0 : 18,
         shadeY: me.y + dy,
-        breath: !f && !down && this.breath(me),
+        breath: !f && !dy && this.breath(me),
       });
     }
     for (const [id, [where, x, y]] of Object.entries(RECEIPTS))
@@ -2861,7 +3199,10 @@ export class Town {
           shadeY: y,
         });
       }
-    for (let i = list.length; i--;) if (!list[i].img) list.splice(i, 1);
+    // Whatever the place paints on its own things (water from a tap, hands on a
+    // clock) sits at the depth of that thing, so he can stand in front of it.
+    if (this.mode === "play" && scene.layers) list.push(...scene.layers(scene.state, this));
+    for (let i = list.length; i--;) if (!list[i].img && !list[i].draw) list.splice(i, 1);
     list.sort((a, b) => a.z - b.z);
     g.fillStyle = "#1d1724";
     for (const d of list) {
@@ -2874,12 +3215,15 @@ export class Town {
     }
     g.globalAlpha = 1;
     shadows(g, list, this, ox, oy);
+    mirrorPeople(g, this, list);
     for (const d of list) {
+      if (d.draw) {
+        d.draw(g, ox, oy);
+        g.globalAlpha = 1;
+        continue;
+      }
       const { width: iw, height: ih } = d.img;
-      // He is measured from the camera itself, or he would tremble against it.
-      const x = d.me
-        ? Math.round(d.x - this.cam.x) + Math.round(this.w / 2) - iw / 2
-        : Math.round(d.x - ox - (iw * (d.size || 1)) / 2);
+      const x = Math.round(Math.round(d.x) - (iw * (d.size || 1)) / 2) - ox;
       if (x < -160 || x > this.w + 20) continue;
       const y = Math.round(d.y - oy - ih * (d.size || 1) + 1);
       if (d.size > 1) {
@@ -2903,13 +3247,18 @@ export class Town {
         d.tree.clear = was + ((hides ? 0.3 : 1) - was) * 0.14;
         g.globalAlpha = d.tree.clear;
       }
-      g.drawImage(d.img, x, y);
-      g.globalAlpha = 1;
       // Breathing out: everything above the belt settles by one pixel.
-      if (d.breath) {
-        const { width: w } = d.img;
-        g.drawImage(d.img, 0, 0, w, 36, x, y + 1, w, 36);
+      const belt = d.breath ? ih - 24 : 0;
+      if (belt > 0) {
+        g.drawImage(d.img, 0, belt + 1, iw, 23, x, y + belt + 1, iw, 23);
+        g.drawImage(d.img, 0, 0, iw, belt, x, y + 1, iw, belt);
+      } else g.drawImage(d.img, x, y);
+      if (d.snowed && this.wx.cover > 0.03) {
+        const top = caps(d.img);
+        g.globalAlpha *= Math.min(1, this.wx.cover * 1.5);
+        if (top) g.drawImage(top, x, y);
       }
+      g.globalAlpha = 1;
       if (d.who?.eat && !d.who.trek && this.profile(d.who))
         eatArm(
           g,
@@ -2922,7 +3271,7 @@ export class Town {
         );
     }
     for (const s of this.smoke) {
-      const r = s.fall ? 1 : 2 + Math.round(s.age * 2.4);
+      const r = s.fall ? 1 : s.small ? 1 + Math.round(s.age * 0.6) : 2 + Math.round(s.age * 2.4);
       g.globalAlpha = (s.fall ? 0.9 : 0.36) * (1 - s.age / 2.6);
       g.fillStyle = s.color || (s.fall ? "#ecd3e2" : "#b4b9bc");
       g.fillRect(
@@ -2946,9 +3295,12 @@ export class Town {
     this.shine(g, ox, oy);
     expose(g, this, ox, oy);
     this.air(g, ox, oy);
+    // Mist and rain first: the leaves hang between them and the camera.
+    if (this.open) {
+      lowMist(g, this, scene.horizon || 236);
+      drawWeather(g, this, this.wx, scene.horizon || 236);
+    }
     foreground(g, this, ox, oy);
-    if (this.open)
-      drawWeather(g, this, this.wx, scene.horizon || 236, scene.puddles);
     this.guide(g, ox, oy);
     this.marks(g, ox, oy);
     this.point(g, ox, oy);
@@ -2973,11 +3325,49 @@ export class Town {
       g.fillRect(0, 0, this.w, this.h);
       g.globalAlpha = 1;
     }
-    for (const b of this.bubbles) {
-      const half = b.el.offsetWidth / 2 + 6;
-      const x = clamp((b.p.x - ox) * this.css, half, this.boxW - half);
-      const y = (b.p.y - oy - (b.p.frames ? 22 : b.p.sit ? 49 : 59) - (b.p.grip?.kind === "brolly" ? 11 : 0)) * this.css;
-      b.el.style.translate = `calc(${Math.round(x)}px - 50%) calc(${Math.round(y)}px - 100%)`;
+    this.balloons(ox, oy);
+  }
+  // Every line over the head it came out of, and never one over another: the
+  // lowest keeps its place, and whatever would cover it moves up.
+  balloons(ox, oy) {
+    if (!this.bubbles.length) return;
+    const here = this.bubbles.some((b) => b.p.id) ? this.people() : [];
+    const list = this.bubbles.map((b) => {
+      // The same person can have become another figure in the meantime.
+      if (b.p.id && !here.includes(b.p)) b.p = here.find((p) => p.id === b.p.id) || b.p;
+      if (b.at !== this.boxW) Object.assign(b, { at: this.boxW, w: b.el.offsetWidth, h: b.el.offsetHeight });
+      const { p } = b;
+      const half = b.w / 2 + 6;
+      return {
+        b,
+        x: clamp((p.x - ox) * this.css, half, this.boxW - half),
+        y: (p.y - oy - (p.frames ? 22 : p.sit ? 49 : 59) - (p.grip?.kind === "brolly" ? 11 : 0)) * this.css,
+      };
+    });
+    const set = [];
+    for (const q of list.sort((a, b) => b.y - a.y || b.b.life - a.b.life)) {
+      const { b } = q;
+      let y = Math.max(q.y, b.h + 6);
+      for (let again = true, n = 0; again && n < 6; n++) {
+        again = false;
+        for (const o of set)
+          if (Math.abs(o.x - q.x) < (o.b.w + b.w) / 2 + 4 && y > o.y - o.b.h - 8 && y - b.h < o.y + 6) {
+            y = o.y - o.b.h - 9;
+            again = true;
+          }
+      }
+      // No room left above: the older one has been read by now.
+      if (y - b.h < 0) {
+        const old = [q, ...set].sort((a, c) => a.b.life - c.b.life)[0];
+        old.b.life = Math.min(old.b.life, 0.2);
+        y = b.h + 6;
+      }
+      const up = q.y - y;
+      b.up = b.up === undefined || up > b.up ? up : b.up + (up - b.up) * 0.18;
+      if (Math.abs(b.up - up) < 1) b.up = up;
+      b.el.classList.toggle("is-up", b.up > 7);
+      b.el.style.translate = `calc(${Math.round(q.x)}px - 50%) calc(${Math.round(q.y - b.up)}px - 100%)`;
+      set.push({ b, x: q.x, y });
     }
   }
   // While somebody else is in charge of the picture, it says so.
@@ -3079,35 +3469,6 @@ export class Town {
     for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
     g.globalAlpha = 1;
   }
-  // Lamps, windows and Sebas himself, upside down in the puddles.
-  wet(g, ox, oy) {
-    const t = this.reduced ? 0 : this.time;
-    const late = Math.max(0, this.dawn * 2 - 1);
-    for (const [x, y, rx, ry] of this.scene.puddles) {
-      if (x + rx < ox || x - rx > ox + this.w) continue;
-      for (let j = -ry + 1; j < ry; j++) {
-        const half = Math.round(rx * Math.sqrt(1 - (j / ry) ** 2)) - 1;
-        const wave = Math.round(Math.sin(t * 1.8 + j * 1.3 + x) * 1.6);
-        for (const [cx, w, c, a] of [
-          [x - rx * 0.3, 7, "#ffc66d", 0.75],
-          [x + rx * 0.45, 4, "#e79a4c", 0.55],
-        ]) {
-          const left = Math.max(x - half, cx - w / 2 + wave);
-          const right = Math.min(x + half, cx + w / 2 + wave);
-          if (right <= left) continue;
-          g.globalAlpha = a * (1 - late) * (1 - Math.abs(j) / (ry + 2));
-          g.fillStyle = c;
-          g.fillRect(
-            Math.round(left - ox),
-            Math.round(y + j - oy),
-            Math.round(right - left),
-            1,
-          );
-        }
-      }
-    }
-    g.globalAlpha = 1;
-  }
   // Dust, moths, leaves, mist and a soft dark edge.
   air(g, ox, oy) {
     const t = this.reduced ? 3 : this.time;
@@ -3180,14 +3541,24 @@ export class Town {
     g.globalAlpha = 1;
   }
   pose(p) {
+    if (p.lying && p.asleep) return { img: bedded(p, this), x: p.x, y: p.y + 7, z: p.y + 4 };
     if (p.lying)
       return {
-        img: (p.flat ||= turned(p.sheet.right[0])),
+        img: (p.flat ||= turned(p.sheet.flat)),
         x: p.x,
         y: p.y + 6,
         z: p.y,
         shade: 44,
       };
+    // On its rug: the same cat, with nobody to follow.
+    if (p.id === "cat") {
+      const c = (p.lives ||= { ...kitten(), still: 9, dir: 1, was: 1, at: this.time });
+      const dt = Math.min(0.1, Math.max(0, this.time - c.at));
+      live(c, dt, 0);
+      nature(this, Object.assign(c, { x: p.x, y: p.y }), dt);
+      c.at = this.time;
+      return { img: kittenFrame(c, this.reduced), x: p.x + (this.reduced ? 0 : Math.round(strayed(c))), y: p.y + PAWS, z: p.y, shade: 12, shadeY: p.y };
+    }
     if (p.frames) {
       const f = this.reduced
         ? 0
@@ -3196,6 +3567,7 @@ export class Town {
           : Math.floor(this.time * 0.9) % 2;
       return { img: p.frames[f], x: p.x, y: p.y, z: p.y, shade: 16 };
     }
+    if (p.act) return this.acting(p);
     const [dx, dy, down] = this.seated(p);
     grip(p, this);
     if (down) {
@@ -3207,19 +3579,21 @@ export class Town {
         who: p,
         img: this.sitting(p, p.sit || p.was),
         x: p.x + dx,
-        y: p.y + dy + (dy ? 0 : this.breath(p)) - this.jump(p),
+        y: p.y + dy - this.jump(p),
         z: p.y + (p.above || 0),
+        breath: !dy && this.breath(p),
       };
     // Somebody caught his eye: the yawn can wait.
     if (p.touch?.idle && (p.face !== "down" || this.with === p)) p.touch = null;
     if (p.touch && p.grip) p.touch = null;
-    if (p.touch && !p.moving) {
+    const f = this.gait(p, PACES);
+    if (p.touch && f && !p.legs.still && !easy(p.touch.way)) p.touch = null;
+    if (p.touch) {
       if (p.touch.at !== undefined) p.touch.t += Math.min(0.1, this.time - p.touch.at);
       p.touch.at = this.time;
       if (p.touch.t > p.touch.long) p.touch = null;
-      else return { ...this.gesturing(p), who: null };
+      else return { ...this.gesturing(p, f), who: null };
     }
-    const f = this.gait(p, PACES);
     const held = this.gripped(p, f, false);
     if (held) return { ...held, x: p.x + dx, y: held.y + dy - this.jump(p) };
     return {
@@ -3232,6 +3606,24 @@ export class Town {
       shade: 18,
       breath: !f && this.breath(p),
     };
+  }
+  // Somebody holding a stance: the play or the panel says which.
+  acting(p) {
+    const { blade } = p.act;
+    if (p.act.kind === "back") {
+      const { who } = p.act;
+      const legs = p.moving || p.step ? (this.gait(p, LOPE), p.legs.rest ? 0 : p.legs.fine || 1) : 0;
+      if (who?.carried === true) return piggyback(p, p.act, { dir: p.face === "left" ? -1 : 1, fine: this.reduced ? 0 : legs, time: this.time, still: this.reduced });
+      return puppet(p, { kind: "pose", hand: [-4, -20 + p.act.sink * 0.4], lean: p.act.lean, legs: { sink: p.act.sink, front: 5 + p.act.sink * 0.3, back: -4 - p.act.sink * 0.75 }, time: this.time }, { sheet: p.sheet, dir: p.face === "left" ? -1 : 1, still: false });
+    }
+    return puppet(p, { ...p.act, time: this.time }, {
+      sheet: p.sheet,
+      dir: p.face === "left" ? -1 : 1,
+      metal: blade ? SLAB : null,
+      long: blade?.long,
+      time: this.time,
+      still: false,
+    });
   }
   // The same person, with something in the hand that isn't a gesture.
   gripped(p, f, down) {
@@ -3249,21 +3641,22 @@ export class Town {
     if (this.mode === "play" && far(p, this.me) < 150) this.on.sound(sound);
   }
   // A hand at work, seen from whichever side he happens to be facing.
-  gesturing(p) {
+  gesturing(p, f = 0) {
     const { t, long, way, img, idle } = p.touch;
     if (idle) {
       const k = Math.max(0, Math.min(1, t / long));
       const { shut, open, mood } = idling(way, k);
-      const body = p.sheet.free.look(mood || (!p.sheet.hero && p.mood) || "calm", Boolean(shut), Boolean(open), false);
-      return facing(p, { kind: "idle", k, way }, { sheet: p.sheet, body });
+      const body = p.sheet.free.look(mood || (!p.sheet.hero && p.mood) || "calm", Boolean(shut), Boolean(open), false, this.hair(p));
+      return facing(p, { kind: "idle", k, way, own: OWN[p.id] }, { sheet: p.sheet, body, bear: this.posture(p) });
     }
-    const act = { kind: img ? "take" : "touch", k: Math.max(0, t / long), way, img };
-    const o = { sheet: p.sheet, still: this.reduced };
+    const act = { kind: img ? "take" : "touch", k: Math.max(0, t / long), way, img, own: OWN[p.id] };
+    // His legs carry on with whatever they were doing.
+    const o = { sheet: p.sheet, still: this.reduced, bear: this.posture(p, f), fine: f ? p.legs.fine + 1 : null };
     if (p.face === "left" || p.face === "right")
       return puppet(p, act, { ...o, dir: p.face === "left" ? -1 : 1 });
     const back = p.face === "up";
     const { free } = p.sheet;
-    return facing(p, act, { ...o, back, body: back ? free.up[0] : this.faceOf(p, false, free) });
+    return facing(p, act, { ...o, back, body: f ? free[p.face].fine[p.legs.fine] : back ? free.up[0] : this.faceOf(p, false, free) });
   }
   // Sitting is not the same as being parked: he leans back, forward, or
   // stretches, each time in a different order.
@@ -3310,8 +3703,48 @@ export class Town {
     s.fine = Math.floor(s.turn * FINE + 1e-6) % FINE;
     return s.rest ? 0 : 1 + (Math.floor(s.turn * 8 + 1e-6) % 8);
   }
+  // How this one carries themselves: shoulders against feet, standing and
+  // walking. Lean is towards where they look; from the front it's to the right.
+  posture(p, f = 0) {
+    if (this.reduced || !p.sheet?.arm || p.sheet.small) return [0, 0];
+    const b = bearing(p.id || "sebas");
+    const s = (p.bear ||= { at: this.time, x: 0, y: 0, to: 0, next: this.time + Math.random() * b.shift[1], on: 1 });
+    const dt = Math.min(0.1, Math.max(0, this.time - s.at));
+    s.at = this.time;
+    if (this.time > s.next) {
+      s.to = s.to ? 0 : b.shift[0];
+      s.next = this.time + b.shift[1] * (0.7 + Math.random() * 0.7);
+    }
+    const side = p.face === "left" || p.face === "right";
+    const turn = (p.legs?.turn || 0) * Math.PI * 2;
+    const goal = f
+      ? [side ? b.fwd : Math.sin(turn) * b.roll, b.stand[1] + b.dip * (0.5 - 0.5 * Math.cos(turn * 2))]
+      : [(side ? b.stand[0] : b.stand[0] * 0.5) + s.to * (side ? 0.5 : 1), b.stand[1]];
+    // Never at once: that would be a twitch and not a habit.
+    const k = 1 - Math.exp(-dt * (f ? 14 : 5));
+    s.x += (goal[0] - s.x) * k;
+    s.y += (goal[1] - s.y) * k;
+    s.on += ((p.grip ? 0 : 1) - s.on) * Math.min(1, dt * 9);
+    return [Math.round(s.x * s.on), Math.round(s.y * s.on)];
+  }
+  // The same drawing, carried their way. Kept, because it comes back every step.
+  carried(p, img, f) {
+    const [lean, squash] = this.posture(p, f);
+    if (!lean && !squash) return img;
+    let all = BORNE.get(img);
+    if (!all) BORNE.set(img, (all = {}));
+    const way = p.face === "left" ? -lean : lean;
+    return (all[`${way},${squash}`] ||= (() => {
+      const c = canvas(img.width + 12, img.height + 4);
+      warp(c.getContext("2d"), img, c.width / 2, c.height - 1, { lean: way, squash });
+      return c;
+    })());
+  }
   // Turning right round goes past the front, the way people really do it.
   standing(p, f) {
+    return this.carried(p, this.stood(p, f), f);
+  }
+  stood(p, f) {
     const s = p.legs;
     const flat = { left: 1, right: 1 };
     if (s.face !== p.face) {
@@ -3324,16 +3757,42 @@ export class Town {
       s.face = p.face;
     }
     const face = s.about > this.time ? s.via : p.face;
-    if (!f && face === "down") return this.faceOf(p);
+    const air = this.hair(p, f);
+    if (!f && face === "down") return this.faceOf(p, false, this.body(p), air);
     const list = this.body(p)[face];
-    return f && list.fine ? list.fine[s.fine] : list[f];
+    return f ? list.fine[s.fine] : list.sway[air];
+  }
+  // Hair hangs on a spring. It trails while they walk (that is in the walking
+  // drawings), swings past when they stop, and never quite rests: a breath of
+  // its own indoors, and whatever the wind is doing outside. Says which drawing.
+  hair(p, going) {
+    if (this.reduced) return 0;
+    const s = (p.air ||= { x: 0, v: 0, at: this.time });
+    const dt = Math.min(0.1, Math.max(0, this.time - s.at));
+    s.at = this.time;
+    const flat = p.face === "left" || p.face === "right";
+    if (going) return Object.assign(s, { x: flat ? 1.3 : 0.7, v: 0 }), 0;
+    const own = this.time + (p.homeX || p.x) * 0.37;
+    const gust = this.scene.outdoor ? this.wx.gust || 0 : 0;
+    // The wind goes from right to left; ahead of somebody who looks left.
+    const blown = gust * (0.95 + 0.45 * Math.sin(own * 2.7)) * (p.face === "left" ? -1 : 1);
+    const goal = blown + Math.sin(own * 1.15) * 0.36;
+    for (let left = dt; left > 0; left -= 0.02) {
+      const h = Math.min(0.02, left);
+      s.v += ((goal - s.x) * 70 - s.v * 5.5) * h;
+      s.x += s.v * h;
+    }
+    // Right between two drawings it stays with the one it had.
+    const n = nearest(s.x);
+    if (s.n === undefined || Math.abs(LAGS[n] - s.x) + 0.12 < Math.abs(LAGS[s.n] - s.x)) s.n = n;
+    return s.n;
   }
   sitting(p, how) {
     const sheet = this.body(p);
     if (how === "back") return sheet.sitBack;
     if (how === "left") return sheet.sitLeft;
     if (how === "right") return sheet.sitRight;
-    return this.faceOf(p, true);
+    return this.faceOf(p, true, sheet, this.hair(p));
   }
   // Nobody appears in a chair. They step to it, lower themselves, and get up
   // the same way. Gives how far off the spot they are, and if they're down yet.
@@ -3372,10 +3831,10 @@ export class Town {
       ? Math.round(Math.sin((p.hop / 0.4) * Math.PI) * 5)
       : 0;
   }
-  faceOf(p, sit, sheet = this.body(p)) {
+  faceOf(p, sit, sheet = this.body(p), air = 0) {
     const b = this.bubbles.find((q) => q.p === p);
     // At rest his face rests too. It only moves when he says something.
-    const mood = p.said?.mood || b?.mood || (!p.sheet?.hero && p.mood) || "calm";
+    const mood = p.said?.mood || b?.mood || (!p.sheet?.hero && p.mood) || (p.sheet?.hero ? rests(this.hearts, this.time, "sebas") : "calm");
     const busy = p.eat && !p.trek && !this.reduced ? meal(p) : null;
     const blink =
       p.asleep ||
@@ -3385,7 +3844,7 @@ export class Town {
       !this.reduced &&
       Boolean(p.said?.talk || b?.life > 0.9) &&
       Math.floor(this.time * 8) % 2 === 1;
-    return sheet.look(mood, blink, talk || Boolean(busy?.open), sit);
+    return sheet.look(mood, blink, talk || Boolean(busy?.open), sit, air);
   }
   // The street has its own sunrise already, so only the high sun is added.
   get sunny() {
@@ -3403,7 +3862,7 @@ export class Town {
         : 0;
     const base = scene.outdoor
       ? mix(
-          mix([88, 95, 148], [132, 116, 150], Math.min(1, this.dawn * 2)),
+          mix(NIGHT, [132, 116, 150], Math.min(1, this.dawn * 2)),
           [255, 232, 214],
           late,
         )
@@ -3434,6 +3893,13 @@ export class Town {
         Math.round(y - r - oy),
       );
     };
+    const lamps = this.open && !this.reduced ? { fog: this.wx.fog, gust: this.wx.gust || 0, cold: this.wx.cold, wet: this.wx.soak } : { fog: this.open ? this.wx.fog : 0, gust: 0, cold: 0, wet: 0 };
+    const wide = (x, y, r, k, color, a) => {
+      const R = r * k;
+      if (a <= 0 || x + R < ox || x - R > ox + this.w || y + R < oy || y - R > oy + this.h) return;
+      lg.globalAlpha = Math.min(1, a);
+      lg.drawImage(this.glowOf(r, color), Math.round(x - R - ox), Math.round(y - R - oy), Math.round(R * 2), Math.round(R * 2));
+    };
     const lights = scene.mood
       ? [...scene.lights, ...scene.mood(scene.state, this.time)]
       : scene.lights;
@@ -3448,7 +3914,13 @@ export class Town {
                   Math.sin(this.time * 9 + l.x) *
                   Math.sin(this.time * 5.3 + l.y))
           : 1;
-      spot(l.x, l.y, l.r, l.color, l.power * wave * (1 - late * 0.85) * 0.92);
+      // Mist spreads a lamp out, wind swings it, and a cold one looks smaller.
+      const swing = lamps.gust > 0.4 && l.y < (scene.horizon || 236) ? Math.sin(this.time * 2.3 + l.x) * lamps.gust * 5 : 0;
+      wide(l.x + swing, l.y, l.r, 1 + lamps.fog * 0.45 - lamps.cold * 0.08, l.color, l.power * wave * (1 - late * 0.85) * (0.92 - lamps.fog * 0.12 + lamps.wet * 0.08));
+    }
+    for (const { p, k } of this.open ? torches(this) : []) {
+      const [vx, vy] = WAY[p.face];
+      for (const [d, r, a] of [[24, 30, 0.6], [56, 42, 0.6], [94, 54, 0.45]]) spot(p.x + vx * d, p.y - 16 + vy * d, r, "255,238,205", a * k * (1 - late));
     }
     if (this.mode === "play")
       spot(
@@ -3493,9 +3965,29 @@ export class Town {
     g.globalCompositeOperation = "lighter";
     for (const [x, y, r, a = 0.34] of scene.halos || []) {
       if (x + r < ox || x - r > ox + this.w) continue;
-      g.globalAlpha = a * (1 - late);
-      g.drawImage(this.glowOf(r, "255,180,96"), x - r - ox, y - r - oy);
+      // In mist every lamp wears a ring. In snow it goes a little pale.
+      const R = r * (1 + lamps.fog * 0.8);
+      g.globalAlpha = Math.min(0.7, a * (1 + lamps.fog * 0.7)) * (1 - late);
+      g.drawImage(this.glowOf(r, lamps.cold > 0.5 ? "228,196,150" : "255,180,96"), x - R - ox, y - R - oy, R * 2, R * 2);
     }
+    // Wet ground hands every light back, long and broken.
+    const shine = this.open ? Math.max(this.wx.soak, this.wx.rain * 0.8) * (1 - this.wx.cover) * (1 - late) : 0;
+    if (shine > 0.05)
+      for (const l of lights) {
+        if ((l.key && !scene.state[l.key]) || l.power < 0.3 || l.x + 30 < ox || l.x - 30 > ox + this.w) continue;
+        const top = Math.max(scene.horizon || 236, l.y + 14) + 6;
+        const long = Math.min(96, l.r * 0.8);
+        g.fillStyle = `rgb(${l.color})`;
+        for (let j = 0; j < long; j += 2) {
+          const y = top + j;
+          if (y > scene.h) break;
+          const k = j / long;
+          const wave = this.reduced ? 0 : Math.sin(this.time * 1.6 + j * 0.55 + l.x) * (1 + k * 3);
+          const half = (3 + l.r * 0.045) * (1 - k * 0.5) * (0.6 + 0.4 * Math.sin(j * 1.7 + l.x));
+          g.globalAlpha = (isWater(this, l.x + wave, y) ? 0.62 : 0.17) * shine * Math.min(1, l.power) * (1 - k);
+          g.fillRect(Math.round(l.x + wave - half - ox), Math.round(y - oy), Math.round(half * 2), 1);
+        }
+      }
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
   }

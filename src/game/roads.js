@@ -36,6 +36,13 @@ const toOak = between("r2", "r4-met");
 const again = between("r6-on", "r6-won");
 const evening = (flags, vars) => vars?.with === "theresa" && !Number(vars.fri) && !toOak(flags) && !again(flags);
 export const PAL = [
+  // Through the box she comes along, and in the fight she moves on her own.
+  {
+    id: "ciri",
+    scenes: ["grave"],
+    when: (flags) => flags.has("case-ciri") && !flags.has("r4-met"),
+    off: (s) => Boolean(s.fight),
+  },
   {
     id: "ciri",
     scenes: ["street", "crossroad", "forest"],
@@ -190,6 +197,8 @@ const walkHome = [
 // In the order they happen, counted here so nobody has to count by hand.
 const road = Object.fromEntries(walkHome.map((q) => [q.id, q]));
 road.r2.needs = "sa";
+// The map, then a loud evening with everybody, and only then the wood.
+road.r3.needs = "sp2";
 road.r6.needs = "wt";
 export const journey = [road.r1, seatQuest, road.r2, road.r3, road.r4, road.r5, watchQuest, road.r6]
   .map((q, i, all) => ({ ...q, from: `Ciri, ${i + 1} of ${all.length}`, chain: true }));
@@ -339,7 +348,7 @@ export const favours = [
       ask("Talk to the goat keeper", "keeper", "gt-on", "crossroad"),
       {
         text: "Follow the goat through the forest until it runs out of ideas",
-        at: { scene: "forest" },
+        at: { scene: "forest", prop: "goat" },
         done: f("gt-caught"),
       },
       {

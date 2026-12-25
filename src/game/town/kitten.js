@@ -17,6 +17,34 @@ export const kitten = () => ({
   x: 0, y: 0, dir: 1, face: "right", step: 0,
   v: 0, sit: 1, loaf: 0, lick: 0, turn: 0, wag: 0, still: 0, clock: 0, hopY: 0,
 });
+// The things it does because it's this cat. When is up to nature.js.
+// [seconds, on its feet?, k => how far into it]
+const up = (k, a = 0.2, b = 0.8) => ease(Math.max(0, Math.min(1, k / a))) * ease(Math.max(0, Math.min(1, (1 - k) / (1 - b))));
+const DEEDS = {
+  // Front down, back end up, then all of it the other way.
+  stretch: [2.8, true, (k) => ({ bow: up(k, 0.24, 0.5), long: k > 0.5 ? up((k - 0.5) * 2, 0.4, 0.7) : 0, shut: k > 0.12 && k < 0.5, tail: 1 })],
+  // It wiggles, it jumps, it misses.
+  pounce: [2.9, true, (k) => {
+    const j = Math.max(0, Math.min(1, (k - 0.56) / 0.16));
+    return { bow: k < 0.56 ? up(k / 0.56, 0.26, 0.97) * 0.75 : 0, hip: k > 0.16 && k < 0.54 ? Math.round(Math.sin(k * 92) * 1.4) : 0, hop: Math.sin(j * Math.PI) * 8, dx: 15 * ease(j) * (1 - ease(Math.max(0, (k - 0.86) / 0.14))), tail: 0, bend: k > 0.74 && k < 0.9 ? 1 : 0 };
+  }],
+  knead: [3.8, false, (k) => ({ paws: k > 0.08 && k < 0.92 ? (Math.sin(k * 44) > 0 ? 1 : 2) : 0, shut: k > 0.12 && k < 0.92 })],
+  // A slow blink. From a cat, that is a great deal.
+  slow: [2.8, false, (k) => ({ face: true, shut: k > 0.36 && k < 0.7 })],
+  scratch: [1.9, false, (k) => ({ leg: k > 0.1 && k < 0.9 ? 1 + (Math.sin(k * 80) > 0) : 0, shut: k > 0.1 && k < 0.9 })],
+  slap: [2.6, false, (k) => ({ slap: Math.sin(k * 22) > 0.2 ? 1 : 0, flat: 1 })],
+  flick: [1.5, true, (k) => ({ paw: k > 0.12 && k < 0.86 ? 1 + (Math.sin(k * 52) > 0) : 0, bend: 0.5, flat: 1 })],
+  rub: [2.4, true, (k) => ({ dx: 9 * up(k, 0.36, 0.6), bend: 0.7 * up(k), shut: k > 0.26 && k < 0.74, tail: 1 })],
+  sniff: [2.2, true, (k) => ({ dx: 11 * up(k, 0.42, 0.78), bend: up(k, 0.3, 0.72), hip: k > 0.4 && k < 0.7 ? Math.round(Math.sin(k * 60) * 0.6) : 0 })],
+  arch: [1.7, true, (k) => ({ arch: up(k, 0.1, 0.8), flat: 1, tail: 1, puff: up(k, 0.08, 0.85), dx: -6 * ease(k) })],
+};
+export function deed(c, id) {
+  c.deed = { id, t: 0 };
+}
+const NONE = {};
+const doing = (c) => (c.deed ? DEEDS[c.deed.id][2](Math.min(1, c.deed.t / DEEDS[c.deed.id][0])) : NONE);
+// How far it has gone from its own spot for it.
+export const strayed = (c) => (doing(c).dx || 0) * c.dir;
 // How it feels about the last few seconds.
 export function live(c, dt, want = 0) {
   c.clock += dt;
@@ -25,11 +53,23 @@ export function live(c, dt, want = 0) {
   if (!want && c.v < 10) c.v = 0;
   const going = c.v > 0;
   c.still = going ? 0 : c.still + dt;
-  c.sit = near(c.sit, !going && c.still > 0.35 ? 1 : 0, dt, going ? 7 : 3.2);
-  c.loaf = near(c.loaf, c.still > 14 ? 1 : 0, dt, going ? 7 : 1.1);
+  if (c.deed) {
+    c.deed.t += dt;
+    // Where the arch took it is where it stays.
+    if (c.deed.t > DEEDS[c.deed.id][0]) {
+      if (c.deed.id === "arch") c.x -= 6 * c.dir;
+      c.deed = null;
+      c.still = Math.min(c.still, 6);
+    } else if (going) c.deed = null;
+  }
+  const feet = c.deed && DEEDS[c.deed.id][1];
+  c.sit = near(c.sit, !going && !feet && c.still > 0.35 ? 1 : 0, dt, going || feet ? 7 : 3.2);
+  c.loaf = near(c.loaf, (c.still > 14 || c.hide > 0) && !c.deed ? 1 : 0, dt, going || c.deed ? 7 : c.hide > 0 ? 5 : 1.1);
+  // Long enough in one place, and it's a circle.
+  c.curl = near(c.curl || 0, c.still > (c.cold ? 18 : 34) && c.loaf === 1 ? 1 : 0, dt, going || c.deed ? 9 : 1.4);
   // A paw gets washed now and then. It is always the same paw.
   const t = c.still % 9;
-  c.lick = near(c.lick, c.still > 3 && c.still < 13 && t > 4 && t < 6.4 ? 1 : 0, dt, 5);
+  c.lick = near(c.lick, !c.deed && !(c.hide > 0) && c.still > 3 && c.still < 13 && t > 4 && t < 6.4 ? 1 : 0, dt, 5);
   c.turn = Math.max(0, c.turn - dt * 9);
   if (c.dir !== c.was) {
     if (c.was) c.turn = 1;
@@ -37,28 +77,44 @@ export function live(c, dt, want = 0) {
   }
 }
 
-function headSide(b, x, y, { blink, ear }) {
-  const flick = ear ? 1 : 0;
-  b.r(x - 5, y - 8 + flick, 3, 5, FUR).r(x + 1, y - 8, 3, 5, FUR);
-  b.r(x - 4, y - 6 + flick, 1, 3, PINK).r(x + 2, y - 6, 1, 2, PINK);
-  b.spans(x, y - 5, [8, 10, 12, 12, 12, 12, 11, 8], FUR).r(x - 4, y - 5, 6, 1, LIGHT);
-  if (blink) b.r(x + 1, y, 3, 1, EYE);
-  else b.r(x + 2, y - 2, 2, 3, EYE).r(x + 2, y - 2, 1, 1, LIGHT);
-  b.r(x + 5, y, 1, 1, PINK).r(x, y + 1, 2, 1, "#f6d3d8");
+// A pointed ear, a little further out at the tip than at the root.
+function pointed(b, x, y, out, pink = true) {
+  b.r(x + out, y - 1, 1, 1, FUR).r(x + Math.min(0, out), y, 2, 1, FUR).r(x - 1, y + 1, 3, 1, FUR).r(x - 2 + (out > 0), y + 2, 4, 3, FUR);
+  if (pink) b.r(x, y + 1, 1, 1, PINK).r(x - (out < 0 ? 0 : 0), y + 2, 1, 2, PINK);
 }
-function headFront(b, x, y, { blink, ear }) {
-  const flick = ear ? 1 : 0;
-  b.r(x - 6, y - 7 + flick, 3, 4, FUR).r(x + 3, y - 7, 3, 4, FUR);
-  b.r(x - 5, y - 6 + flick, 1, 2, PINK).r(x + 4, y - 6, 1, 2, PINK);
-  b.spans(x, y - 4, [8, 11, 12, 12, 12, 11, 8], FUR).r(x - 4, y - 4, 7, 1, LIGHT);
+// An ear laid back: that's not happiness. s is the side it points to.
+function laid(b, x, y, s) {
+  for (let i = 0; i < 4; i++) b.r(s > 0 ? x + i : x - i, y - Math.floor(i / 2), 1, 4 - i, FUR);
+  b.r(s > 0 ? x + 1 : x - 1, y + 1, 1, 1, PINK);
+}
+function headSide(b, x, y, { blink, ear, flat }) {
+  if (flat) laid(b, x - 5, y - 4, -1), b.r(x - 2, y - 6, 3, 1, FUR);
+  else {
+    pointed(b, x - 3, y - 8 + (ear ? 1 : 0), -1);
+    pointed(b, x + 2, y - 8, 1, false);
+  }
+  b.spans(x, y - 5, [7, 10, 11, 12, 12, 12, 10, 7], FUR).r(x - 3, y - 5, 5, 1, LIGHT);
+  // The muzzle, just far enough out to be a nose.
+  b.r(x + 4, y - 1, 3, 3, FUR).r(x + 6, y - 1, 1, 1, PINK).r(x + 4, y + 1, 2, 1, SHADE);
+  if (blink) b.r(x + 1, y - 1, 3, 1, EYE);
+  else b.r(x + 2, y - 3, 2, 3, EYE).r(x + 2, y - 3, 1, 1, LIGHT);
+  b.r(x, y + 1, 2, 1, "#f6d3d8");
+}
+function headFront(b, x, y, { blink, ear, flat }) {
+  if (flat) laid(b, x - 6, y - 3, -1), laid(b, x + 6, y - 3, 1);
+  else {
+    pointed(b, x - 4, y - 7 + (ear ? 1 : 0), -1);
+    pointed(b, x + 3, y - 7, 1);
+  }
+  b.spans(x, y - 4, [8, 11, 13, 13, 13, 11, 8], FUR).r(x - 3, y - 4, 6, 1, LIGHT);
   if (blink) b.r(x - 4, y, 3, 1, EYE).r(x + 2, y, 3, 1, EYE);
   else
-    b.r(x - 4, y - 1, 2, 3, EYE)
-      .r(x + 2, y - 1, 2, 3, EYE)
-      .r(x - 4, y - 1, 1, 1, LIGHT)
-      .r(x + 2, y - 1, 1, 1, LIGHT);
-  b.r(x - 1, y + 1, 2, 1, PINK);
-  b.r(x - 5, y + 2, 2, 1, "#f6d3d8").r(x + 3, y + 2, 2, 1, "#f6d3d8");
+    b.r(x - 4, y - 2, 2, 3, EYE)
+      .r(x + 2, y - 2, 2, 3, EYE)
+      .r(x - 4, y - 2, 1, 1, LIGHT)
+      .r(x + 2, y - 2, 1, 1, LIGHT);
+  b.r(x - 1, y, 2, 1, PINK).r(x - 1, y + 1, 1, 1, SHADE).r(x, y + 1, 1, 1, SHADE);
+  b.r(x - 6, y + 1, 2, 1, "#f6d3d8").r(x + 4, y + 1, 2, 1, "#f6d3d8");
 }
 function curve(b, pts, color, w) {
   const [a, m, z] = pts;
@@ -75,24 +131,33 @@ function curve(b, pts, color, w) {
   }
 }
 // From the side, facing right.
-function side(b, { sit, loaf, lick, ph, run, wag, blink, ear, look, breath }) {
+function side(b, { sit, loaf, lick, ph, run, wag, blink, ear, look, breath, curl, flat, bow = 0, long = 0, hip: sway = 0, hop = 0, bend = 0, arch = 0, puff = 0, tail, paws, paw, leg, slap }) {
+  if (curl) return curled(b, breath, ear);
   const s = ease(sit);
   const l = ease(loaf);
   const go = ph >= 0;
   const a = go ? (ph / 8) * 6.283 : 0;
   // A trot bounces twice a stride; a gallop leaves the ground once.
-  const bob = !go ? 0 : run ? Math.max(0, Math.sin(a)) * 4 : Math.abs(Math.sin(a)) * 1.6;
+  const bob = !go ? hop : run ? Math.max(0, Math.sin(a)) * 4 : Math.abs(Math.sin(a)) * 1.6;
   const reach = run && go ? Math.cos(a) * 2 : 0;
   const low = l * 4;
-  const hip = [X - lerp(5, 3.5, s) - reach, Y - lerp(6.5, 5, s) + low * 0.3 - bob];
-  const chest = [X + lerp(4, 2, s) + reach, Y - lerp(7, 8.5, s) + low * 1.1 - bob];
+  const hip = [X - lerp(5, 3.5, s) - reach + sway + arch * 2 - long, Y - lerp(6.5, 5, s) + low * 0.3 - bob - bow - arch * 2];
+  const chest = [X + lerp(4, 2, s) + reach + bow * 2 - arch * 1.5 + long * 2, Y - lerp(7, 8.5, s) + low * 1.1 - bob + bow * 4 - arch - long * 1.5];
   const head = [
-    X + lerp(8, 4, s) + reach + l * 2,
-    Y - lerp(12.5, 15.5, s) + l * 5.5 - bob * (go ? 0.7 : 1) + (lick ? 2 * lick : 0),
+    X + lerp(8, 4, s) + reach + l * 2 + bow * 2 + bend * 2 + long * 2 - (leg ? 2 : 0),
+    Y - lerp(12.5, 14.5, s) + l * 4.5 - bob * (go ? 0.7 : 1) + (lick ? 2 * lick : 0) + bow * 6 + bend * 4 + arch * 2 - long * 2 + (leg ? 1 : 0) + (paws ? 1 : 0),
   ];
   // Tail: a question mark on the move, a scarf when sitting.
   const w = wag * lerp(2, 1.2, s);
   const up = go || s < 0.5;
+  // Straight up: sure of itself, or trying to be twice the size.
+  if (tail && up) {
+    const top = hip[1] - 11 - puff * 2;
+    b.line(hip[0] - 2, hip[1], hip[0] - 4, hip[1] - 5, FUR, 2);
+    b.line(hip[0] - 4, hip[1] - 5, hip[0] - 4 + (puff ? 0 : Math.sign(wag)), top, FUR, 2);
+    // Like a bottle brush, thin where it starts.
+    if (puff > 0.3) for (let j = 0; j < 9; j++) b.r(hip[0] - 5 - (j % 2), hip[1] - 5 - j, 4 + (j % 2) * 2, 1, j % 3 ? FUR : LIGHT);
+  } else if (up)
   curve(
     b,
     [
@@ -105,10 +170,11 @@ function side(b, { sit, loaf, lick, ph, run, wag, blink, ear, look, breath }) {
   );
   const legs = (at, off, far, back) => {
     const k = a + off;
-    const dx = go ? Math.cos(k) * (run ? 4 : 2.6) : 0;
+    // In the air the front ones reach and the back ones trail.
+    const dx = go ? Math.cos(k) * (run ? 4 : 2.6) : hop ? (back ? -1 : 1) * Math.min(5, hop) : 0;
     const lift = go ? Math.max(0, -Math.sin(k)) * (run ? 2 : 2.4) : 0;
     const from = at[1] + 2;
-    const to = Y - lift - (run && go ? bob * 0.8 : 0);
+    const to = Y - lift - (run && go ? bob * 0.8 : hop ? hop + 1 : 0);
     if (to - from < 1 || l > 0.7) return;
     b.r(at[0] + dx * 0.5 - 1, from, 2, Math.max(1, (to - from) / 2), far ? SHADE : FUR);
     b.r(at[0] + dx - 1, (from + to) / 2, back && !go ? 3 : 2, (to - from) / 2 + 1, far ? SHADE : FUR);
@@ -118,8 +184,11 @@ function side(b, { sit, loaf, lick, ph, run, wag, blink, ear, look, breath }) {
   // One soft shape from hip to chest.
   for (let i = 0; i <= 8; i++) {
     const k = i / 8;
-    const r = lerp(lerp(3.4, 5, s), 3.2, k) + l * 0.8 + breath * 0.4;
-    b.ell(Math.round(lerp(hip[0], chest[0], k)), Math.round(lerp(hip[1], chest[1], k)), Math.round(r), Math.round(r), FUR);
+    const r = lerp(lerp(3.4, 5, s), 3.2, k) + l * 0.8;
+    // Breathing lifts the back, and nothing else.
+    const rise = (i > 1 && i < 6 ? breath : 0) + Math.round(Math.sin(k * Math.PI) * arch * 4);
+    if (puff > 0.4 && i % 2) b.r(lerp(hip[0], chest[0], k), lerp(hip[1], chest[1], k) - rise - r - 2, 1, 2, FUR);
+    b.ell(Math.round(lerp(hip[0], chest[0], k)), Math.round(lerp(hip[1], chest[1], k)) - rise, Math.round(r), Math.round(r), FUR);
   }
   b.r(hip[0] - 3, Math.min(Y, hip[1] + lerp(3, 5, s)), lerp(8, 9, s), 1, SHADE);
   b.r(hip[0], hip[1] - 3 - s, 5, 1, LIGHT);
@@ -128,14 +197,54 @@ function side(b, { sit, loaf, lick, ph, run, wag, blink, ear, look, breath }) {
     // The paw goes to the mouth, or the other way round.
     b.line(chest[0] + 1, chest[1] + 2, chest[0] + 5, head[1] + 4, FUR, 2);
     b.r(chest[0] - 1, chest[1] + 2, 2, Y - chest[1] - 1, SHADE);
-  } else legs(chest, run ? 3.1 : Math.PI, false);
+  } else if (paw) {
+    // One foot is wet. This is somebody's fault.
+    const y = chest[1] + (paw > 1 ? 0 : 4);
+    b.line(chest[0] + 2, chest[1] + 3, chest[0] + 7, y, FUR, 2);
+    b.r(chest[0] + 8, y, 2, 2, LIGHT);
+  } else if (bow > 0.3) b.r(chest[0] + 1, Y - 1, 7, 2, FUR).r(chest[0] + 7, Y, 1, 1, SHADE);
+  else legs(chest, run ? 3.1 : Math.PI, false);
   // A neck, so the head belongs to somebody.
-  b.line(chest[0], chest[1] - 2, head[0] - 1, head[1] + 2, FUR, 4);
+  b.line(chest[0] - s, chest[1] - 2, head[0] - 2, head[1] + 2, FUR, 5);
+  if (s > 0.6 && !go) {
+    const hx = Math.round(hip[0]);
+    const cx = Math.round(chest[0]);
+    if (l < 0.5) {
+      // The big back leg in front of the belly, and two front paws side by side.
+      b.r(hx + 1, Y - 8, 2, 1, SHADE).r(hx + 3, Y - 7, 1, 2, SHADE).r(hx + 4, Y - 5, 1, 3, SHADE);
+      b.r(cx + 1, Y - 5, 1, 5, SHADE).r(cx, Y - 1, 1, 1, LIGHT).r(cx + 2, Y, 2, 1, LIGHT);
+      // Left, right, left, right.
+      if (paws) b.r(cx + 1, Y - 4, 4, 5, SHADE).r(cx + 2, Y - (paws > 1 ? 4 : 1), 4, 2, FUR).r(cx + 5, Y - (paws > 1 ? 4 : 1), 1, 1, SHADE).r(cx + 4, Y - (paws > 1 ? 1 : 4), 3, 2, LIGHT);
+      if (leg) {
+        // The knee sticks out behind, and the foot goes to the ear.
+        const [px, py] = [head[0] - 8, head[1] - 3 - (leg > 1 ? 2 : 0)];
+        b.line(hx, Y - 6, hx - 4, Y - 11, FUR, 3), b.line(hx - 4, Y - 11, px, py, FUR, 3), b.line(hx - 1, Y - 5, hx - 2, Y - 9, SHADE, 1);
+        b.r(px, py - 1, 3, 2, LIGHT);
+      }
+    }
+    // The tail comes round from behind and lies over the paws.
+    const tip = Math.round(wag * 0.5);
+    if (slap) b.r(hx - 6, Y - 4, 2, 2, FUR).r(hx - 8, Y - 7, 2, 4, FUR).r(hx - 9, Y - 9, 2, 3, FUR);
+    else b.r(hx - 5, Y - 3, 2, 2, FUR).r(hx - 4, Y - 1, 8 + tip, 2, FUR).r(hx - 3, Y - 2, 6 + tip, 1, SHADE).r(hx + 4 + tip, Y - 2, 2, 2, FUR);
+  }
   if (l > 0.7) b.r(X + 3, Y - 1, 4, 2, FUR).r(X + 7, Y, 1, 1, SHADE);
   const x = Math.round(head[0]);
   const y = Math.round(head[1]);
-  if (look) headFront(b, x, y, { blink, ear });
-  else headSide(b, x, y, { blink: blink || l > 0.6 || lick > 0.5, ear });
+  if (look) headFront(b, x, y, { blink, ear, flat });
+  else headSide(b, x, y, { blink: blink || (l > 0.6 && !flat) || lick > 0.5, ear, flat });
+}
+// Asleep: a circle with ears.
+function curled(b, breath, ear) {
+  const y = Y - 5 - breath;
+  b.ell(X - 1, y, 10, 5 + breath, FUR).r(X - 6, y - 4, 8, 1, LIGHT);
+  b.r(X - 8, Y, 15, 1, SHADE).r(X - 9, y + 1, 1, 3, SHADE);
+  // Its nose is under its own tail.
+  pointed(b, X + 3, Y - 12 + (ear ? 1 : 0), -1);
+  pointed(b, X + 8, Y - 12, 1, false);
+  b.spans(X + 6, Y - 9, [6, 9, 10, 11, 11, 10, 8], FUR).r(X + 3, Y - 9, 5, 1, LIGHT);
+  b.r(X + 7, Y - 5, 3, 1, EYE);
+  for (let i = 0; i < 13; i++) b.r(X - 5 + i, Y - 2 + Math.round(Math.sin(i / 4) * 1.2), 2, 2, FUR).r(X - 5 + i, Y - 3 + Math.round(Math.sin(i / 4) * 1.2), 1, 1, SHADE);
+  b.r(X + 8, Y - 3, 2, 2, LIGHT);
 }
 // From the front (or from behind), coming (or going).
 function flat(b, back, { sit, loaf, ph, run, wag, blink, ear, breath }) {
@@ -148,6 +257,7 @@ function flat(b, back, { sit, loaf, ph, run, wag, blink, ear, breath }) {
   const mid = Y - lerp(6, 6, s) + l * 2 - bob;
   const head = [Math.round(X + sway), Math.round(Y - lerp(13, 15, s) + l * 4 - bob * 0.7)];
   const tail = () => {
+    if (back) b.r(X + 1, mid + 2, 4, 1, SHADE);
     curve(
       b,
       [
@@ -155,13 +265,15 @@ function flat(b, back, { sit, loaf, ph, run, wag, blink, ear, breath }) {
         [X + lerp(9, 10, s) + wag, mid + lerp(1, 4, s)],
         [X + lerp(9, 8, s) + wag, lerp(mid - 9, Y - 6, s)],
       ],
-      back ? SHADE : FUR,
+      FUR,
       2,
     );
   };
   if (!back) tail();
+  // Something for the head to sit on.
+  b.r(head[0] - 3, head[1], 6, Math.max(1, Math.round(mid) - head[1]), FUR);
   if (back) face();
-  b.ell(X, Math.round(mid), 5 + Math.round(s + breath * 0.4), Math.round(lerp(4, 5, s) - l), FUR);
+  b.ell(X, Math.round(mid), 5 + Math.round(s), Math.round(lerp(4, 5, s) - l), FUR);
   b.r(X - 4, Math.min(Y, mid + lerp(4, 6, s)), 8, 1, SHADE);
   for (const [dx, off] of [[-4, 0], [2, Math.PI]]) {
     const lift = go ? Math.max(0, Math.sin(a + off)) * 2.5 : 0;
@@ -173,8 +285,9 @@ function flat(b, back, { sit, loaf, ph, run, wag, blink, ear, breath }) {
   function face() {
     if (!back) return headFront(b, ...head, { blink: blink || l > 0.6, ear });
     const [x, y] = head;
-    b.r(x - 6, y - 7 + (ear ? 1 : 0), 3, 4, FUR).r(x + 3, y - 7, 3, 4, FUR);
-    b.spans(x, y - 4, [8, 11, 12, 12, 12, 11, 8], FUR).r(x - 4, y - 4, 7, 1, LIGHT);
+    pointed(b, x - 4, y - 7 + (ear ? 1 : 0), -1, false);
+    pointed(b, x + 3, y - 7, 1, false);
+    b.spans(x, y - 4, [8, 11, 13, 13, 13, 11, 8], FUR).r(x - 4, y - 4, 7, 1, LIGHT);
   }
 }
 
@@ -195,6 +308,7 @@ export function kittenFrame(c, still = false) {
   const t = still ? 0 : c.clock;
   const run = c.v > 128;
   // Turning round goes through facing us, not through a mirror.
+  const now = still || go ? NONE : doing(c);
   const view = c.turn > 0.05 ? "down" : go && /up|down/.test(c.face) ? c.face : c.view || "side";
   const o = {
     sit: q(c.sit, 6),
@@ -206,10 +320,16 @@ export function kittenFrame(c, still = false) {
     blink: !go && t % 3.7 < 0.14,
     ear: t % 5.3 > 5.15 || (t % 5.3 > 4.9 && t % 5.3 < 5),
     // It checks that he is still there.
-    look: !go && c.still > 1.4 && c.loaf < 0.2 && c.lick < 0.1 && (t % 8) < 2.6,
+    look: now.face || (!c.deed && !(c.curl > 0) && !(c.hide > 0) && !go && c.still > 1.4 && c.loaf < 0.2 && c.lick < 0.1 && (t % 8) < 2.6),
+    curl: c.curl > 0.5 ? 1 : 0,
+    flat: now.flat || (!go && c.hide > 0) ? 1 : 0,
     breath: go ? 0 : Math.round((Math.sin(t * (c.loaf > 0.5 ? 1.6 : 2.6)) + 1) / 2),
   };
-  const id = `${view}${Object.values(o).join()}`;
+ if (now !== NONE) {
+    for (const k in now) if (k !== "dx" && k !== "face" && k !== "shut") o[k] = typeof now[k] === "number" ? q(now[k], k === "hop" || k === "hip" ? 1 : 4) : now[k];
+    o.blink = Boolean(now.shut);
+  }
+  const id = `${view}${JSON.stringify(o)}`;
   let pair = made.get(id);
   if (!pair) {
     if (made.size > 1600) made.clear();

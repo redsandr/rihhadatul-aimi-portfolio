@@ -33,7 +33,7 @@ def gait_(t):
     u = (t - .58) / .42; return -math.cos(u * math.pi), math.sin(u * math.pi) ** 1.2
 def stride(view, t, free=False):
     """Towards us, or away."""
-    p = Pic(); m = 1 if view == "front" else -1; (z1, u1), (z2, u2) = gait_(t), gait_(t + .5)
+    p = Pic(); B.AIR["lag"] = -.75 * wave(t - .1); m = 1 if view == "front" else -1; (z1, u1), (z2, u2) = gait_(t), gait_(t + .5)
     bob = .55 * math.cos(4 * math.pi * (t - .04)); shift = 1.0 * wave(t + .02); hx = CX - shift * -.0 + (-shift if m > 0 else -shift) * .8; hy = GY - 15.3 + bob; top = hy - 19.5; sx = CX - shift * .25
     legs = []
     for s, z, u in ((-1, z1, u1), (1, z2, u2)):
@@ -48,17 +48,18 @@ def stride(view, t, free=False):
     torso(p, view, sx, top, hx, hy, 4)
     for s in (-1, 1):
         if m > 0 and zs[s] > .15 and s != skip: swing(s, zs[s])
-    head(p, view, sx - shift * .15, top - 9.4, 4); return p
+    head(p, view, sx - shift * .15, top - 9.4, 4); B.AIR["lag"] = 0; return p
 CYC = [(33, 3, 16), (21, 17, 0), (3, 8, 0), (-15, 3, -3), (-31, 8, -26), (-17, 44, -38), (12, 56, -8), (35, 28, 10)]
 def pose_at(i):
     p = [CYC[(int(i) + j) % 8] for j in (-1, 0, 1, 2)]; t = i % 1
     return tuple(.5 * (2 * p[1][q] + (p[2][q] - p[0][q]) * t + (2 * p[0][q] - 5 * p[1][q] + 4 * p[2][q] - p[3][q]) * t * t + (3 * p[1][q] - p[0][q] - 3 * p[2][q] + p[3][q]) * t ** 3) for q in (0, 1, 2))
 def aside(t, free=False):
-    i = t * 8; a, b = pose_at(i % 8), pose_at((i + 4) % 8); s = lambda z: (-z * .72, -z * .72 + 13 + max(0, -z) * .55); p = Pic(); late = wave(2 * t - .12)
+    i = t * 8; a, b = pose_at(i % 8), pose_at((i + 4) % 8); s = lambda z: (-z * .72, -z * .72 + 13 + max(0, -z) * .55); p = Pic(); late = wave(2 * t - .12); B.AIR["lag"] = .8 + .55 * late
     fall = lambda q: A * math.cos(math.radians(q[0])) + D * math.cos(math.radians(q[0] - q[1])) + max(-x * math.sin(math.radians(q[2])) + 3 * math.cos(math.radians(q[2])) for x in (-3, 5.6))
     hx, hy = CX - .5, GY - max(fall(a), fall(b)); top = hy - 19.5; sx = hx + 1.1
     arm(p, (sx + 1.6, top + 4), *s(b[0]), False, 4); leg(p, (hx + 1, hy), *b[:2], False, 4, True, b[2]); leg(p, (hx - .6, hy), *a[:2], True, 4, True, a[2])
     torso(p, "side", sx, top, hx, hy, 4, .8 + .8 * late); head(p, "side", sx + 1.2, top - 9.4 + (.35 * late), 4)
+    B.AIR["lag"] = 0
     if not free: arm(p, (sx - 1.4, top + 4.2), *s(a[0]), True, 4)
     return p
 def still(view, free=False):
@@ -138,12 +139,21 @@ class Book:
         if last != ".": end()
         s.pages[name] = "".join(out)
     def save(s, path): path.write_text("// Made by art/sebas/move.py: run it again instead of editing this.\nexport const [W, H] = [%d, %d];\nexport const PAL = %s;\nexport const PAGES = %s;\n" % (B.WW, B.HH, json.dumps(list(s.pal)), json.dumps(s.pages, indent=0)), encoding="utf-8")
+LAGS = (.5, 1, 1.6, -.5, -1, -1.6)
 def everything():
     b = {}
     for free in (False, True):
         f = "free " if free else ""
         for v, n in (("front", "down"), ("back", "up")): b[f"{f}{n}"] = still(v, free); [b.__setitem__(f"{f}{n} {i}", stride(v, i / N, free)) for i in range(N)]; b[f"{f}sit {n}"] = seat(v, free)
         b[f"{f}right"] = still("side", free); [b.__setitem__(f"{f}right {i}", aside(i / N, free)) for i in range(N)]; b[f"{f}sit right"] = seat("side", free)
+    # The same stillness with his hair somewhere else in the air.
+    for n, lag in enumerate(LAGS, 1):
+        B.AIR["lag"] = lag
+        for free in (False, True):
+            f = "free " if free else ""
+            for v, k in (("front", "down"), ("back", "up"), ("side", "right")): b[f"{f}{k} ~{n}"] = still(v, free)
+            b[f"{f}sit down ~{n}"] = seat("front", free)
+    B.AIR["lag"] = 0
     b["ride"] = seat("side", bars=True)
     for v in ("side", "front", "back"): b["trunk " + v] = trunk(v)
     return b
