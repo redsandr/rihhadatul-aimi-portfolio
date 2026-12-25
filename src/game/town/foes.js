@@ -222,7 +222,8 @@ export const KINDS = {
       const back = { x: me.x - f.dir * 62, y: me.y - 4 };
       const k = Math.hypot(back.x - h.x, back.y - h.y) || 1;
       go(h, (back.x - h.x) / k, (back.y - h.y) / k, Math.min(k * 2, 74), dt);
-      if (h.clock < 0 && k < 26 && c.free()) c.tell(h, 0.74);
+      // If he won't hold still for that, then from wherever it is.
+      if ((h.clock < 0 && k < 26 || h.clock < -2.2 && d < 120) && c.free()) return void c.tell(h, 0.74);
       if (h.clock < -3) h.x += (ux * 60 * dt), (h.y += uy * 60 * dt);
     },
     stance: (h) =>
