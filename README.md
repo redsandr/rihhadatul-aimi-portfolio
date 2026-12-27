@@ -29,7 +29,7 @@ Progress is saved in the visitor's browser under `audit-progress-v1`. Sounds are
 
 ## Local development
 
-Requires Node 22+. Run `npm ci`, then `npm run dev`. Run `npm run build` to produce `dist/`, followed by `python scripts/test_asset_paths.py` to check that all three pages find their assets at both the Vercel root and GitHub Pages repository path. GitHub Actions deploys the built site to GitHub Pages on changes to `main`. Vercel should use the Vite preset, `npm run build`, and the `dist` output directory. The Vite base is relative so the same build works on both hosts.
+On Windows, double-click `main.bat` to start the local server and open the game, the test room or the website. Requires Node 22+. Otherwise run `npm ci`, then `npm run dev`. Run `npm run build` to produce `dist/`, followed by `python scripts/test_asset_paths.py` to check that all three pages find their assets at both the Vercel root and GitHub Pages repository path. GitHub Actions deploys the built site to GitHub Pages on changes to `main`. Vercel should use the Vite preset, `npm run build`, and the `dist` output directory. The Vite base is relative so the same build works on both hosts.
 
 ## Media and CVs
 

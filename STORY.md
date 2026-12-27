@@ -21,7 +21,9 @@ Ini jawaban dari pemilik cerita. Jangan diubah tanpa bertanya.
 - **Setelah tamat:** kincirnya kosong, dengan meja untuk dua orang.
 - **Rasa ending:** sedih dan membekas.
 - **Panjang ending:** sekitar 50 menit, bisa dilewati, dan setiap warga punya momennya sendiri.
-- **Lyusha:** kucing sungguhan milik Sebas. Anak kucing putih. Dia bisa diajak ikut atau disuruh pulang kapan saja.
+- **Tiga hari sebelum prolog:** Selasa, Rabu, dan Kamis dimainkan. Selasa dan Rabu sudah bisa dimainkan. Rancangan dan keputusannya di `BEDAH.md`.
+- **Asal tamu:** empat game di TV, dua di komputer (Sebastian; Andrew dan Ashley), dua buku di rak.
+- **Lyusha:** kucing sungguhan milik Sebas. Anak kucing putih, betina (*she*). Dia bisa diajak ikut atau disuruh pulang kapan saja.
 - **Yang mengerti perasaan Sebas di akhir:** Detektif Sebastian, sebelum semua orang berpisah.
 - **Tokoh tambahan:** Guts dari Berserk dan Dr. Tenma dari Monster. Andrew dan Ashley mendapat cerita yang lebih dalam.
 
@@ -40,7 +42,7 @@ Ini jawaban dari pemilik cerita. Jangan diubah tanpa bertanya.
 - **Apa yang Sebas tahu:** dia curiga sejak malam ketiga bahwa dia penyebabnya, tapi terus mengelak, juga ke pemain.
 - **Sebelas malam sebelumnya:** dia keluar sebentar ke kotak pos waktu jalanan sepi, dengan tudung jaket. Orang hanya melihat siluetnya.
 - **Pemicu malam kesebelas:** Lyusha kabur lewat pintu, dan Sebas terpaksa bertanya ke orang-orang.
-- **Yang membuat suara Ashley mengecil:** tanggal di surat itu dicoret dan diganti sebelas kali.
+- **Yang membuat suara Ashley mengecil:** tanggal di surat itu dicoret lalu ditulis lagi sebelas kali, dan tanggalnya selalu sama. Harinya Kamis terus.
 - **Kapan surat itu dibaca:** di warung sate, sebelum Ciri pergi. Ciri mendengarnya.
 - **Yang tahu soal layar:** hanya Theresa. Tamu lain cuma merasa tersesat dari dunia lain.
 - **Ciri bagi Sebas:** sahabat yang membuatnya berani. Bukan rasa suka.
@@ -94,7 +96,7 @@ Pemain sengaja dibuat curiga lebih dulu daripada Sebas mengaku. Setiap kali ada 
 | Pertanyaan | Jawaban |
 | --- | --- |
 | Kenapa karakter game ada di kota? | Game mereka sedang pause saat petir menyambar. Yang ada di dekat retakan bisa keluar. |
-| Guts dan Dr. Tenma dari manga, bukan game. Kok bisa ikut? | Dua buku itu tergeletak terbuka dan tertelungkup di atas konsol, supaya halamannya tidak hilang. Itu juga bentuk pause. Mereka pulang waktu Sebas menutup bukunya dengan pembatas halaman. |
+| Guts dan Dr. Tenma dari manga, bukan game. Kok bisa ikut? | Dua buku itu tergeletak terbuka dan tertelungkup di atas rak buku dekat meja, supaya halamannya tidak hilang. Itu juga bentuk pause. Selasa dan Rabu keduanya masih tertutup dengan pembatas, jadi Kamis malam baru "di-pause". Sebas menyebutnya keras-keras sebelum keluar: empat di TV, dua di komputer, dua buku di rak. Mereka pulang waktu Sebas menutup bukunya dengan pembatas halaman. |
 | Kenapa Theresa di kincir, bukan di kota? | Itu rumahnya. Dia baru keluar kalau diajak, dan kincirnya hanya bisa dimasuki lewat konsol. Selama Sebas membiarkan konsolnya menyala, dia bisa menyeberang. |
 | Lalu kenapa dia bisa sampai ke hutan? | Sebas bilang mau ke hutan dengan Ciri, dan konsolnya dia tinggal menyala. Theresa menunggu selama satu lilin, lalu mengambil sekop. Dia menanyakan gadis berambut putih, karena Sebas pernah menyebutnya. |
 | Kapan Sebas melihat pintu Ciri terbuka? | Malam waktu madunya bekerja. Ciri tidur sepuluh menit, Sebas menjaga api, dan cahaya itu muncul di samping tenda. Dia menambah kayu dan tidak bilang apa-apa. Itu yang dia akui waktu pamitan. |

@@ -35,6 +35,7 @@ Lima hal yang membedakan orang bahkan dari jauh: **berat badannya di mana**, **s
 - **Takut:** punggung melengkung, bulu berdiri, jalan menyamping, lalu lari. **Kesal:** ekor memukul lantai. **Kedinginan:** kaki dan ekor hilang di bawah badan.
 - **Hujan:** mengibaskan satu kaki setiap beberapa langkah, sangat tersinggung.
 - **Setelah ending:** tidur menempel ke Sebas dan lebih sering mengecek wajahnya.
+- **Kedekatan:** *shares my flat* (jaga jarak, cuma mau dielus dagu) → *follows my feet* (membawakan bakso ikan, entah dari mana) → *watches my back* (duduk supaya bisa melihat Sebas dan pintu sekaligus) → *picked me* (berdiri di depan Sebas waktu geledek, padahal gemetar).
 - **Tidak pernah:** datang waktu dipanggil dua kali. Panggilan pertama saja sudah cukup.
 
 ---
@@ -367,3 +368,36 @@ Musuh di game ini bukan monster acak. Masing-masing adalah **sesuatu yang Sebas 
 - **Kelakuan:** tidak marah. Dia hanya punya tugas dan tidak bisa berhenti. Dinginnya datang lebih dulu.
 - **Badan:** besi kosong yang duduk terlalu tegak. Pedangnya diseret, bukan diangkat.
 - **Ancang-ancang:** pedang ditarik ke belakang sampai ujungnya menggores tanah. **Istirahat:** bertumpu pada pedang, uap keluar dari helm. **Goyah:** satu tangan ke tas surat yang sudah tidak ada. **Kalah:** helmnya retak, dan ada wajah yang capek di dalamnya.
+
+# Lagu tiap orang
+
+Semua asli, ditulis untuk game ini di `src/game/themes.js`. Alat pertama adalah yang memainkan melodinya.
+
+| Orang | Alat utama | Yang diceritakan |
+|---|---|---|
+| Sebas | piano, gitar | Tiap baris bertanya di ujungnya |
+| Lyusha | kalimba | Tiga langkah, berhenti, melihat sekeliling |
+| Ilham | gitar | Hangat, menggantung di ujung. Notifikasinya memakai awal lagu ini |
+| Bang Zul | akordeon, kendang | Ramai, semua orang disuruh duduk |
+| Hamdan | klarinet, sikat | Rapi, jazz pelan |
+| Fikri | siulan | Paling cepat, dan selalu terpotong |
+| Kak Mutia | piano, harpa | Waltz pelan sesudah sif |
+| Pak Ramli | klarinet, lalu flute | Mars kaku, lalu bagian indah saat ia kira tidak ada yang melihat |
+| Pak Usman | suling, gitar | Banyak jeda |
+| Nenek Salmah | akordeon, biola | Waltz untuk satu dansa lagi |
+| Yusri | siulan, gitar | Santai, setengah menari |
+| Laila | klarinet, harpa | Lima ketuk, karena ia masih mencari |
+| Naufal | piano | Mulai, minta maaf, mulai lagi |
+| Wening | harpa | Lurus dan rapi |
+| Rosna | suling, kendang | Tangga nada lima nada, langkah gunung |
+| Dian | lonceng kaca | Berjauhan |
+| Pak Karim dan ayah Fikri | horn; gitar | Lagu ayah Fikri adalah lagu Fikri yang diperlambat |
+| Empat investor | marimba, piano listrik, horn, klarinet | Bahan yang mirip, empat watak |
+| Theresa | biola, gitar | Waltz dapur |
+| Ciri | biola, gitar baja | Berani, melompat naik |
+| Sebastian | horn, sikat | Malam, waspada |
+| Guts | selo, tom | Tiap langkah menyentuh tanah |
+| Dr. Tenma | piano, selo | Satu kaki sudah di luar pintu |
+| Cahara | marimba | Koin, menyamping |
+| Andrew dan Ashley | piano listrik; kotak musik | Satu lagu dibagi dua: ia bagian bawah, adiknya bagian atas |
+| Fran | kotak musik | Satu ubin, satu langkah |

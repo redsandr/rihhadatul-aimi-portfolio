@@ -20,6 +20,16 @@ Tanda: **[ada]** sudah berjalan di game, **[rombak]** ada tetapi harus dibuat le
 
 ## Cutscene
 
+### Rabu: Later (langsung di kamar, `src/game/town/rabu/`)
+
+| Adegan | Yang terjadi | Status |
+| --- | --- | --- |
+| Siang | Cahaya matahari dari jendela, Lyusha tidur di karpet, Sebas mengetik membelakangi pemain. Dua bunyi berbeda: klien, lalu teman | [ada] |
+| Kertas ban | Diambil dari meja sebelah dan dibawa melewati cahaya. Lyusha bangun dan meregang | [ada] |
+| Senja sampai malam | Jam berjalan dari 17:30 ke 02:00. Cahaya jadi emas, lalu biru. Lampu menyala sendiri, tumpukan kertas naik, Lyusha meminta makan | [ada] |
+| Sate | Ketukan, tangan keluar pintu, bungkusan dibawa ke meja, makan di tepi kasur, sepotong tanpa saus untuk Lyusha | [ada] |
+| Tidur | Lyusha di tengah kasur, Sebas mengalah. Garis cahaya di tepi HP padam pelan | [ada] |
+
 ### Babak 1: malam yang sama
 
 | No. | Adegan | Pemicu dan tandanya | Yang terjadi | Kembali ke permainan | Status |
@@ -29,7 +39,7 @@ Tanda: **[ada]** sudah berjalan di game, **[rombak]** ada tetapi harus dibuat le
 | 3 | Malam kesebelas | Pintu rumah dibuka | Kepala orang di jalan menoleh satu per satu, lalu pura-pura sibuk lagi | Sebas masih di ambang pintu | [rombak] |
 | 4 | Gerobak menyala | Mendekati sate pertama kali | Arang ditiup, bunga api naik, wajah tukang sate terlihat dari bawah | Asap lewat di depan kamera dan terbuka ke jalan | [baru] |
 | 5 | Pintu kincir | Konsol di kamar ditekan | Suara kincir masuk dulu, dinding kamar melebar jadi halaman | Sebas berdiri di gerbang | [baru] |
-| 6 | Have you eaten? | Theresa mendengar perut Sebas | Dua piring sudah di meja sejak awal, baru sekarang terlihat | Sebas duduk, percakapan dimulai | [rombak] |
+| 6 | Have you eaten? | Sebas mendekati meja | Theresa menggeser piring ke sisi Sebas, sama persis dengan di TV hari Selasa | Pemain memilih duduk, pertanyaannya menunggu jawaban | [ada] |
 | 7 | Bang, cepat! | "It’s ready" terucap | Lari menuruni jalan, sandal hampir lepas, tukang sate sudah mengipas | Dua porsi di tangan, pemain berlari kembali | [ada] |
 
 ### Babak 2: gadis berambut putih
