@@ -3,6 +3,8 @@
 }
 body {
   margin: 0;
+  /* Each half is one big link: a phone would paint all of it blue. */
+  -webkit-tap-highlight-color: transparent;
   background: #111311;
   font-family: "DM Sans", "Segoe UI", sans-serif;
 }

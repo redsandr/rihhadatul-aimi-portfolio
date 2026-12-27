@@ -290,7 +290,7 @@ function* alone(t, w) {
 const photo = (scene, x, y, more) => ({ id: `ph-${scene}`, at: scene, when: (t) => between(t, "ph-on", [`ph-${scene}`, "ph"]), play: empty(scene, x, y, more) });
 export const ERRANDS = [
   // The kentongan: he's being taught, somebody has come, or somebody helps.
-  { id: "words", at: "lane", when: lessonDue, play: lesson },
+  { id: "words", at: "lane", when: (t) => lessonDue(t), play: lesson },
   { id: "came", at: "lane", when: (t) => Boolean(t.scene.state.comer), play: arrives },
   { id: "crew", at: "lane", when: (t) => t.scene.state.crew, play: crew },
   { id: "jog", at: "street", when: (t) => between(t, "tk-on", ["tk-run", "tk-ask"]) && find(t, "courier") && near(t, find(t, "courier"), 120), play: jog },
