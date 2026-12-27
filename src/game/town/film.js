@@ -161,6 +161,18 @@ export const FILM = {
     fog: ["150,170,214", 0.09, 190, 420],
     near: [["grass", 60, 0], ["twig", 20, 1], ["grass", 420, 0], ["twig", 600, 1]],
   },
+  lane: {
+    base: [128, 132, 172],
+    grade: ["#4a5cae", "#c08a5a", 0.26],
+    beams: [
+      beam(498, 540, 26, 92, -20, 44, "255,186,96", 0.2, { night: true }),
+      beam(252, 572, 22, 112, 0, 62, "255,190,108", 0.2, { night: true }),
+      beam(64, 372, 30, 70, 10, 40, "255,160,84", 0.2, { night: true }),
+    ],
+    flies: 10,
+    fog: ["150,166,214", 0.1, 180, 760],
+    near: [["twig", 40, 1], ["palm", 470, 1]],
+  },
   crossroad: {
     base: [134, 140, 176],
     grade: ["#4060b0", "#a08a4a", 0.3],
@@ -315,6 +327,23 @@ const flat = (img) => {
   g.fillRect(0, 0, 200, 150);
   return scratch;
 };
+// The two lamps that throw a shadow from here: which way, how long, how dark.
+// Walking from one lamp to the next, the old shadow has to be gone by the time
+// the new one takes its place, or it jumps. So each is only as dark as it is
+// stronger than the third.
+const step3 = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+export function castsAt(lights, state, x, y) {
+  const near = [];
+  for (const l of lights) {
+    if (l.power < 0.5 || (l.key && !state[l.key])) continue;
+    const [dx, dy] = [x - l.x, y - (l.y + 26)];
+    const far = Math.hypot(dx, dy);
+    if (far > 4 && far < l.r * 1.7) near.push([(1 - far / (l.r * 1.7)) * l.power * step3((far - 4) / 18), dx / far, dy / far, far]);
+  }
+  near.sort((a, b) => b[0] - a[0]);
+  const third = near[2]?.[0] || 0;
+  return near.slice(0, 2).map(([k, a, b, far]) => [a, b, Math.min(1.15, 0.4 + far / 110), k * step3((k - third) / 0.14) * 0.5]);
+}
 // Shadows of people and trees, thrown away from the nearest lamps.
 export function shadows(g, list, town, ox, oy) {
   const { scene } = town;
@@ -325,25 +354,19 @@ export function shadows(g, list, town, ox, oy) {
     if (!d.shade || d.shade > 30 || h < 36 || w > 200 || h > 150 || d.size || d.ghost !== undefined) continue;
     const [x, y] = [d.x, d.shadeY ?? d.y];
     if (x < ox - 60 || x > ox + town.w + 60) continue;
-    const near = [];
-    for (const l of scene.lights) {
-      if (l.power < 0.5 || (l.key && !scene.state[l.key])) continue;
-      const [dx, dy] = [x - l.x, y - (l.y + 26)];
-      const far = Math.hypot(dx, dy);
-      if (far > 12 && far < l.r * 1.7) near.push([(1 - far / (l.r * 1.7)) * l.power, dx / far, dy / far, far]);
-    }
-    near.sort((a, b) => b[0] - a[0]);
-    const casts = near.slice(0, 2).map(([k, a, b, far]) => [a, b, Math.min(1.15, 0.4 + far / 110), k * 0.5 * (1 - day)]);
+    const casts = castsAt(scene.lights, scene.state, x, y).map(([a, b, long, k]) => [a, b, long, k * (1 - day)]);
     if (town.open) casts.push([-0.8, 0.45, 0.6, 0.16 + day * 0.16]);
     if (!casts.length) continue;
     const s = flat(d.img);
     const foot = d.img.height > 100 ? 121 : h;
     for (const [a, b, long, alpha] of casts) {
-      if (alpha < 0.04) continue;
+      if (alpha < 0.01) continue;
       g.save();
       g.globalAlpha = alpha;
       // Across his shoulders one way, his height along the floor the other.
-      g.transform(0.4 + 0.6 * Math.abs(b), 0.26 * Math.abs(a) * Math.sign(a * b || 1) * -1, -a * long * 0.72, -(b * 0.5 + 0.06) * long, Math.round(x - ox), Math.round(y - oy));
+      // It turns with him, a little every step, so its edge can't be hard pixels.
+      g.imageSmoothingEnabled = true;
+      g.transform(0.4 + 0.6 * Math.abs(b), -0.26 * a * Math.max(-1, Math.min(1, b * 3)), -a * long * 0.72, -(b * 0.5 + 0.06) * long, Math.round(x - ox), Math.round(y - oy));
       g.drawImage(s, 0, 0, w, h, -w / 2, -foot, w, h);
       g.restore();
     }
@@ -483,7 +506,7 @@ export function expose(g, town, ox, oy) {
       const y = y0 + ((y1 - y0) * i) / 6 - oy;
       if (y < -40 || y > h + 40) continue;
       g.globalAlpha = a * (1 - day * 0.8) * (0.8 + 0.2 * Math.sin(t * 0.3 + i));
-      g.drawImage(mist, Math.round(x), Math.round(y - 26), 320, 58);
+      g.drawImage(mist, x, y - 26, 320, 58);
     }
   }
   // One colour for the dark end of the picture and one for the bright end.
@@ -512,12 +535,18 @@ export function foreground(g, town, ox, oy) {
   const { scene, w, h, me } = town;
   if (!scene.film?.near || town.cut) return;
   if (scene.film.wire) cable(g, town, ox);
+  // This is closer than the room, so it goes faster than the room, and that
+  // never comes out in whole pixels: rounded, it went one, two, one, two. It's
+  // out of focus anyway, so it follows the camera itself and lands in between.
+  const eye = { x: town.cam.x - w / 2 - (town.knock?.[0] || 0), y: oy };
+  if (Math.abs(eye.x - ox) > 3) eye.x = ox;
+  g.imageSmoothingEnabled = true;
   for (const [kind, x, up] of scene.film.near) {
     const leafy = LEAFY.test(kind);
     // Wind takes a bough by its tip; indoors and in reduced motion it hangs still.
     const push = town.reduced ? 0 : Math.sin(town.time * 0.8 + x) * 0.9 + (town.open ? (town.wx.gust || 0) * (2 + 1.2 * Math.sin(town.time * 3.1 + x)) : 0);
     const img = leafy ? bough(kind, push, up < 0) : (made[kind] ||= NEAR[kind]());
-    const sx = x - ox - img.width / 2 + (x - ox - w / 2) * 0.4;
+    const sx = x - eye.x - img.width / 2 + (x - eye.x - w / 2) * 0.4;
     if (sx > w || sx + img.width < 0) continue;
     const y = up ? Math.min(0, (scene.bounds[1] - 60 - oy) * 0.12) : h - img.height + 5;
     const [mx, my] = [me.x - ox, me.y - oy];
@@ -527,7 +556,7 @@ export function foreground(g, town, ox, oy) {
     now[key] = (now[key] ?? 1) + ((close ? 0.12 : 1) - (now[key] ?? 1)) * 0.12;
     g.globalAlpha = now[key] * (kind === "stars" ? 0.85 : 0.94);
     const sway = town.reduced ? 0 : Math.sin(town.time * 0.7 + x) * (!leafy && (up || /grass|fern/.test(kind)) ? 1.4 : 0);
-    g.drawImage(img, Math.round(sx + sway), Math.round(y));
+    g.drawImage(img, sx + sway, y);
     if (kind === "bulbs") {
       g.globalCompositeOperation = "lighter";
       for (let i = 0; i < 12; i++) {
@@ -542,5 +571,6 @@ export function foreground(g, town, ox, oy) {
       g.globalCompositeOperation = "source-over";
     }
   }
+  g.imageSmoothingEnabled = false;
   g.globalAlpha = 1;
 }

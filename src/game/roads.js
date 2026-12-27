@@ -45,14 +45,14 @@ export const PAL = [
   },
   {
     id: "ciri",
-    scenes: ["street", "crossroad", "forest"],
+    scenes: ["street", "lane", "crossroad", "forest"],
     when: (flags) => toOak(flags) || again(flags),
     // In a fight she moves on her own.
     off: (s) => Boolean(s.fight || s.saved),
   },
   {
     id: "theresa",
-    scenes: ["street", "home", "archive", "warung", "gallery", "crossroad", "hill"],
+    scenes: ["street", "lane", "home", "archive", "warung", "gallery", "crossroad", "hill"],
     when: evening,
   },
 ];

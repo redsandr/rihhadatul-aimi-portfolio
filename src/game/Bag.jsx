@@ -9,7 +9,13 @@ const Picture = ({ thing }) => (
 );
 
 // Everything he was given, and whose hands it came from.
-export default function Bag({ flags, seen, onSeen, receipts, count }) {
+const POCKETS = [
+  ["sate", "sate", "Two sticks, wrapped tight", "From Bang Zul. Something to eat when a fight goes badly. Press Eat."],
+  ["whiskas", "whiskas", "Whiskas, ocean fish", "For the red bowl at home."],
+  ["fishmeal", "fishball", "A fish ball, from Lyusha", "Something to eat when a fight goes badly. Press Eat."],
+];
+export default function Bag({ flags, vars, seen, onSeen, receipts, count }) {
+  const loose = POCKETS.filter(([id]) => Number(vars?.[id]) > 0);
   const [tab, setTab] = useState("things");
   const [id, setId] = useState(null);
   const [n, setN] = useState(0);
@@ -71,7 +77,7 @@ export default function Bag({ flags, seen, onSeen, receipts, count }) {
       ) : (
         <>
           <h2 tabIndex={-1}>
-            {all.length ? "What people gave me." : "Empty, for now."}
+            {all.length ? "What people gave me." : loose.length ? "Mostly things for the cat." : "Empty, for now."}
           </h2>
           <p className="panel-task">
             {all.length
@@ -128,6 +134,23 @@ export default function Bag({ flags, seen, onSeen, receipts, count }) {
                 </div>
               </div>
             </article>
+          )}
+          {loose.length > 0 && (
+            <>
+              <h3 className="bag-head">In my coat pockets</h3>
+              <ul className="bag-loose">
+                {loose.map(([id, art, name, what]) => (
+                  <li key={id}>
+                    <Picture thing={{ id: art }} />
+                    <span>
+                      <b>{name}</b>
+                      {Number(vars[id]) > 1 && <em> ×{vars[id]}</em>}
+                      <p>{what}</p>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {lessons(flags).length > 0 && (
             <>

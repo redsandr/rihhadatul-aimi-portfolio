@@ -6,7 +6,9 @@ import { LAMP } from "./scale.js";
 import * as make from "./props.js";
 import { buildArt, buildGallery } from "./art.js";
 import { outlook, place, thing, tree } from "./kota.js";
+import { art as things } from "./selasa/gerak.js";
 import { grave } from "./grave.js";
+import { lane } from "./lane.js";
 import { flat, inside } from "./under.js";
 import { dungeon, litter, mill, tv, ward } from "./worlds.js";
 import { employ } from "./jobs.js";
@@ -19,7 +21,7 @@ const PALE = "255,214,150";
 // Where each stop is. spot: the player's feet. look: where they face.
 export const STOPS = {
   ledger: { scene: "home", spot: [150, 146], look: "up", mark: [150, 66] },
-  gallery: { scene: "home", spot: [400, 146], look: "up", mark: [400, 60] },
+  gallery: { scene: "home", spot: [380, 138], look: "up", mark: [400, 60] },
   fskill: { scene: "home", spot: [86, 262], look: "up", mark: [86, 160] },
   rag: { scene: "archive", spot: [318, 254], look: "up", mark: [318, 184] },
   cognifi: {
@@ -263,6 +265,14 @@ export function buildScenes(media) {
     doors: [
       { x: 184, y: 214, to: "archive", name: "the archive" },
       { x: 544, y: 214, to: "home", name: "my place" },
+      {
+        // Up between the notice board and the coffee shop.
+        x: 765,
+        y: 214,
+        to: "lane",
+        name: "the lane",
+        lock: (t) => (t.flags.has("pro") ? null : "Those are other people’s stairs. I don’t know anybody up there."),
+      },
       { x: 928, y: 214, to: "warung", name: "the warung kopi" },
       {
         x: 1400,
@@ -319,7 +329,7 @@ export function buildScenes(media) {
         verb: "Look up at the roof",
         act: (s, t) => (
           t.on.flag("s-komala"),
-          ["purr", "Komala. That’s my koala. She was a render this morning."]
+          ["leaves", "Komala. That’s my koala. She was a render this morning."]
         ),
       },
       {
@@ -328,6 +338,8 @@ export function buildScenes(media) {
         y: 414,
         reach: 22,
         quiet: true,
+        // He has to get up and bend over it.
+        feet: true,
         gone: (s, t) => t.flags.has("s-brokoli"),
         verb: "Look in the crate",
         act: (s, t) => (
@@ -367,7 +379,9 @@ export function buildScenes(media) {
     bounds: [16, 104, 496, 334],
     exit: [256, 330],
     items: [
-      item(outlook(44, 38, "sea"), 240, 67, null),
+      // The door is on the street side, so this one looks out at the back.
+      item(outlook(44, 38, "roofs"), 240, 67, null),
+      item(make.streetPane(), 310, 351, null),
       item(make.bookshelf(4), 40, 118, [54, 16]),
       item(make.ledgerDesk(), 150, 132, [102, 26]),
       item(make.renderDesk(), 400, 132, [102, 26]),
@@ -376,6 +390,7 @@ export function buildScenes(media) {
       item(make.pot(3), 286, 114, [16, 8]),
       item(make.pot(8), 28, 322, [16, 8]),
       item(make.stove(), 398, 322, [48, 22]),
+      item(things.kettle, 406, 294, null, { above: 29 }),
       item(make.crate([red[3], olive[3], "#c4a05a"]), 350, 324, [24, 12]),
       item(make.bookshelf(11, 44, 70), 116, 328, [42, 14]),
       item((st, _, t) => screens[(Number(t.vars.fri) || 0) > 5 ? 1 : 0], 172, 328, [44, 12]),
@@ -391,6 +406,7 @@ export function buildScenes(media) {
       lit(256, 206, 130, WARM, 0.85, 0.02),
       lit(398, 288, 70, "255,150,70", 0.9, 0.08),
       lit(240, 60, 66, "120,150,210", 0.6),
+      lit(310, 338, 46, "255,206,140", 0.62),
       lit(460, 230, 80, WARM, 0.5),
       lit(476, 66, 46, PALE, 0.8),
       lit(170, 296, 54, "140,220,200", 0.8, 0.06),
@@ -522,6 +538,8 @@ export function buildScenes(media) {
     bg: place("kopi", 580, 320),
     bounds: [16, 100, 564, 302],
     exit: [290, 298],
+    // His own way out, to the crates and the tap.
+    doors: [{ x: 555, y: 100, to: "lane", name: "the lane", lock: (t) => (t.flags.has("pro") ? null : "Staff only. There’s no sign. There’s just his apron, hanging on it.") }],
     items: [
       item(outlook(48, 36, "roofs"), 340, 63, null),
       item(outlook(48, 36, "roofs", 40), 420, 63, null),
@@ -604,6 +622,7 @@ export function buildScenes(media) {
     crossroad: crossroad(),
     forest: forest(),
     hill: hill(),
+    lane: lane(),
   };
   litter(scenes);
   scatter(scenes);

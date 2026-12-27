@@ -70,18 +70,22 @@ const JOBS = [
 ];
 const mine = (job, id) => (Array.isArray(job.say) ? job.say : job.say?.[id]) || [];
 
-// Whoever the mission is about stays findable, and so does anybody he's with.
-const needed = (t, p) => t.goal?.npc === p.id || t.trip?.ride === p || t.trip?.share === p;
+// Whoever he's out with stays with him. Somebody the notes point at has an
+// evening of their own: the dots go to where they are, and not the other way.
+const needed = (t, p) => t.trip?.ride === p || t.trip?.share === p;
 const free = (t, p) =>
   p.base && !p.frames && !p.led && !p.pal && !p.hid && !p.trek && !p.mute && !p.lying && !p.dance && !p.still && !(p.when && !p.when(t)) && !(p.eat && !p.job);
 const still = (t) => t.mode !== "play" || t.cut || t.feast || t.night || t.pending || t.scene.state.fight || t.scene.state.iron || t.wetness;
 
+const AT_HOME = new Set(["knit", "note", "phone", "glass", "fan"]);
 function choose(t, p) {
-  const home = p.dryer?.base || p.base;
+  const home = { ...(p.dryer?.base || p.base), home: p.home };
   const stay = needed(t, p) || home.sit || t.scene.people.filter((q) => q.job?.at).length > 3 || airOf(t) === "snow" || airOf(t) === "cold";
   const can = JOBS.filter((j) => {
     if (j.who ? !j.who.includes(p.id) : !suited(p.id, j.id)) return false;
     if (stay && j.find) return false;
+    // Nobody grills at the tap.
+    if (home.home && (j.find || !AT_HOME.has(j.id))) return false;
     if (home.sit && !(j.hold || (j.way && j.who))) return false;
     if ((j.hold || j.way || j.talk || j.idle || j.eat) && (!p.sheet?.arm || p.sheet.small)) return false;
     if ((t.did_?.[p.id] || []).includes(j.id)) return false;

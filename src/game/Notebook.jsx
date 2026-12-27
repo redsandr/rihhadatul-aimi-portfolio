@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LEVELS, comesBack, friends, isBrave, isMet, nerveOf, nextStep, trusts } from "./bonds.js";
 import { FISH } from "./town/outing.js";
+import { STAGES, wants } from "./lyusha.js";
 import { friendOf } from "./town/pairs.js";
 import { Constellation } from "./Friends.jsx";
 import { lives } from "./lives.js";
@@ -49,6 +50,37 @@ function Pages({ lines, flags }) {
   );
 }
 
+// Lyusha gets no stamps either. She'd sit on them.
+function Hers({ know, onLead }) {
+  const n = bondWith("cat", know);
+  const next = wants(know);
+  const good = STAGES.slice(1, n + 1);
+  return (
+    <>
+      <p>{STAGES[n].note}</p>
+      {good.length > 0 && (
+        <>
+          <h3 className="page-head">What she does for me, when she’s along</h3>
+          <ol className="jotted">
+            {good.map((s) => (
+              <li key={s.name}>{s.good}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      <section className="next-hint">
+        <h3>What I think she’d like</h3>
+        <p>{next.text}</p>
+        {next.at && (
+          <button type="button" className="btn" onClick={() => onLead(next.at)}>
+            Take me there
+          </button>
+        )}
+      </section>
+    </>
+  );
+}
+
 function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
   const mine = friends[id];
   const top = useRef(null);
@@ -77,12 +109,12 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
       </header>
       {mine && (
         <ol className="stamps">
-          {STAMPS.map(([name, has, how]) => {
+          {STAMPS.map(([name, has, how], n) => {
             const on = has(id, know);
             return (
               <li key={name} className={on ? "is-on" : ""}>
                 <b>{name}</b>
-                {!on && <span>{how}</span>}
+                {!on && <span>{(n === 2 && mine.comes?.(know.flags)) || how}</span>}
               </li>
             );
           })}
@@ -103,6 +135,16 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
           )}
         </section>
       )}
+      {mine?.does?.some(([f]) => know.flags.has(f)) && (
+        <>
+          <h3 className="page-head">What they do without being asked</h3>
+          <ol className="jotted">
+            {mine.does.filter(([f]) => know.flags.has(f)).map(([f, text]) => (
+              <li key={f}>{text}</li>
+            ))}
+          </ol>
+        </>
+      )}
       <h3 className="page-head">What I’ve noticed</h3>
       <p>{noteOn(id, know)}</p>
       {pal && (
@@ -111,6 +153,7 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
           nobody. I only knew them both.
         </p>
       )}
+      {id === "cat" && know.flags.has("s-cat") && <Hers know={know} onLead={onLead} />}
       {id === "theresa" && <Pages lines={HERS} flags={know.flags} />}
       {id === "ciri" && (
         <>

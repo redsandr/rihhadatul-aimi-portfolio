@@ -69,8 +69,32 @@ export function limb(f, arm, from, to, { hand = true, side = 0 } = {}) {
   f.line(...at, ...end, 3, arm.fore);
   f.line(at[0], at[1] + 1, end[0], end[1] + 1, 1, arm.under);
   if (arm.rolled) f.put(...at, 4, arm.cuff);
+  if (arm.wing) wing(f, arm.wing, from, at, end);
   if (hand) fist(f, arm, end);
   return end;
+}
+// Cloth without a sleeve of its own lies over the arm. With the arm down it
+// follows it; with the arm out it hangs from it, and more so near the body.
+function wing(f, { colors: [dark, base, light, edge], reach, hang }, from, at, end) {
+  const [a, b] = [Math.hypot(at[0] - from[0], at[1] - from[1]), Math.hypot(end[0] - at[0], end[1] - at[1])];
+  const n = Math.max(1, Math.round((a + b) * reach));
+  const out = Math.min(1, Math.abs((a + b) * reach > a ? end[0] - from[0] : at[0] - from[0]) / 15);
+  const bits = [];
+  for (let i = 0; i <= n; i++) {
+    const s = i > a ? (i - a) / (b || 1) : i / (a || 1);
+    const [p, q] = i > a ? [at, end] : [from, at];
+    const u = i / n;
+    bits.push([p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s, 3 + out * hang * (1 - u * 0.45), u, i]);
+  }
+  for (const [x, y, low, u] of bits) if (u > 0.12) f.line(x, y - 2, x, y + low, 5, INK);
+  for (const [x, y, low] of bits) f.line(x, y - 2, x, y + low, 3, base);
+  for (const [x, y, low, u, i] of bits) {
+    f.line(x, y - 3, x, y - 1, 1, light);
+    if (i % 4 === 2 && low > 6) f.line(x, y + 1, x, y + low, 1, dark);
+    f.put(x, y + low + 1, 1, u > 0.12 ? edge : base);
+  }
+  const [x, y, low] = bits[n];
+  f.line(x, y - 2, x, y + low, 1, dark);
 }
 export function fist(f, arm, [x, y]) {
   f.put(x, y, 6, INK);
@@ -82,10 +106,12 @@ export function fist(f, arm, [x, y]) {
 const TIMES = {
   sate: { up: 2, at: 2.45, off: 3.05, down: 3.5, end: 5.4, chew: 1.7 },
   bread: { up: 2.2, at: 2.65, off: 3.15, down: 3.6, end: 5.8, chew: 1.9 },
+  lentils: { up: 1.5, at: 2.05, off: 2.6, down: 3.1, end: 4.4, chew: 1.5 },
   cup: { up: 2.6, at: 3.15, off: 4.25, down: 4.75, end: 6.6, chew: 0 },
   smoke: { up: 2.8, at: 3.25, off: 4.3, down: 4.75, end: 7, chew: 0 },
 };
 const PIECES = 4;
+const FOOD = /^(sate|bread|lentils)$/;
 export function meal(p) {
   const T = TIMES[p.eat] || TIMES.cup;
   const c = p.bite || 0;
@@ -95,7 +121,7 @@ export function meal(p) {
       : 1 - smooth((c - T.off) / (T.down - T.off));
   const there = c >= T.at && c < T.off;
   const k = (c - T.at) / (T.off - T.at);
-  const food = p.eat === "sate" || p.eat === "bread";
+  const food = FOOD.test(p.eat);
   return {
     lift,
     there,
@@ -119,7 +145,7 @@ export function chew(p, dt) {
     if (p.eat === "sate" && (p.eaten || 0) % (PIECES + 1) === PIECES) p.eaten++;
   }
   if (hit(T.at + 0.12)) {
-    if (p.eat === "sate" || p.eat === "bread") {
+    if (FOOD.test(p.eat)) {
       p.eaten = (p.eaten || 0) + 1;
       return "bite";
     }
@@ -159,6 +185,14 @@ const DRAW = {
     s(n - 1, 0, 3, "#f0d9ae");
     s(n - 1, 1.6, 1, "#f0d9ae");
   },
+  // One wooden spoon. Full on the way up, empty on the way down.
+  lentils(f, at, a, p) {
+    const s = f.along(...at, a);
+    for (let r = -3; r < 10; r++) s(r, 0, r > 5 ? 5 : 3, INK);
+    for (let r = -3; r < 10; r++) s(r, 0, r > 5 ? 3 : 1, "#b98a56");
+    const { lift, there, k } = meal(p);
+    if ((lift > 0.05 && (p.bite || 0) < TIMES.lentils.at) || (there && k < 0.4)) s(7.5, -1, 3, "#8a4b2c"), s(7.5, -2, 1, "#d98a5a");
+  },
   cup(f, at, a) {
     const s = f.along(...at, a);
     for (let r = -4; r < 6; r++) s(r, 0, 7, INK);
@@ -186,6 +220,7 @@ const REACH = {
     from: [-1, -34],
     sate: [[8, -26], -0.95, [13, -38], -3.02],
     bread: [[8, -26], -0.4, [12, -39], -2.98],
+    lentils: [[13, -33], 0.15, [13, -38], -3.02],
     cup: [[9, -27], -1.57, [11, -38], -2.5],
     smoke: [[8, -25], 0.4, [11, -41], 0.05],
   },

@@ -19,8 +19,8 @@ const SEAT = {
   front: { up: 2, pose: "front" },
   soft: { up: 4, pose: "front" },
 };
-const plant = (x, y, ...lines) => [x, y, "Check the plant", "leaves", "leaf", lines];
-const tree = (x, y, ...lines) => [x, y, "Lean on the tree", "leaves", "leaf", lines];
+const plant = (x, y, ...lines) => [x, y, "Check the plant", "rustle", "leaf", lines];
+const tree = (x, y, ...lines) => [x, y, "Lean on the tree", "rustle", "leaf", lines];
 const bench = (x, y, ...lines) => [x, y, "Sit on the bench", "sit", null, lines, SEAT.bench];
 
 const velvet = (x, y, ...lines) => [x, y, "Sit on the bench", "sit", null, lines, SEAT.velvet];
@@ -37,13 +37,13 @@ const THINGS = {
     [1168, 224, "Read the photo board", "tap", null, ["Red background or blue background. In this country that says which year you were born.", "“Retouch included.” I’ll bring my whole face."]],
     [392, 212, "Listen to the pole", "neon", null, ["It hums in B flat. I checked with the drum machine.", "Eleven cables. I think two of them do anything."]],
     [1068, 212, "Read the pole", "paper", "paper", ["Sedot WC, two numbers, both the same man.", "“LOST: black umbrella.” Poor umbrella."]],
-    [855, 212, "Smell the flowers", "leaves", "petal", ["Bougainvillea. Doesn’t smell of anything. Still tries."]],
-    [1001, 212, "Smell the flowers", "leaves", "petal", ["The barista waters these with cold coffee. They look awake."]],
+    [855, 212, "Smell the flowers", "rustle", "petal", ["Bougainvillea. Doesn’t smell of anything. Still tries."]],
+    [1001, 212, "Smell the flowers", "rustle", "petal", ["The barista waters these with cold coffee. They look awake."]],
     [262, 262, "Look at the guard’s scooter", "tap", null, ["There’s a sticker: “Husband of the year.” No year on it.", "Its engine is still ticking. He only just got here. He’ll say he’s been here all night."]],
-    [664, 382, "Knock on the drum", "knock", null, ["Hollow. Tonk. That’s a good kick sample.", "Tonk. I could make forty minutes out of this.", "The cook is looking at me. One more. Tonk."]],
+    [664, 382, "Knock on the drum", "drum", null, ["Hollow. Tonk. That’s a good kick sample.", "Tonk. I could make forty minutes out of this.", "The cook is looking at me. One more. Tonk."]],
     [838, 214, "Look in the crate", "tap", null, ["Limes and one onion. The onion looks like it’s hiding."]],
-    [508, 212, "Check the plant", "leaves", "leaf", ["Mine. I water it when I remember. We’re both doing our best."]],
-    [580, 212, "Check the plant", "leaves", "leaf", ["Also mine. This one is the favourite. Don’t tell the other pot."]],
+    [508, 212, "Check the plant", "rustle", "leaf", ["Mine. I water it when I remember. We’re both doing our best."]],
+    [580, 212, "Check the plant", "rustle", "leaf", ["Also mine. This one is the favourite. Don’t tell the other pot."]],
     plant(892, 212, "Somebody put out a cigarette in it. Not me. I use the drum."),
     plant(1140, 212, "Plastic. The photographer says it has never blinked."),
     plant(1366, 212, "Chili plant. It has one chili and the whole building is watching it."),
@@ -62,9 +62,10 @@ const THINGS = {
     [836, 412, "Sit on the stool", "sit", null, ["Red plastic. Holds anybody. The most reliable chair in the country."], SEAT.stool],
   ],
   home: [
+    [314, 331, "Look out at the street", "gust", null, ["The street, from above. One lamp, and whoever’s awake."]],
     [40, 118, "Look along the shelf", "paper", null, ["Accounting on top, horror on the bottom. Both keep me up.", "This one is borrowed. Since 2019. I’m a criminal.", "Two bricks used as bookends. They’re the most load-bearing thing I own."]],
-    [286, 114, "Check the plant", "leaves", "leaf", ["New leaf. Good for you. At least one of us has range."]],
-    [28, 322, "Check the plant", "leaves", "leaf", ["It lives in the darkest corner by choice. I respect that."]],
+    [286, 114, "Check the plant", "rustle", "leaf", ["New leaf. Good for you. At least one of us has range."]],
+    [28, 322, "Check the plant", "rustle", "leaf", ["It lives in the darkest corner by choice. I respect that."]],
     [350, 324, "Look in the crate", "tap", null, ["Tomatoes, green chili, turmeric. There’s a plan for these. The plan is old."]],
     [116, 328, "Look along the shelf", "paper", null, ["Manga. All of it in order. This is the tidiest part of my life."]],
   ],
@@ -114,13 +115,13 @@ const THINGS = {
     [84, 470, "Follow the arrows", "tap", null, ["They point both ways. Very helpful, past me."]],
   ],
   house: [
-    [172, 206, "Touch the tree", "leaves", "petal", ["Soft like clay, because it is. Everything here was a ball once."]],
-    [470, 216, "Touch the tree", "leaves", "petal", ["Lilac needles. No season has that. I checked four."]],
-    [80, 232, "Touch the tree", "leaves", "petal", ["I made one tree and let the rest be cousins."]],
+    [172, 206, "Touch the tree", "rustle", "petal", ["Soft like clay, because it is. Everything here was a ball once."]],
+    [470, 216, "Touch the tree", "rustle", "petal", ["Lilac needles. No season has that. I checked four."]],
+    [80, 232, "Touch the tree", "rustle", "petal", ["I made one tree and let the rest be cousins."]],
   ],
   tidy: [
     [72, 190, "Sit in the armchair", "sit", null, ["Somebody folded the blanket. In this house. I’m suspicious."], SEAT.soft],
-    [190, 148, "Check the plant", "leaves", "leaf", ["Three spikes, no needs. My ideal roommate."]],
+    [190, 148, "Check the plant", "rustle", "leaf", ["Three spikes, no needs. My ideal roommate."]],
     [100, 126, "Look out of the window", "gust", null, ["Snow light and nobody shovelling. It stays like this."]],
   ],
   inside: [
@@ -179,8 +180,8 @@ const THINGS = {
     [676, 272, "Look in the bush", "leaf", "leaf", ["Thorns. Ow. Fair."]],
   ],
   forest: [
-    [436, 366, "Touch the oak", "leaves", "leaf", ["It was old when the road was a rumour. My hand feels very new on it."]],
-    [735, 514, "Touch the birch", "leaves", "leaf", ["White bark, black eyes. It has excellent posture and I feel judged."]],
+    [436, 366, "Touch the oak", "rustle", "leaf", ["It was old when the road was a rumour. My hand feels very new on it."]],
+    [735, 514, "Touch the birch", "rustle", "leaf", ["White bark, black eyes. It has excellent posture and I feel judged."]],
     [618, 250, "Sit on the log", "sit", null, ["Flat on top. Somebody shaved it so nobody would get splinters."], SEAT.bench],
     [726, 200, "Look at the tent", "cloth", null, ["Wool, wax and smoke. It’s been folded more often than it’s been slept in."]],
   ],

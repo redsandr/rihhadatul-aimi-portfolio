@@ -43,7 +43,7 @@ export const whyHeld = (flag, flags) => {
 };
 // The night in five parts, so that nobody hands him twenty-four jobs at once.
 // Someone who has already begun, in an older save as well, keeps going.
-const AFTER = {
+export const AFTER = {
   so: "t1", box: "t1", flat: "t1",
   gr: "case-ciri", name: "case-ciri", night: "case-seb",
   fran: "t2", xp: "t2", fs: "r1", pg: "w1", sg: "w1",

@@ -10,6 +10,8 @@ import { leftovers } from "./left.js";
 import { bedroom } from "./nights.js";
 import { atBed } from "./bed.js";
 import { hurtByOak, tends, toCamp } from "./rider.js";
+import { offer } from "./piring.js";
+import { inPassing } from "./visitors.js";
 
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
 const on = (t, f) => t.flags.has(f);
@@ -137,6 +139,10 @@ export function occasion(t, id) {
   if (part) return null;
   const game = gameWith(t, id);
   if (game) return game;
+  const care = inPassing(t, id);
+  if (care) return care;
+  const food = offer(t, id);
+  if (food) return food;
   if (/^(ashley|andrew)$/.test(id) && t.sceneId === "street" && on(t, "ciri-met") && !on(t, "r6") && !on(t, "al")) return once("aloud", "al");
   if (id === "sebastian" && t.sceneId === "street" && on(t, "sk") && t.done.size >= 3 && !on(t, "w2")) return once("eleven", "w2");
   if (id === "theresa" && on(t, "w2") && on(t, "t7") && on(t, "sp5") && !on(t, "cf")) return once("quiet", "cf");

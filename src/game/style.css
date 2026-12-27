@@ -272,6 +272,10 @@ noscript,
   color: var(--cream);
   background: linear-gradient(transparent, #15111bd9 45%, #15111bf2);
 }
+.title:has(.save-box) {
+  max-height: 100%;
+  overflow-y: auto;
+}
 .title h1 {
   font-size: clamp(3rem, 8.4vw, 7rem);
   font-weight: 400;
@@ -288,6 +292,30 @@ noscript,
   flex-wrap: wrap;
   align-items: center;
   gap: 0.8rem;
+}
+.save-box {
+  max-width: 34rem;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 2px solid #8a5a44;
+  background: #2a2030;
+}
+.save-box h2 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+}
+.title .save-box p {
+  margin: 0;
+  font-size: 1rem;
+}
+.save-box div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.title .save-box p[role="status"]:not(:empty) {
+  margin-top: 10px;
 }
 .title-actions .btn-dark {
   min-height: 58px;
@@ -371,6 +399,9 @@ noscript,
   font: 400 1.25rem var(--display);
   font-variant-numeric: tabular-nums;
   text-decoration: none;
+}
+.chip-rest {
+  white-space: pre;
 }
 .chip[aria-expanded="true"] {
   background: #785044;
@@ -770,6 +801,9 @@ kbd {
   .chip {
     padding: 0 0.7rem;
     font-size: 1.15rem;
+  }
+  .hud .chip-rest {
+    display: none;
   }
   .hud .menu-chip {
     display: block;
@@ -2676,6 +2710,25 @@ mark {
   color: var(--night);
   font-weight: 400;
 }
+/* A line in the notes he hasn't read. One dot, however many there are. */
+.chip.has-note {
+  position: relative;
+}
+.chip.has-note i {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--flame);
+}
+.mission-old summary {
+  min-height: 46px;
+  padding-top: 0.8rem;
+  font: 400 1.35rem/1.2 var(--display);
+  cursor: pointer;
+}
 .bag-tabs {
   display: flex;
   gap: 0.4rem;
@@ -3564,6 +3617,30 @@ mark {
 .bag-learned p {
   margin: 3px 0 0;
 }
+.bag-loose {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.bag-loose li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.bag-loose img {
+  width: 42px;
+  height: 42px;
+  image-rendering: pixelated;
+}
+.bag-loose p {
+  margin: 2px 0 0;
+  opacity: 0.75;
+}
+.bag-loose em {
+  font-style: normal;
+}
 /* Two feet on the ground: lit when he can take one standing. */
 .breath b {
   align-self: center;
@@ -3575,4 +3652,311 @@ mark {
 }
 .breath b.is-on {
   background: #ffcf6b;
+}
+
+/* ---------- something held up close: what he thinks, and what can be done */
+.hud-sebas:disabled {
+  cursor: default;
+  background: var(--frame);
+}
+.bench {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.bench > div:first-child {
+  max-width: 44rem;
+  padding: 0.5rem 1rem 0.55rem;
+  background: var(--frame);
+  color: var(--cream);
+  border: 2px solid var(--edge);
+  border-radius: 5px;
+}
+.bench > .is-empty {
+  visibility: hidden;
+}
+.bench p {
+  margin: 0;
+  text-wrap: balance;
+}
+.bench .bench-hint {
+  color: #ffcf6b;
+}
+.bench-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.bench .prompt {
+  min-height: 44px;
+  padding: 0.35rem 1rem;
+  font-size: 1.2rem;
+}
+.bench .is-leave {
+  border-color: #5f6679;
+}
+kbd.is-wide {
+  width: auto;
+  padding: 0 0.45rem;
+}
+
+/* A phone paints whatever is tapped blue. Here that is the whole picture. */
+*,
+*::before {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* On a phone the task needs the room. The same button is in the notes. */
+@media (max-width: 760px), (max-height: 480px) {
+  .tracker .tracker-go.is-stop {
+    display: none !important;
+  }
+}
+
+/* The long table. Tiles are laid the way they lie: end to end, doubles across. */
+.tile {
+  display: inline-grid;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  background: #ecdcb8;
+  box-shadow: inset 0 -3px 0 #b99f74, 0 0 0 2px var(--ink);
+}
+.tile.is-lying {
+  grid-auto-flow: column;
+}
+.tile.is-back {
+  width: 20px;
+  height: 34px;
+  background: #573b37;
+  box-shadow: inset 0 -3px 0 #3a2a2c, 0 0 0 2px var(--ink);
+}
+.tile-half {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  background: #f7ecd2;
+}
+.tile-half i {
+  width: 4px;
+  height: 4px;
+  place-self: center;
+}
+.tile-half i.on {
+  background: var(--ink);
+}
+.tile-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  min-height: 62px;
+  margin: 0.6rem 0;
+}
+.tile-hand.is-theirs {
+  gap: 6px;
+  min-height: 42px;
+}
+.tile-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 92px;
+  padding: 12px 10px;
+  overflow-x: auto;
+  background: #785044;
+  box-shadow: inset 0 4px 0 #573b37;
+  scrollbar-color: #c4a05a transparent;
+}
+.tile-row > :first-child {
+  margin-left: auto;
+}
+.tile-row > :last-child {
+  margin-right: auto;
+}
+.tile-ends {
+  margin: 0.5rem 0 0;
+  color: var(--soft);
+}
+.tile-take {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 62px;
+  padding: 0;
+  background: none;
+  transition: transform 0.18s var(--ease);
+}
+.tile-take:not(:disabled):hover,
+.tile-take.is-held {
+  transform: translateY(-6px);
+}
+.tile-take:disabled {
+  opacity: 0.45;
+}
+@media (max-width: 480px) {
+  .tile-hand {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile-take {
+    transition: none;
+  }
+}
+/* Satay sticks: the handle on the left, the point on the right. */
+.sticks {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: #785044;
+  box-shadow: inset 0 4px 0 #573b37;
+}
+.stick {
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 10px 0 4px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: #f6efdc;
+  transition: background 0.18s var(--ease);
+}
+.stick i {
+  font-style: normal;
+  font-weight: 700;
+}
+.stick.is-held,
+.stick:not(:disabled):hover {
+  background: rgb(0 0 0 / 0.2);
+}
+.stick.is-held {
+  border-color: #c4a05a;
+}
+.stick-wood {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: min(100%, 250px);
+  min-height: 34px;
+  padding-left: 46px;
+  background: linear-gradient(#e7d8b8 0 0) 0 50% / 100% 4px no-repeat;
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%);
+}
+.piece {
+  display: block;
+  width: 24px;
+  height: 20px;
+  border-radius: 3px;
+  background: #b8604e;
+  box-shadow: inset 0 3px 0 #d78a72, inset 0 -3px 0 #8a3f3a;
+}
+.piece.is-big {
+  width: 42px;
+  height: 32px;
+  border-radius: 5px;
+  background: #a34f44;
+}
+.piece.is-fat {
+  width: 30px;
+  height: 16px;
+  border-radius: 8px;
+  background: #ecd9c0;
+  box-shadow: inset 0 3px 0 #fbf0de, inset 0 -3px 0 #cbb091;
+}
+.board-of {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 0.7rem;
+}
+.board-of button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 52px;
+  background: #d9bf90;
+  border-radius: 4px;
+  color: #2c2233;
+  transition: transform 0.18s var(--ease);
+}
+.board-of button:not(:disabled):active {
+  transform: translateY(2px);
+}
+.board-of button:disabled {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stick,
+  .board-of button {
+    transition: none;
+  }
+}
+/* A small screen has to show the row and the hand together. */
+@media (max-height: 700px), (max-width: 480px) {
+  .at-table .panel-place {
+    display: none;
+  }
+  .at-table h2 {
+    margin: 0;
+    padding-right: 6rem;
+    font-size: 1.5rem;
+  }
+  .at-table .with-them {
+    grid-template-columns: 52px 1fr;
+    gap: 0.7rem;
+    min-height: 52px;
+    margin: 0.35rem 0;
+  }
+  .at-table .with-them img {
+    width: 52px;
+    height: 52px;
+  }
+  .at-table .with-them p {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+  .dominoes .tile-hand {
+    margin: 0.3rem 0;
+  }
+  .dominoes .tile-hand.is-theirs {
+    min-height: 0;
+  }
+  .dominoes .is-theirs .tile.is-back {
+    width: 13px;
+    height: 20px;
+  }
+  .dominoes .tile-row {
+    min-height: 72px;
+    padding: 6px 8px;
+  }
+  .dominoes .tile-ends {
+    margin-top: 0.2rem;
+  }
+  .at-table .panel-foot {
+    margin-top: 0.4rem;
+  }
+  .stick {
+    min-height: 44px;
+  }
+  .skewering .panel-foot button {
+    padding-inline: 0.8rem;
+    font-size: 0.95rem;
+  }
+  .board-of {
+    margin-top: 0.4rem;
+  }
 }

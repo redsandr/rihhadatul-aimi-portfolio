@@ -1,24 +1,7 @@
 import { Brush, INK, RAMP, random, sprite } from "./brush.js";
-import { LAMP } from "./scale.js";
 
 const { wood, dark, steel, cream, red, olive, teal, stone } = RAMP;
 const LIT = ["#e58b42", "#f3ab58", "#ffc66d", "#ffe3a6"];
-
-export const lampPost = () =>
-  sprite(24, LAMP + 1, (b) => {
-    const h = LAMP + 1;
-    b.r(10, 26, 4, h - 32, steel[1]).r(10, 26, 1, h - 32, steel[2]);
-    b.r(8, h - 22, 8, 12, steel[1]).r(8, h - 22, 1, 12, steel[2]);
-    b.r(7, h - 10, 10, 6, steel[1])
-      .r(7, h - 10, 10, 1, steel[2])
-      .r(5, h - 5, 14, 4, steel[1]);
-    b.r(8, 30, 8, 2, steel[2]).r(9, 62, 6, 2, steel[2]).r(9, h - 24, 6, 2, steel[2]);
-    b.spans(12, 2, [2, 4, 8, 12, 14], steel[1]);
-    b.r(6, 7, 12, 17, LIT[1]).r(8, 8, 8, 14, LIT[2]).r(10, 10, 4, 9, LIT[3]);
-    b.r(6, 7, 1, 17, steel[1])
-      .r(17, 7, 1, 17, steel[1])
-      .r(5, 23, 14, 3, steel[1]);
-  });
 
 export const tree = (seed = 1, w = 72, h = 100) =>
   sprite(w, h, (b) => {
@@ -160,42 +143,6 @@ export const crate = (stuff) =>
     if (stuff)
       for (let i = 0; i < 7; i++)
         b.ell(6 + i * 3, 10 + (i % 2) * 2, 2, 2, stuff[i % stuff.length]);
-  });
-
-export const sateStall = () =>
-  sprite(118, 100, (b) => {
-    for (const x of [6, 108]) b.r(x, 26, 3, 50, wood[1]);
-    b.block(4, 58, 110, 12, 22, red);
-    for (let x = 9; x < 104; x += 16) b.r(x, 73, 12, 5, red[1]);
-    b.text("SATE MATANG", 59, 71, 11, "#ffe3a6");
-    for (const x of [24, 94])
-      b.ell(x, 90, 8, 8, INK)
-        .ell(x, 90, 5, 5, steel[2])
-        .ell(x, 90, 2, 2, steel[3]);
-    b.r(10, 55, 52, 9, steel[0])
-      .r(10, 55, 52, 1, steel[2])
-      .r(12, 57, 48, 5, "#7c2a20");
-    for (let i = 0; i < 10; i++)
-      b.r(13 + i * 5, 57 + (i % 3), 3, 2, LIT[i % 3]);
-    for (let i = 0; i < 7; i++)
-      b.r(14 + i * 7, 50, 2, 15, wood[4])
-        .r(13 + i * 7, 52, 4, 3, "#8a4a2a")
-        .r(13 + i * 7, 57, 4, 3, "#a65a30");
-    for (let i = 0; i < 3; i++)
-      b.ell(74 + i * 13, 62, 5, 3, cream[4]).ell(
-        74 + i * 13,
-        61,
-        3,
-        1,
-        i % 2 ? LIT[0] : olive[3],
-      );
-    for (let i = 0; i < 14; i++) {
-      const c = i % 2 ? cream : red;
-      b.r(3 + i * 8, 8, 8, 14, c[3])
-        .r(3 + i * 8, 8, 8, 2, c[4])
-        .r(3 + i * 8, 20, 8, 4, c[2])
-        .r(4 + i * 8, 24, 6, 2, c[2]);
-    }
   });
 
 export const bike = (dir, paint = teal) => {
@@ -370,6 +317,20 @@ export const marble = (w, top) =>
     }
   });
 
+// The window on the street side, in the wall nobody can see because we are
+// looking through it: a sill, the glass under it, and the curtains tied back.
+export const streetPane = () =>
+  sprite(58, 27, (b) => {
+    b.r(7, 10, 44, 16, "#1d2338").r(7, 10, 44, 5, "#39405f").r(20, 12, 18, 3, "#8c6a4e").r(24, 13, 10, 2, "#e0a860");
+    b.r(27, 10, 3, 16, wood[1]).r(27, 10, 1, 16, wood[3]).r(7, 18, 44, 1, "#56607e");
+    b.r(3, 6, 52, 5, wood[3]).r(3, 6, 52, 1, wood[4] || "#e0b07c").r(3, 10, 52, 1, wood[1]);
+    for (const x of [1, 48]) {
+      b.r(x, 1, 9, 24, red[2]).r(x + 1, 0, 7, 1, red[3]);
+      for (const i of [1, 4, 7]) b.r(x + i, 1, 1, 24, red[3]);
+      b.r(x, 13, 9, 2, "#e5cf8b").r(x, 24, 9, 1, red[1]);
+    }
+  });
+
 export const ledgerDesk = () =>
   sprite(104, 66, (b) => {
     b.block(1, 18, 102, 22, 24, wood);
@@ -393,7 +354,7 @@ export const ledgerDesk = () =>
     for (let i = 0; i < 4; i++)
       for (let c = 0; c < [5, 3, 6, 2][i]; c++)
         b.r(
-          79 + (i % 2) * 8,
+          85 + (i % 2) * 8,
           32 - c * 2 - Math.floor(i / 2) * 6,
           7,
           2,
@@ -462,36 +423,53 @@ export const renderDesk = () =>
     b.ell(66, 42, 4, 3, cream[4]).ell(66, 41, 3, 1, "#573b37");
   });
 
+// The fskill desk, left to right the way the work goes: papers nobody has
+// checked, a stamp on an arm, and a screen that says which row is wrong.
 export const pressBench = () =>
   sprite(92, 84, (b) => {
-    b.block(1, 40, 90, 18, 24, steel);
-    for (const x of [6, 78]) b.r(x, 62, 7, 20, steel[1]);
-    b.r(22, 4, 6, 40, teal[2])
-      .r(50, 4, 6, 40, teal[2])
-      .r(22, 4, 1, 40, teal[3])
-      .r(50, 4, 1, 40, teal[3]);
-    b.r(19, 1, 40, 11, teal[2]).r(19, 1, 40, 2, teal[3]);
-    for (const x of [3, 34, 64])
-      b.r(x, 44, 15, 10, cream[4])
-        .r(x + 2, 46, 8, 1, cream[1])
-        .r(x + 2, 48, 10, 1, cream[1])
-        .r(x + 2, 50, 6, 1, cream[1]);
-    b.r(73, 49, 4, 3, red[3]);
-    // Bolted to the top, so it stands on the bench and not behind it.
-    for (const x of [19, 47]) b.r(x, 42, 12, 5, INK).r(x + 1, 42, 10, 3, teal[3]).r(x + 1, 45, 10, 1, teal[1]);
-    b.r(66, 21, 24, 18, steel[0]).r(68, 23, 20, 13, "#26352f");
-    for (let i = 0; i < 4; i++)
-      b.r(70, 25 + i * 3, [11, 7, 14, 9][i], 1, i === 2 ? LIT[2] : "#93ab8d");
-    b.text("fskill", 46, 60, 18, cream[4]);
+    // A desk first: a wooden top, two sets of drawers, and a sign between them.
+    b.r(1, 41, 90, 14, wood[3]).r(1, 41, 90, 1, wood[4]).r(1, 54, 90, 5, wood[2]).r(1, 54, 90, 1, wood[4]).r(1, 58, 90, 1, INK);
+    b.r(3, 59, 86, 24, steel[1]).r(3, 59, 86, 2, steel[0]);
+    for (const x of [3, 73]) {
+      b.r(x, 60, 16, 23, steel[2]).r(x + 15, 60, 1, 23, steel[0]);
+      for (const y of [61, 72]) b.r(x + 1, y, 14, 10, steel[3]).r(x + 1, y + 9, 14, 1, steel[1]).r(x + 5, y + 4, 6, 2, "#c4a05a");
+    }
+    b.r(19, 62, 54, 19, "#22283d").r(20, 63, 52, 17, steel[0]);
+    b.text("fskill", 46, 62, 17, cream[4]);
+    // In: a wire tray with too much in it.
+    b.r(4, 33, 21, 16, INK);
+    for (let i = 0; i < 6; i++) b.r(6 + ((i * 5) % 3), 44 - i * 3, 16, 3, i % 2 ? cream[3] : cream[4]).r(6 + ((i * 5) % 3), 46 - i * 3, 16, 1, cream[1]);
+    b.r(9, 31, 9, 1, cream[1]).r(3, 38, 2, 12, steel[3]).r(24, 38, 2, 12, steel[3]).r(3, 47, 23, 3, steel[3]).r(3, 47, 23, 1, steel[2]);
+    // The arm that holds the stamp, and its foot.
+    b.r(29, 48, 30, 5, INK).r(30, 47, 28, 5, teal[2]).r(30, 47, 28, 1, teal[3]);
+    b.r(53, 6, 5, 42, INK).r(54, 6, 3, 42, teal[2]).r(54, 6, 1, 42, teal[3]);
+    b.r(35, 4, 23, 6, INK).r(36, 5, 21, 4, teal[2]).r(36, 5, 21, 1, teal[3]);
+    // The page that's under it: columns, a total, and a tick by the total.
+    b.r(32, 40, 19, 9, INK).r(33, 41, 17, 8, cream[4]);
+    for (const y of [42, 44]) b.r(35, y, 6, 1, cream[1]).r(44, y, 4, 1, cream[1]);
+    b.r(35, 47, 5, 1, cream[1]).r(43, 46, 6, 1, INK);
+    // Out: on the screen every row has a tick, except the one that hasn't.
+    b.r(73, 41, 6, 6, INK).r(74, 41, 4, 5, steel[1]).r(68, 46, 16, 3, INK).r(69, 46, 14, 2, steel[2]);
+    b.r(62, 16, 28, 26, INK).r(63, 17, 26, 24, steel[1]).r(63, 17, 26, 1, steel[3]).r(65, 19, 22, 19, "#16241f");
+    for (let i = 0; i < 4; i++) {
+      const y = 21 + i * 4;
+      const bad = i === 2;
+      if (bad) b.r(65, y - 1, 22, 4, "#4a2226");
+      b.r(73, y, [11, 8, 12, 9][i], 1, bad ? "#e59a8c" : "#93ab8d");
+      if (bad) b.line(67, y - 1, 69, y + 1, red[3]).line(69, y - 1, 67, y + 1, red[3]);
+      else b.r(67, y, 1, 1, "#7ef0be").r(68, y + 1, 1, 1, "#7ef0be").line(69, y, 70, y - 1, "#7ef0be");
+    }
   });
+// A rubber stamp, the size a stamp is in a cartoon: a round knob, a neck, a pad.
 export const pressHead = () =>
-  sprite(20, 28, (b) => {
-    b.r(7, 1, 6, 13, wood[3])
-      .r(7, 1, 2, 13, wood[4])
-      .spans(10, 13, [10, 14, 16, 18], wood[2])
-      .r(1, 17, 18, 8, red[2])
-      .r(1, 17, 18, 2, red[3])
-      .r(1, 24, 18, 2, INK);
+  sprite(20, 40, (b) => {
+    // The rod it comes down on.
+    b.r(9, 0, 2, 14, steel[3]).r(9, 0, 1, 14, steel[4] || steel[3]);
+    b.g.translate(0, 12);
+    b.ell(10, 5, 5, 4.5, wood[3]).ell(8, 4, 2, 2, wood[4]).r(8, 9, 4, 6, wood[2]).r(8, 9, 1, 6, wood[4]);
+    b.spans(10, 14, [8, 12, 16], wood[3]).r(2, 17, 16, 5, wood[2]).r(2, 17, 16, 1, wood[4]);
+    b.r(2, 22, 16, 3, red[3]).r(2, 24, 16, 1, red[2]);
+    b.g.setTransform(1, 0, 0, 1, 0, 0);
   });
 
 export const bed = () =>
@@ -625,38 +603,6 @@ export const menuBoard = (title, seed = 1) =>
         1,
         i % 2 ? "#c4a05a" : cream[2],
       );
-  });
-export const noticeBoard = () =>
-  sprite(66, 74, (b) => {
-    b.r(8, 18, 5, 55, wood[1])
-      .r(53, 18, 5, 55, wood[1])
-      .r(8, 18, 1, 55, wood[3])
-      .r(53, 18, 1, 55, wood[3]);
-    b.spans(33, 4, [30, 38, 46, 54, 62, 64], red[2]).spans(
-      33,
-      9,
-      [64, 60],
-      red[1],
-    );
-    b.r(4, 14, 58, 38, wood[2])
-      .r(4, 14, 58, 2, wood[4])
-      .r(4, 50, 58, 2, wood[1])
-      .r(7, 17, 52, 32, "#5c4032");
-    for (const [x, y, w, h, c] of [
-      [10, 19, 13, 15, cream[4]],
-      [26, 18, 15, 12, cream[3]],
-      [44, 20, 12, 16, "#e9cfa0"],
-      [12, 36, 15, 11, "#d9c6a4"],
-      [30, 32, 12, 15, cream[4]],
-      [45, 38, 11, 9, cream[3]],
-    ]) {
-      b.r(x, y, w, h, c)
-        .r(x, y + h - 1, w, 1, cream[1])
-        .r(x + (w >> 1), y + 1, 2, 2, red[3]);
-      for (let i = 0; i < (h - 6) / 3; i++)
-        b.r(x + 2, y + 5 + i * 3, w - 5 - (i % 2) * 2, 1, cream[1]);
-    }
-    b.r(33, 36, 6, 6, red[2]).r(34, 37, 4, 4, red[3]);
   });
 export const pole = () =>
   sprite(60, 190, (b) => {

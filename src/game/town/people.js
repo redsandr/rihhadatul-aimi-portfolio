@@ -733,7 +733,6 @@ const FEEL = {
   curious: { mouth: "small", brow: "one" },
   tired: { mouth: "small", eyes: "low" },
 };
-export const FEELINGS = Object.keys(FEEL);
 function feel(map, { mood = "calm", blink, talk }) {
   const g = rows(map).map((r) => [...r]);
   const skin = (x, y) => "sdbrta".includes(g[y]?.[x] || "?");
@@ -1686,7 +1685,7 @@ export const CAST = {
     broad: true,
     vest: ["#3a241a", "#5d3b29", "#85583c"],
   },
-  // Two who were lying face down on the console, in books.
+  // Two who were lying face down on the shelf, in books.
   guts: {
     hair: ["#0e0c10", "#1d1a22", "#c9ccd6"],
     coat: ["#15131a", "#26232d", "#3d3947"],

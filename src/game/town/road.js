@@ -4,7 +4,8 @@
 import { canvas, sprite } from "./brush.js";
 import { beat } from "../pace.js";
 import { ERRANDS } from "./errands.js";
-import { dist, near, on, partOf, press, put, say, still } from "./way.js";
+import { UPSTAIRS } from "./lanetales.js";
+import { ask, dist, near, on, partOf, press, put, say, still } from "./way.js";
 
 // ------------------------------------------------------------- what's in it
 const cart = sprite(86, 60, (b) => {
@@ -42,14 +43,6 @@ const shape = (img) => {
 
 // ------------------------------------------------------------ small helpers
 const come = (t, id, x, y, more) => t.actor(`way-${id}`, x, y, { sheet: t.guest(`way-${id}`), mute: true, vanish: true, ...more });
-// Three answers in a panel. Closing it is an answer too.
-function* ask(t, w, more) {
-  w.ask = { ...more, picked: null };
-  t.on.arrive("way");
-  yield 0.3;
-  yield () => !t.held;
-  return w.ask.picked;
-}
 const pal = (t) => (t.company()?.id === "ciri" ? t.people().find((p) => p.id === "ciri") : null);
 
 // ------------------------------------------------------------------ the cart
@@ -393,6 +386,7 @@ export const ROAD = [
   { id: "back", at: "street", play: back, when: (t) => free(t) && (on(t, "way-cart") || on(t, "way-cart-no")) },
   { id: "bus", at: "crossroad", play: stop, stays: true, when: (t) => free(t) && beat(t.flags) >= 11 },
   { id: "mango", at: "street", play: mango, when: (t) => free(t) && (on(t, "way-letter-true") || on(t, "way-letter-soft")) },
+  ...UPSTAIRS.map((e) => ({ at: "lane", ...e, when: (t) => free(t) && e.when(t) })),
   { id: "leaves", at: "crossroad", play: leaves, when: (t) => partOf(t) === 7 && !on(t, "way-gone") },
 ];
 const seen = (t) => (Array.isArray(t.vars.way) ? t.vars.way : []);
@@ -401,7 +395,9 @@ function choose(t) {
   const gap = t.wayGap ?? 1;
   if (busy(t) || (t.sceneId === "street" && Math.abs(t.me.x - 880) < 200)) return null;
   const again = ROAD.find((e) => e.stays && e.at === t.sceneId && seen(t).includes(e.id) && e.when(t));
-  const next = ROAD.find((e) => e.at === t.sceneId && !seen(t).includes(e.id) && e.when(t));
+  // On the road they come in the order they were written. In the lane, any.
+  const list = ROAD.filter((e) => e.at === t.sceneId && !seen(t).includes(e.id) && e.when(t));
+  const next = list[t.sceneId === "lane" ? Math.floor(Math.random() * list.length) : 0];
   return (gap <= 0 || next?.id === "leaves" ? next : null) || again || null;
 }
 export function wayside(t, dt) {
@@ -465,7 +461,7 @@ function drop(t) {
   if (w.e.missed && ![...t.flags].some((f) => f.startsWith(`way-${w.e.id}`))) t.on.flag(w.e.missed);
 }
 export function roadside(scenes) {
-  for (const id of ["street", "crossroad", "forest", "hill", "mill"]) {
+  for (const id of ["street", "lane", "crossroad", "forest", "hill", "mill"]) {
     const s = scenes[id];
     const [tick, actors] = [s.tick, s.actors];
     s.tick = function (t, state, dt) {

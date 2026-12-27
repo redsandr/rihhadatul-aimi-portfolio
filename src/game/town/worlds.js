@@ -7,6 +7,8 @@ import * as make from "./props.js";
 import { dance } from "./dance.js";
 import { seized } from "./caught.js";
 import { flame } from "./wilds.js";
+import { supperSeat } from "./opening.js";
+import { BASKET, STOOL, TABLE, baskets, hot, plates } from "./setting.js";
 
 const { wood, steel, red, stone } = RAMP;
 const lit = (x, y, r, color, power = 1, flicker = 0, key) => ({
@@ -110,6 +112,8 @@ const LAMPS = [
   [330, 296],
   [410, 262],
 ];
+// The first night she stands where she stood on his television.
+const first = (t) => t.flags.has("pro-on") && !t.flags.has("pro");
 const atTable = (t) =>
   (t.flags.has("t1-empty") || t.flags.has("t1-sit")) && !t.flags.has("t2");
 const soaked = (t) => t.flags.has("t1") && t.wetness > 0 && t.sceneId === "mill" && !t.me.sit;
@@ -174,8 +178,10 @@ export function mill() {
         y: 206,
         face: "down",
         // Under her own eaves, also when the rain chases her off the table.
-        when: (t) => !atTable(t) || soaked(t),
+        when: (t) => !first(t) && (!atTable(t) || soaked(t)),
       },
+      { id: "theresa", x: TABLE.far, y: TABLE.back, face: "right", still: true, when: (t) => first(t) && !on(t, "pro-plate") },
+      { id: "theresa", x: TABLE.near, y: TABLE.back, face: "down", reach: 46, still: true, when: (t) => first(t) && on(t, "pro-plate") },
       // He came without the food. She stays at the table and waits.
       {
         id: "theresa",
@@ -216,7 +222,7 @@ export function mill() {
       return [6.7, 17.3, 18.6, 21][t.hop % 4];
     },
     forecast: (s, t) =>
-      (atTable(t) && !on(t, "t1")) || step(t, "t4-on", "t4") || step(t, "t5-on", "t5") ? "clear" : null,
+      first(t) || (atTable(t) && !on(t, "t1")) || step(t, "t4-on", "t4") || step(t, "t5-on", "t5") ? "clear" : null,
     bed: { stream: 0.8, crickets: 0.5 },
     calls: ["owl", "leaves", "frog"],
     sources: [{ bed: "fire", x: 166, y: 200, r: 120 }],
@@ -251,7 +257,25 @@ export function mill() {
         270,
         [76, 14],
       ),
-      item(make.stool(), 468, 274, null, { above: -10 }),
+      item(make.stool(), STOOL.x, STOOL.y, null, { above: -10, hers: true }),
+      // The day's bread, at her end. It makes room when the table is laid for two.
+      item((s, _, t) => (step(t, "t1-bread", "t2") ? null : baskets[3]), BASKET.x, BASKET.y, null, { above: TABLE.z - BASKET.y, hers: true }),
+      // His plate. It stays where he left it until she has told him off about it.
+      {
+        img: (s, time, t) => {
+          if (!on(t, "pro-on") || on(t, "t1-on")) return null;
+          if (on(t, "pro-eat") || (t.me.eat === "lentils" && t.me.eaten > 1)) return plates.half;
+          const dish = t.scenes.mill.items.find((i) => i.plate);
+          return hot(time, t.reduced ? 0 : dish.speed, dish.sway);
+        },
+        get x() { return Math.round(this.at); },
+        at: TABLE.plate[1],
+        down: 0,
+        get y() { return Math.round(TABLE.y + this.down); },
+        get above() { return TABLE.z + 1 - this.y; },
+        hers: true,
+        plate: true,
+      },
       item(make.stool(), 572, 274, null, { above: -10 }),
       ...GRAVES.map(([x, y], i) =>
         item((s, _, t) => crosses[+on(t, `t4-${i + 1}`)], x, y, [16, 6]),
@@ -273,6 +297,11 @@ export function mill() {
       item(tree("semak3"), 560, 398, [30, 8]),
       item(tree("semak2"), 196, 392, [30, 8]),
     ],
+    // Her arms, where they reach over the table.
+    layers(s, t) {
+      const p = t.people().find((q) => q.act?.over && q.over);
+      return p ? [{ img: p.over, x: p.x, y: p.y + p.over.height - 121, z: TABLE.z - 0.5 }] : [];
+    },
     lights: [
       lit(261, 88, 70, FIRE, 0.95),
       lit(313, 88, 70, FIRE, 0.95),
@@ -337,6 +366,7 @@ export function mill() {
       g.globalCompositeOperation = "source-over";
     },
     props: [
+      supperSeat,
       {
         id: "bread",
         x: 166,
@@ -721,7 +751,7 @@ export function ward() {
             ];
           t.on.flag("fran-cat");
           return [
-            "purr",
+            "mew",
             "Two yellow eyes. A very offended “good evening”. Mister Midnight, I presume.",
           ];
         },
@@ -1102,16 +1132,23 @@ export function dungeon() {
 }
 
 // ------------------------------------------------ Things guests left in town
-const tear = (f) =>
+// `shut` is how far down it has been drawn together, and `gone` how much of the
+// seam that leaves has gone out, from both ends to the middle.
+const tear = (f, shut = 0, gone = 0) =>
   sprite(
     26,
     60,
     (b) => {
       for (let y = 0; y < 52; y++) {
+        const x = 13 + Math.round(Math.sin(y / 7 + f) * 2 * (1 - shut * 0.7));
+        const below = y - shut * 52;
+        if (shut && below < 0) {
+          if (Math.abs(y - 30) < 30 * (1 - gone)) b.r(x, 4 + y, 1, 1, below > -5 || gone ? "#ffffff" : "#8ff0b0");
+          continue;
+        }
         const w = Math.round(
-          Math.sin((y / 52) * Math.PI) * 6 + Math.sin(y * 0.9 + f * 2) * 1.6,
+          (Math.sin((y / 52) * Math.PI) * 6 + Math.sin(y * 0.9 + f * 2) * 1.6) * (shut ? Math.min(1, below / 13) : 1),
         );
-        const x = 13 + Math.round(Math.sin(y / 7 + f) * 2);
         if (w > 0)
           b.r(x - w, 4 + y, w * 2, 1, "#4fbf86").r(
             x - Math.max(0, w - 2),
@@ -1133,6 +1170,42 @@ const device = (live) =>
       .line(1, 13, 5, 14, "#a8352a")
       .line(17, 14, 21, 12, "#5a63b0");
   });
+// He takes hold of it at the top and brings the two sides together, and it
+// doesn't want to: it pulls at his sleeve, and at whatever is lying about.
+function* mending(t, i) {
+  const [scene, x, y, text] = TEARS[i];
+  const s = t.me;
+  yield t.goes(s, x - 18, y + 1, 74);
+  s.face = "right";
+  yield 0.25;
+  t.on.sound("static");
+  t.reach(x, y - 14, null, "mend");
+  s.face = "right";
+  const m = (t.mending = { i, shut: 0.001, gone: 0 });
+  const long = s.touch?.long || 2.3;
+  let [clock, spark] = [0, 0];
+  yield (dt) => {
+    clock += dt;
+    const k = Math.min(1, clock / long);
+    const u = Math.max(0, Math.min(1, (k - 0.2) / 0.56));
+    m.shut = Math.max(0.001, u * u * (3 - 2 * u));
+    if ((spark -= dt) < 0 && k > 0.12 && u < 1) {
+      spark = 0.12;
+      t.shed(x, y - 52 + m.shut * 44, u < 0.5 ? "#8ff0b0" : "#c8ffd8", 2);
+    }
+    return u >= 1;
+  };
+  t.on.sound("chime");
+  let out = 0;
+  yield (dt) => (m.gone = Math.min(1, (out += dt) / 0.45)) >= 1;
+  t.mending = null;
+  t.on.flag(`tear-${i}`);
+  // What came through with it is still in the air.
+  t.shed(x, y - 26, { street: "#f4f7ff", archive: "#f2e4c4", gallery: "#ecd08a" }[scene], 9);
+  t.dare(0.5);
+  yield 0.5;
+  yield t.says(s, text);
+}
 export const TEARS = [
   ["street", 1120, 330, "Closed. It smelled of snow and burnt sugar."],
   [
@@ -1155,14 +1228,26 @@ export const TRAPS = [
 ];
 export function litter(scenes) {
   const tears = [tear(0), tear(1), tear(2)];
+  const kept = new Map();
+  const closing = (f, shut, gone) => {
+    const [a, b] = [Math.round(shut * 26) / 26 || 0.001, Math.round(gone * 8) / 8];
+    const key = `${f} ${a} ${b}`;
+    if (!kept.has(key)) kept.set(key, tear(f, a, b));
+    return kept.get(key);
+  };
   const wired = [device(true), device(false)];
   const has = (t, id) => t.flags.has(id);
-  TEARS.forEach(([scene, x, y, text], i) => {
+  TEARS.forEach(([scene, x, y], i) => {
     const id = `tear-${i}`;
     const open = (t) => has(t, "ciri-met") && !has(t, id);
     scenes[scene].items.push(
       item(
-        (s, time, t) => (open(t) ? tears[Math.floor(time * 6) % 3] : null),
+        (s, time, t) => {
+          if (!open(t)) return null;
+          const f = Math.floor(time * 6) % 3;
+          const m = t.cut && t.mending?.i === i ? t.mending : null;
+          return m ? closing(f, m.shut, m.gone) : tears[f];
+        },
         x,
         y,
         null,
@@ -1177,9 +1262,8 @@ export function litter(scenes) {
       gone: (s, t) => !open(t),
       verb: "Close the tear",
       act: (s, t) => {
-        t.on.flag(id);
-        t.burst(x, y - 30, "#8ff0b0");
-        return ["static", text];
+        t.direct((town) => mending(town, i));
+        return [null, null];
       },
     });
   });

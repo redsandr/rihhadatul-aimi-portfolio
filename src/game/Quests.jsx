@@ -4,25 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { artworks, claims, receipts } from "./content.js";
 import {
   cases,
-  errands,
-  favours,
-  guests,
   isDone,
   isOpen,
-  journey,
+  lead,
   main,
-  seat,
+  quests,
+  questById,
   secrets,
   soundcloud,
   stepOf,
   tapes,
-  theresa,
 } from "./quests.js";
+import { briefOf, fromOf, heard, lineOf, noted, noticed, taken, titleOf, wander } from "./heard.js";
 import { isMet } from "./bonds.js";
-import { chapters, last } from "./after.js";
 import { whyHeld } from "./order.js";
-import { opening } from "./prologue.js";
-import { folk } from "./talk.js";
+import { folk, nameOf } from "./talk.js";
 import { ART_SCENES } from "./town/art.js";
 import { RECEIPTS, STOPS } from "./town/scenes.js";
 import { PLACES as LAND, worldMap } from "./town/wilds.js";
@@ -89,71 +85,69 @@ export function Board({ p, onTake }) {
   );
 }
 
-// Its title unfolds it and folds it up again. "Take me there" stays where it
-// is, so a second tap can never land on it by accident.
-function Mission({ q, p, tracked, onFollow, onLead }) {
+// Its title unfolds it and folds it up again. Reading about something is not
+// the same as asking to be led to it: that's what Follow is for.
+function Mission({ q, p, tracked, only, gone, onFollow, onLead, onStop }) {
   const [wide, setWide] = useState(tracked);
-  const done = isDone(q, p);
   const step = stepOf(q, p);
   const count = step?.count?.(p);
+  const at = typeof step.at === "function" ? step.at(p, "street") : step.at;
   return (
-    <li
-      className={
-        done ? "mission is-done" : tracked ? "mission is-tracked" : "mission"
-      }
-    >
-      {done ? (
-        <div>
-          <h4>{q.title}</h4>
-          {q.from && <em>{q.from}</em>}
-        </div>
-      ) : (
-        <div className="mission-head">
-          <h4>
-            <button
-              type="button"
-              aria-expanded={wide}
-              onClick={() => {
-                if (!tracked) onFollow(q.id);
-                setWide(!wide);
-              }}
-            >
-              {q.title}
-            </button>
-          </h4>
-          {q.from && <em>{q.from}</em>}
-          <Scare n={q.scare} />
-          {tracked && <small>Following</small>}
-        </div>
+    <li className={tracked ? "mission is-tracked" : "mission"}>
+      <div className="mission-head">
+        <h4>
+          <button
+            type="button"
+            aria-expanded={wide}
+            onClick={() => setWide(!wide)}
+          >
+            {titleOf(q, p)}
+          </button>
+        </h4>
+        {fromOf(q, p) && <em>{fromOf(q, p)}</em>}
+        <Scare n={q.scare} />
+        {tracked && <small>Following</small>}
+      </div>
+      {(wide || q === lead) && <p>{briefOf(q, p)}</p>}
+      <p className="mission-step">
+        {lineOf(q, p, step)}
+        {count && (
+          <b>
+            {" "}
+            {count[0]}/{count[1]}
+          </b>
+        )}
+      </p>
+      {at?.npc && gone(at.npc) && (
+        <p className="fine">Not back yet. The dots lead to where they usually are.</p>
       )}
-      {!done && (
-        <>
-          {wide && <p>{q.brief}</p>}
-          <p className="mission-step">
-            {step.text}
-            {count && (
-              <b>
-                {" "}
-                {count[0]}/{count[1]}
-              </b>
-            )}
-          </p>
-          <div className="go-list">
-            <button
-              type="button"
-              className="is-visit"
-              onClick={() => onLead(q)}
-            >
-              Take me there
-            </button>
-          </div>
-        </>
-      )}
+      <div className="go-list">
+        {!only && (
+          <button
+            type="button"
+            aria-label={`${tracked ? "Stop following" : "Follow"} ${titleOf(q, p)}`}
+            onClick={() => (tracked ? onStop() : onFollow(q.id))}
+          >
+            {tracked ? "Stop following" : "Follow"}
+          </button>
+        )}
+        <button
+          type="button"
+          className="is-visit"
+          aria-label={`Take me there: ${titleOf(q, p)}`}
+          onClick={() => onLead(q)}
+        >
+          Take me there
+        </button>
+      </div>
     </li>
   );
 }
-export function Missions({ p, track, onFollow, onLead, onOpen }) {
+// `only` is an evening with one thing in it: the days, the way out after the
+// cat, and Friday. There's nothing to choose, so nothing to press.
+export function Missions({ p, track, only, paused, gone, onFollow, onLead, onStop, onOpen }) {
   const [hints, setHints] = useState({});
+  const mine = only ? [only] : noted(p);
   const list = (all) =>
     all.map((q) => (
       <Mission
@@ -161,107 +155,129 @@ export function Missions({ p, track, onFollow, onLead, onOpen }) {
         q={q}
         p={p}
         tracked={q.id === track}
+        only={Boolean(only)}
+        gone={gone}
         onFollow={onFollow}
         onLead={onLead}
+        onStop={onStop}
       />
     ));
-  const later = chapters.filter((q) => isOpen(q, p));
-  const hers = theresa.filter((q) => isOpen(q, p));
-  const road = journey.filter((q) => isOpen(q, p));
-  const asked = favours.filter((q) => isOpen(q, p));
-  const taken = cases.filter((q) => p.flags.has(`go-${q.id}`));
+  const own = mine.filter((q) => q === only || q === main || q.kind === "main");
+  const said = mine.filter((q) => !own.includes(q) && taken(q, p));
+  const word = mine.filter((q) => !own.includes(q) && !taken(q, p));
+  const ended = only ? [] : quests.filter((q) => isDone(q, p) && heard(q, p));
+  const back = paused && mine.find((q) => q.id === paused && q.id !== track);
+  const lost = only ? null : wander(p);
+  const up = only ? [] : noticed(p);
+  // Why the next evening with one of the two isn’t here yet.
+  const wait = only ? [] : [
+    ...["t3-on", "t4-on", "t5-on"]
+      .filter((flag, i) => p.flags.has(`t${i + 2}`))
+      .map((flag) => ["There’s no hurry with Theresa. ", whyHeld(flag, p.flags)])
+      .filter(([, w]) => w)
+      .slice(0, 1),
+    ...(p.flags.has("ciri-met") ? ["r2-on", ...(p.flags.has("r5") ? ["r6-on"] : [])] : [])
+      .map((flag) => ["Ciri can wait a bit. ", whyHeld(flag, p.flags)])
+      .filter(([, w]) => w)
+      .slice(0, 1),
+  ];
   const found = secrets.filter(([id]) => p.flags.has(id)).length;
-  const closed = cases.filter((q) => isDone(q, p)).length;
   const got = tapes.filter(([id]) => p.flags.has(id)).length;
   return (
     <div>
       <p className="panel-place">Missions</p>
-      <h2 tabIndex={-1}>What’s left tonight.</h2>
+      <h2 tabIndex={-1}>What I’ve written down.</h2>
       <p className="panel-task">
-        Follow one and gold dots will lead you to it. You can switch whenever
-        you like, and nothing here runs out of time.
+        {only
+          ? "One thing at a time."
+          : "Nothing here runs out of time. Press Follow and gold dots will lead you there. Follow nothing, and you can just walk around."}
       </p>
-      <ul className="missions">
-        {list(
-          isOpen(last, p)
-            ? [last]
-            : isOpen(opening, p) && !isDone(opening, p)
-              ? [opening, main]
-              : [main],
-        )}
-      </ul>
-      {later.length > 0 && (
+      {back && (
         <>
-          <h3 className="panel-sub">Tonight</h3>
-          <ul className="missions">{list(later)}</ul>
+          <h3 className="panel-sub">Where I left off</h3>
+          <div className="go-list">
+            <button type="button" className="is-visit" onClick={() => onFollow(back.id)}>
+              Resume “{titleOf(back, p)}”
+            </button>
+          </div>
         </>
       )}
-      <h3 className="panel-sub">Theresa, at the mill</h3>
-      <ul className="missions">
-        {list(hers)}
-        {hers.length < theresa.length && (
-          <li className="mission is-later">
-            {theresa.length - hers.length} more after this one
-          </li>
-        )}
-        {["t3-on", "t4-on", "t5-on"]
-          .filter((flag, i) => p.flags.has(`t${i + 2}`))
-          .map((flag) => whyHeld(flag, p.flags))
-          .filter(Boolean)
-          .slice(0, 1)
-          .map((w) => (
-            <li className="mission is-later" key={w.text}>
-              There’s no hurry with Theresa. {w.text}
-            </li>
-          ))}
-      </ul>
-      <h3 className="panel-sub">People from the console</h3>
-      <ul className="missions">
-        {list([...guests, ...(isOpen(seat, p) ? [seat] : [])].filter((q) => isOpen(q, p) || isDone(q, p)))}
-        {["ciri-met", "r2-on", ...(p.flags.has("r5") ? ["r6-on"] : [])].map((flag) => whyHeld(flag, p.flags)).filter(Boolean).slice(0, 1).map((w) => (
-          <li className="mission is-later" key={w.text}>
-            Ciri: {w.text.toLowerCase().replace("theresa", "Theresa")}
-          </li>
-        ))}
-      </ul>
-      {road.length > 0 && (
+      {said.length > 0 && (
         <>
-          <h3 className="panel-sub">Ciri’s way home</h3>
+          <h3 className="panel-sub">I said I’d do this</h3>
+          <ul className="missions">{list(said)}</ul>
+        </>
+      )}
+      {(word.length > 0 || wait.length > 0) && (
+        <>
+          <h3 className="panel-sub">Things I’ve heard</h3>
           <ul className="missions">
-            {list(road)}
-            {road.length < journey.length && (
-              <li className="mission is-later">
-                {journey.length - road.length} more after this one
+            {list(word)}
+            {wait.map(([who, w]) => (
+              <li className="mission is-later" key={w.text}>
+                {who}
+                {w.text}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {(up.length > 0 || lost) && (
+        <>
+          <h3 className="panel-sub">Who’s still up</h3>
+          <ul className="missions">
+            {up.map(({ q, who }) => {
+              const table = who.startsWith("table:");
+              const name = table ? "" : nameOf(who.slice(4), p.flags);
+              return (
+                <li className="mission" key={q.id}>
+                  <p className="mission-step">{table ? "There are chairs out by the satay stall." : `${name}. I haven’t stopped to ask.`}</p>
+                  <div className="go-list">
+                    <button type="button" aria-label={`Follow: ${table ? "the chairs by the stall" : name}`} onClick={() => onFollow(q.id)}>
+                      Follow
+                    </button>
+                    <button type="button" className="is-visit" aria-label={`Take me there: ${table ? "the satay stall" : name}`} onClick={() => onLead(q)}>
+                      Take me there
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+            {lost && (
+              <li className="mission">
+                <p className="mission-step">Nobody’s asked me for anything. I could go and see who’s up.</p>
+                <div className="go-list">
+                  <button type="button" className="is-visit" onClick={() => onLead(lost)}>
+                    Take a walk
+                  </button>
+                </div>
               </li>
             )}
           </ul>
         </>
       )}
-      <h3 className="panel-sub">
-        Favours, {favours.filter((q) => isDone(q, p)).length} of{" "}
-        {favours.length} done
-      </h3>
-      <ul className="missions">
-        {list(asked)}
-        {asked.length < favours.length && (
-          <li className="mission is-later">
-            More people will ask as the night goes on
-          </li>
-        )}
-      </ul>
-      <h3 className="panel-sub">
-        Cases, {closed} of {cases.length} closed
-      </h3>
-      <ul className="missions">{list(taken)}</ul>
-      {taken.length < cases.length && (
-        <div className="go-list">
-          <button type="button" onClick={() => onOpen("board")}>
-            Read the notice board
-          </button>
-        </div>
+      {!only && <h3 className="panel-sub">My own work</h3>}
+      <ul className="missions">{list(own)}</ul>
+      {ended.length > 0 && (
+        <details className="mission-old">
+          <summary>Finished</summary>
+          <ul className="missions">
+            {ended.map((q) => (
+              <li className="mission is-done" key={q.id}>
+                <div>
+                  <h4>{q.title}</h4>
+                  {q.from && <em>{q.from}</em>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
-      <h3 className="panel-sub">Errands</h3>
-      <ul className="missions">{list(errands)}</ul>
+      <div className="go-list">
+        <button type="button" onClick={() => onOpen("board")}>
+          Read the notice board
+        </button>
+      </div>
       <h3 className="panel-sub">
         People, {Object.keys(folk).filter((id) => isMet(id, p.flags)).length} of{" "}
         {Object.keys(folk).length} met
@@ -310,6 +326,7 @@ export function Missions({ p, track, onFollow, onLead, onOpen }) {
 const PINS = [
   ["Archive", 184, 150, "visit", "archive"],
   ["My place", 544, 150, "visit", "home"],
+  ["The lane", 765, 118, "visit", "lane"],
   ["Warung kopi", 928, 150, "visit", "warung"],
   ["Photo studio", 1216, 150, "go", "photo"],
   ["Mailbox", 470, 370, "go", "mail"],
@@ -323,6 +340,7 @@ const PLACES = [
   ["gallery", "The gallery, behind my place"],
   ["archive", "Archive"],
   ["warung", "Warung kopi"],
+  ["lane", "The lane, up the steps"],
 ];
 export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
   const [src] = useState(() => town.map());
@@ -385,7 +403,7 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
             src={src}
             alt="The street seen from above, from the archive on the left to the flats on the right"
           />
-          {PINS.map(([name, px, py, kind, to]) => (
+          {PINS.filter(([, , , , to]) => to !== "lane" || p.flags.has("in-lane")).map(([name, px, py, kind, to]) => (
             <button
               type="button"
               key={name}
@@ -410,7 +428,7 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
         </div>
       </div>
       <ul className="place-list">
-        {PLACES.map(([id, name]) => {
+        {PLACES.filter(([id]) => id !== "lane" || p.flags.has("in-lane")).map(([id, name]) => {
           const lost = receipts.filter(
             (r) => RECEIPTS[r.id][0] === id && !p.receipts.has(r.id),
           ).length;
@@ -670,13 +688,13 @@ const SHELF = [
   ],
   [
     "The Evil Within",
-    "Sebastian is at the end of the street. The house behind the fourth stall is his kind of house.",
+    "On the computer, behind the spreadsheet. Sebastian is at the end of the street. The house behind the fourth stall is his kind of house.",
   ],
-  ["The Coffin of Andy and Leyley", "Andrew and Ashley are in flat 302."],
+  ["The Coffin of Andy and Leyley", "The other window on the computer. Andrew and Ashley are in flat 302."],
   ["Five Nights at Freddy’s", "Ask the night guard about his shift."],
   ["Hellraiser", "The courier has a box he’d like to lose."],
-  ["Berserk", "Something tall walks the field behind that box."],
-  ["Monster", "Read the archivist’s visitors’ book."],
+  ["Berserk", "A book, open and face down on the shelf. Something tall walks the field behind that box."],
+  ["Monster", "The other book, face down as well. Read the archivist’s visitors’ book."],
 ];
 // Who is where right now, and not where they were when he bought the game.
 const shelfText = (name, text, p) =>
@@ -722,7 +740,7 @@ export function Console({ p, onVisit, onLoad }) {
       <p className="panel-place">The console, still on</p>
       <h2 tabIndex={-1}>Some of them got out.</h2>
       <p className="panel-task">
-        I paused it and went out to post a letter. Now there’s a woman with a
+        I paused them all and went out to post a letter. Now there’s a woman with a
         sword on my street, and I’d rather not explain that to the guard.
       </p>
       <ul className="discs">
@@ -742,7 +760,7 @@ export function Console({ p, onVisit, onLoad }) {
           Load: Friday afternoon
         </button>
       )}
-      <h3 className="panel-sub">Also on the shelf</h3>
+      <h3 className="panel-sub">Also in this room</h3>
       <dl className="shelf">
         {SHELF.map(([name, text]) => (
           <div key={name}>

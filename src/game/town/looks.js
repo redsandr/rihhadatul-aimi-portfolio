@@ -7,6 +7,7 @@ const has = (t, f) => t.flags.has(f);
 const STORY = {
   ciri: [["hurt", (t) => has(t, "r4") && !has(t, "r5") && !has(t, "r5-tended")], ["plaster", (t) => (has(t, "r5") || has(t, "r5-tended")) && !has(t, "r6-won")]],
 };
+const sore = (t, id) => (STORY[id] || []).some(([, when]) => when(t));
 // How long each of them stays, in seconds.
 const LASTS = { hurt: 260, sauce: 200, sweat: 45, wet: 26, flour: 240, mud: 200, snow: 16, plaster: 400 };
 // Nobody has told these two that it's cold.
@@ -41,6 +42,8 @@ export function looks(t, id) {
 export function bodyOf(t, id, mood, on) {
   if ((t.chews?.[id] || 0) > t.time) return "eating";
   if (on.includes("hurt") && id !== "sebas" && /^(tired|scared)$/.test(mood)) return "hurt";
+  // Laughing hurts. It gets as far as a smile.
+  if (sore(t, id) && /^(laughing|excited)$/.test(mood)) return "warm";
   if (mood === "calm" && t.wx?.cold > 0.85 && freezing(t, id)) return "cold";
   return mood;
 }

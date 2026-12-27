@@ -2,9 +2,20 @@
 // don't become friends inside one conversation: something has to go by first.
 export const BEATS = ["t1", "case-seb", "case-ciri", "r1", "sa", "t2", "w1", "sp1", "r2", "sp2", "r3", "t3", "r4", "r5", "t4", "wt", "sp3", "r6", "kn", "t5", "sp4", "t6", "sk", "t7", "sp5", "w2", "cf"];
 export const beat = (flags) => BEATS.filter((f) => flags.has(f)).length;
+// Doors he has gone through since the prologue. Standing about doesn’t count, and
+// neither does somebody else’s story.
+export const doors = (vars) => Number(vars?.paw?.doors) || 0;
+export const ago = (vars, key, id) => (vars?.[key]?.[id] === undefined ? Infinity : doors(vars) - vars[key][id]);
+// Neighbours who only ask that he goes away and comes back another time. The
+// rest of the street still goes by the main story, until their turn comes.
+//   evening  before the two of them spend one together
+//   gift     before the one right thing can be found (0: he said “not tomorrow”)
+export const OWN = { cook: { evening: 5, gift: 5 }, nurse: { evening: 4, gift: 0 } };
 // Has enough of the night passed since the last thing between the two of them?
 // A save from before anybody kept count has waited long enough.
-export const rested = (id, { flags, vars }, n) => {
+export const rested = (id, { flags, vars }, what) => {
+  if (OWN[id]) return flags.has("posted") || ago(vars, "went", id) >= OWN[id][what];
+  const n = WAIT[what];
   const at = vars?.since?.[id];
   return at === undefined || flags.has("posted") || beat(flags) >= at + n;
 };
@@ -16,4 +27,19 @@ const SETTLE = [
   "I don’t want to be the man who’s always here. I’ll look in again later tonight.",
   "Something’s started there. If I poke it, it’ll stop. Later.",
 ];
-export const settle = (id) => SETTLE[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % SETTLE.length];
+// The same, for whoever only wants to see him again some other time.
+const AGAIN = "That was enough for one visit. I’ll look in again next time I’m passing.";
+export const settle = (id) => (OWN[id] ? AGAIN : null) || SETTLE[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % SETTLE.length];
+// The errand that can’t wait, if he’s on one.
+const RUSH = [
+  ["r4", "r4-met", "r4"],
+  ["r5", "r4", "r5"],
+  ["wt", "wt-1", "wt-up"],
+  ["r6", "r6-on", "r6"],
+  ["t1", "t1-late", "t1-sate"],
+];
+export const rushing = (flags) => {
+  if (flags.has("posted")) return null;
+  const now = RUSH.find(([id, from, to]) => flags.has(from) && !flags.has(to) && !flags.has(id) && !(id === "wt" && flags.has("r6-on")));
+  return now ? now[0] : null;
+};

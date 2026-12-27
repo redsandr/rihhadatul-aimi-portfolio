@@ -5,6 +5,7 @@ import { THINGS_AT } from "./kota.data.js";
 import { TREES_AT } from "./pohon.data.js";
 import { WORLD_AT } from "./perabot.data.js";
 import { ODD_AT } from "./ganjil.data.js";
+import { LANE_AT } from "./gang.data.js";
 
 const files = import.meta.glob("../art/kota/*.webp", { eager: true, query: "?url", import: "default" });
 const pics = {};
@@ -36,6 +37,7 @@ export const thing = (id, below = 0) => cutOut("barang", THINGS_AT[id], below);
 export const tree = (id) => cutOut("pohon", TREES_AT[id]);
 export const gear = (id) => cutOut("perabot", WORLD_AT[id]);
 export const odd = (id) => cutOut("ganjil", ODD_AT[id]);
+export const lane = (id) => cutOut("gangbarang", LANE_AT[id]);
 
 // What is on the other side of a window: the street's own hour and weather.
 // "sea" looks out over the road from upstairs, "roofs" is the back of the town.

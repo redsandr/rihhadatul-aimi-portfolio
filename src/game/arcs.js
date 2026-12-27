@@ -113,7 +113,7 @@ export const arcs = {
         > ... Lots of people have blue.
         [calm] Sure. And by the door?
         > My other coat. The one with the hood. It’s wet.
-        [calm] It hasn’t rained on your side of the street.
+        [calm] Wet from what?
         ? It’s an old coat. It holds water. => [tired] That’s the worst alibi I ever heard, and I’ve heard “I was with my twin”.
         ? I water the plants in it. => [laughing] In the DARK?
         ? Say nothing. => [calm] ... Yeah. That’s what I’d have said.
@@ -896,7 +896,7 @@ export const more = [
       ask("Ask the driver for petrol and oil", "driver", "wk-gas", "street"),
       { text: "Mix the oil in, by the motorbike", at: { bike: true }, done: f("bk-fixed") },
       ask("Get a packet of Whiskas from the coffee man", "barista", "wk-bag", "warung"),
-      { text: "Keep the promise", at: { scene: "home", x: 296, y: 250 }, done: f("wk") },
+      { text: "Keep the promise", at: { scene: "home", x: 296, y: 326 }, done: f("wk") },
     ],
   },
   {

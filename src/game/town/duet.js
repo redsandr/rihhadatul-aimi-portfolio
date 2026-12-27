@@ -1,6 +1,8 @@
 // Things two people do together. One movement, drawn as one: the hand arrives
 // where the other one is, and the other one answers it. A play calls these with
 // `yield*`, and anybody can be either of the two.
+import { facing } from "./where.js";
+
 const EVEN = { hand: [-1, -20], lean: 0, squash: 0, dx: 0, legs: { sink: 0, front: 4, back: -4 } };
 const ease = (k) => k * k * (3 - 2 * k);
 const mix = (a, b, k) => a + (b - a) * k;
@@ -33,37 +35,26 @@ const later = (sec, f) => (dt) => (sec -= dt) <= 0 && f(dt);
 const drops = (...ps) => ps.forEach((p) => (p.act = null));
 // Close enough to touch, on whichever side they already are.
 function* meets(t, a, b, gap, pace = 62) {
-  const [goes, stays] = a.sit ? [b, a] : [a, b];
-  // On the side they already are, unless there's something in the way.
-  const near = goes.x <= stays.x ? -1 : 1;
-  const spot = (s) => t.free(stays.x + s * gap, stays.y + (stays.sit ? 5 : -1));
-  const off = (s) => Math.hypot(spot(s).x - stays.x - s * gap, spot(s).y - stays.y);
-  const side = off(near) > 12 && off(-near) < off(near) ? -near : near;
-  const to = spot(side);
-  let wait = 3;
-  const walk = Math.hypot(goes.x - to.x, goes.y - to.y) > 3 ? t.goes(goes, to.x, to.y, pace) : null;
+  let [goes, stays] = a.sit ? [b, a] : [a, b];
+  let to = facing(t, goes, stays, gap);
+  // Whoever has no room to move lets the other one do it.
+  if (!to && !stays.sit && (to = facing(t, stays, goes, gap))) [goes, stays] = [stays, goes];
+  let wait = 7;
+  const walk = to && Math.hypot(goes.x - to.x, goes.y - to.y) > 3 ? t.goes(goes, to.x, to.y, pace) : null;
   if (walk) yield (dt) => (wait -= dt) < 0 || walk(dt);
   // Whichever side that turned out to be, they look at each other.
+  if (!to && Math.abs(goes.y - stays.y) > Math.abs(goes.x - stays.x)) {
+    // A counter or a table between them: across it, then, from where they are.
+    const up = goes.y > stays.y;
+    Object.assign(goes, { face: up ? "up" : "down", step: 0, moving: false });
+    if (!stays.sit) stays.face = up ? "down" : "up";
+    return;
+  }
   const west = goes.x <= stays.x;
   Object.assign(goes, { face: west ? "right" : "left", step: 0, moving: false });
   if (!stays.sit) stays.face = west ? "left" : "right";
 }
 
-// A hand down, a hand up, and one of them pulls.
-export function* helpUp(t, a, b) {
-  yield* meets(t, a, b, 25);
-  yield into(a, { hand: [16, -19], lean: 9, legs: { sink: 8, front: 11, back: -9 } }, 0.5);
-  yield 0.35;
-  t.on.sound("cloth");
-  b.lying = false;
-  Object.assign(b, { sit: null, above: 0 });
-  b.act = { ...EVEN, kind: "pose", hand: [12, -16], lean: 8, legs: { sink: 13, front: 12, back: -10 } };
-  yield all(into(b, { hand: [11, -27], lean: 2, legs: { sink: 0, front: 6, back: -5 } }, 0.65), into(a, { hand: [11, -27], lean: -6, legs: { sink: 3, front: 8, back: -12 } }, 0.65));
-  t.on.sound("step");
-  yield 0.3;
-  yield all(into(a, EVEN, 0.35), into(b, EVEN, 0.35));
-  drops(a, b);
-}
 // Up on his back, all the way there, and down again on `seat`. He goes down on
 // one knee for it, both times.
 export function* carries(t, a, b, x, y, { pace = 40, seat = null, way = 0 } = {}) {

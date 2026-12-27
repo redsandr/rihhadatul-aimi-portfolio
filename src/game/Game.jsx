@@ -1,7 +1,9 @@
 import Bag from "./Bag.jsx";
+import { AskAgain, SaveBox } from "./Save.jsx";
+import { FRIEND, dayOf } from "./prologue.js";
 import { carried } from "./bag.js";
 import { goodFor, learned } from "./kit.js";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import {
   artworks,
   claimById,
@@ -16,9 +18,9 @@ import {
 import { ContactBlock, Evidence, Resumes } from "./Evidence.jsx";
 import { ProfilePanel } from "./Profile.jsx";
 import { puzzles } from "./puzzles.jsx";
-import { useProgress } from "./progress.js";
+import { LAB, useProgress } from "./progress.js";
 import { hasMusic, moment, setMusic, tune } from "./music.js";
-import { beds, engine, isMuted, mood, play, setMuted, unlock } from "./sfx.js";
+import { beds, engine, isMuted, mood, play, ready as stock, setMuted, space, unlock } from "./sfx.js";
 import {
   Board,
   Console,
@@ -43,15 +45,20 @@ import { Cutting, Hum, Jar, Mix, Shells, Sketch, Straight, Wayside } from "./Gam
 import { Dialogue, FolkTalk } from "./Talk.jsx";
 import { Beat, Grill, MapFix, Signpost, Stars } from "./Trips.jsx";
 import { friends, trusts, whose } from "./bonds.js";
-import { beat } from "./pace.js";
+import { beat, doors } from "./pace.js";
 import { TABLES } from "./Friends.jsx";
+import { Dominoes } from "./Dominoes.jsx";
+import { Skewers } from "./Skewers.jsx";
 import { dance } from "./town/dance.js";
+import { preps } from "./town/dagangan.js";
+import { plate, returned, wraps } from "./town/piring.js";
 import Film from "./Film.jsx";
 import { post } from "./town/friday.js";
 import { FILMS } from "./films.js";
 import { canPost, unfinished, whyHeld } from "./order.js";
 import { Notebook } from "./Notebook.jsx";
 import { callOf, folk, nameOf } from "./talk.js";
+import { awaited, heard as knows, lineOf, noted, rush, spots, titleOf } from "./heard.js";
 import { ART_SCENES, NOTE, artOf } from "./town/art.js";
 import { fetchFace } from "./town/muka.js";
 import { Town } from "./town/Town.js";
@@ -61,6 +68,8 @@ const total = claims.length;
 const receiptById = Object.fromEntries(receipts.map((r) => [r.id, r]));
 // Rooms you can walk out of at any time, and where that puts you.
 // Danced out in the town itself, so the panel only takes the bottom of it.
+// The test room. It isn’t in the version that goes online.
+const Uji = import.meta.env.DEV ? lazy(() => import("./uji/Uji.jsx")) : null;
 const DANCES = ["dance", "with-nenek", "stance"];
 const wayOut = {
   inside: ["gallery", "Wake up"],
@@ -69,6 +78,7 @@ const wayOut = {
   mill: ["home", "Leave the mill"],
   ward: ["home", "Switch the console off"],
   dungeon: ["home", "Switch the console off"],
+  lane: ["street", "Go down the steps"],
   crossroad: ["street", "Back to town"],
   forest: ["crossroad", "Leave the forest"],
   hill: ["crossroad", "Walk down the hill"],
@@ -77,6 +87,8 @@ const titles = {
   receipts: "Receipts",
   photo: "File on Sebas",
   map: "Map",
+  domino: "Dominoes",
+  skewers: "Satay sticks",
   mail: "Mailbox",
   missions: "Missions",
   bag: "Bag",
@@ -100,7 +112,7 @@ const titles = {
   jar: "What’s in the jar",
   cutting: "The mint",
   way: "On the road",
-  note: "Three unread messages",
+  note: `Four messages from ${FRIEND}`,
 };
 // These bring their own sound, or need the quiet.
 const cues = {
@@ -123,6 +135,8 @@ const verbs = {
   "door:gallery": "Go into the gallery",
   "door:warung": "Go into the warung",
   "door:flat": "Go up to the flats",
+  "door:lane": "Take the steps up",
+  "edge:warung": "Go in at the back",
   "edge:crossroad": "Take the road to the crossroad",
   "edge:street": "Walk back into town",
   "edge:forest": "Go north, into the forest",
@@ -651,6 +665,8 @@ export default function Game() {
   const progress = useProgress();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
+  // What the first page is asking: about starting over, or about the save.
+  const [ask, setAsk] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [near, setNear] = useState(null);
   const [nearVerb, setNearVerb] = useState(null);
@@ -669,6 +685,9 @@ export default function Game() {
   const [reel, setReel] = useState(null);
   const [lens, setLens] = useState(false);
   const [menu, setMenu] = useState(false);
+  // What he is holding from close by, and what can be done with it.
+  const [bench, setBench] = useState(null);
+  const [cutting, setCutting] = useState(false);
   useEffect(() => setMenu(false), [open, scene, playing]);
   const [hint, setHint] = useState(false);
   const [riding, setRiding] = useState(false);
@@ -691,8 +710,16 @@ export default function Game() {
     vars: progress.vars,
   };
   const friday = Number(progress.vars.fri) || 0;
-  const quest = questById[friday ? "fri" : progress.track] || questById.main;
-  const step = stepOf(quest, p);
+  // Before the lightning there is only his room, and nobody to ask anything.
+  const normal = dayOf(p.flags);
+  // For part of one evening there is somebody else in the corner.
+  const hers = normal?.id === "thu" && ((p.flags.has("thu-out") && !p.flags.has("thu-storm")) || p.flags.has("thu-g2"));
+  const paws = useMemo(() => (hers && world.current?.headOf("lyusha")) || null, [hers, chip]);
+  // Nothing, unless he has asked to be led somewhere or somebody needs him now.
+  const hurry = normal || friday ? null : rush(p.flags);
+  const early = p.flags.has("pro-on") && !p.flags.has("pro");
+  const quest = normal || (friday ? questById.fri : early ? questById.pro : hurry || questById[progress.track]) || null;
+  const step = quest && stepOf(quest, p);
   const goal =
     step && (typeof step.at === "function" ? step.at(p, scene) : step.at);
   const count = step?.count?.(p);
@@ -705,9 +732,20 @@ export default function Game() {
   const flag = (id) => world.current?.on.flag(id);
   const follow = (id) => {
     progress.follow(id);
+    if (progress.vars.paused) world.current?.set("paused", null);
     play("tap");
   };
+  // Following something is asking to see where it is, so that comes at once.
+  const onFollow = (id) => {
+    follow(id);
+    close();
+  };
+  // A line in the notes he hasn't looked at yet. One dot, however many.
+  const lines = normal || friday || early ? [] : noted(p).filter((q) => q.kind !== "main");
+  const unread = lines.some((q) => !(progress.vars.noted || []).includes(q.id));
 
+  // What comes after the played days.
+  const soon = useRef(() => {});
   const live = useRef({});
   live.current = {
     near,
@@ -719,6 +757,8 @@ export default function Game() {
     lens,
     scene,
     flags: p.flags,
+    normal,
+    p,
   };
   const newThings = carried(p.flags).filter(
     (t) => !(progress.vars.seen || []).includes(t.id),
@@ -737,6 +777,10 @@ export default function Game() {
     // The guard's monitor works for whoever sits down, with or without a job.
     if (id === "night") flag("go-night");
     if (id === "night" || id === "name") flag(`in-${id}`);
+    // Seen from now on: every line that's in there.
+    if (id === "missions") world.current?.set("noted", noted(live.current.p).map((q) => q.id));
+    // Two of the discs have somebody in them who needs a hand.
+    if (id === "console" && live.current.flags.has("pro")) for (const k of ["fran", "dungeon"]) if (isOpen(questById[k], live.current.p)) flag(`k-${k}`);
     if (id.startsWith("pass-")) {
       const i = Number(id.slice(5));
       setPapers((list) => (list.includes(i) ? list : [...list, i]));
@@ -781,6 +825,7 @@ export default function Game() {
         world.current = new Town(canvas.current, {
           media,
           bubbles: bubbles.current,
+          vars: progress.vars,
           reduced: window.matchMedia("(prefers-reduced-motion: reduce)")
             .matches,
           on: {
@@ -797,15 +842,21 @@ export default function Game() {
             engine,
             tune,
             beds,
+            space,
+            stock,
             ride: setRiding,
             mood,
             action: setAction,
             vitals: setFight,
+            outfit: () => setChip(world.current?.headOf("sebas", "calm", false, false, true, true)),
             vars: progress.keep,
             trip: setTrip,
             dream: setDreaming,
             lens: setLens,
             film: (id, done) => setReel({ id, done }),
+            bench: setBench,
+            cut: setCutting,
+            day: () => soon.current(),
             flag: (id) => progress.add("flags", id),
             receipt: (id) => {
               play("paper");
@@ -817,7 +868,6 @@ export default function Game() {
         });
         if (import.meta.env.DEV) window.__town = world.current;
         world.current.setFlags(new Set(progress.flags));
-        world.current.setVars(progress.vars);
         sync();
       } catch (error) {
         console.error(error);
@@ -842,12 +892,17 @@ export default function Game() {
     const fresh = progress.flags.filter((id) => !was.flags.has(id));
     // When something last happened between them, counted in how far the night is.
     const moved = [...new Set(fresh.map(whose).filter(Boolean))];
-    if (moved.length)
-      world.current.set("since", { ...world.current.vars.since, ...Object.fromEntries(moved.map((id) => [id, beat(p.flags)])) });
+    if (moved.length) {
+      const { vars } = world.current;
+      world.current.set("since", { ...vars.since, ...Object.fromEntries(moved.map((id) => [id, beat(p.flags)])) });
+      world.current.set("went", { ...vars.went, ...Object.fromEntries(moved.map((id) => [id, doors(vars)])) });
+    }
     // Another stamp in the notebook.
     for (const f of fresh) {
       const [, kind, who] = f.match(/^(met|name|brave)-(\w+)$/) || [];
       if (!friends[who]) continue;
+      // One plate of satay isn't a friendship. The page is there when he looks.
+      if (f === "met-cook" && p.flags.has("pro") && world.current.cut) continue;
       play("stamp");
       setPage(who);
       tell(
@@ -865,7 +920,7 @@ export default function Game() {
     }
     // Something changed hands. Say so once the talking is over.
     const had = new Set(carried(was.flags).map((t) => t.id));
-    const got = carried(p.flags).filter((t) => !had.has(t.id));
+    const got = carried(p.flags).filter((t) => !had.has(t.id) && !t.quiet);
     if (got.length) {
       play("cloth");
       tell(
@@ -876,14 +931,14 @@ export default function Game() {
     }
     let track = progress.track;
     for (const id of fresh) {
+      // Saying yes to somebody puts it in the notes, and that's all it does.
       const q = questById[starts[id]];
-      // Trying the guard's monitor is not a promise to him.
-      if (id === "go-night" || friday) continue;
-      if (q && !closed.has(q.id) && isOpen(q, p) && track !== q.id) {
-        track = q.id;
-        play("quest");
-        tell(q.title, "New mission", "Follow the gold dots.");
+      if (q && id !== "w2" && !friday && !progress.vars.wrote && !closed.has(q.id) && isOpen(q, p)) {
+        world.current.set("wrote", 1);
+        tell("It’s in my notes", null, "Open Missions if you’d like to be led there.");
       }
+      // Finding her is the end of a bad ten minutes, and not a prize.
+      if (id === "s-cat" && p.flags.has("pro-on")) continue;
       if (secrets.some(([s]) => s === id)) {
         play("secret");
         tell(
@@ -894,6 +949,12 @@ export default function Game() {
     }
     for (const id of closed) {
       if (was.closed.has(id)) continue;
+      if (id === "pro") {
+        if (fresh.includes("pro-seen") || p.flags.has("s-cat")) tell("Lyusha’s safe.");
+        continue;
+      }
+      // Something he only heard about, or a day that's over.
+      if (id === "warm") continue;
       const tape = fresh.map((f) => tapes.find(([t]) => t === f)).find(Boolean);
       play("finished");
       if (tape) setTimeout(() => play("tape"), 1500);
@@ -903,23 +964,32 @@ export default function Game() {
         tape ? `You got a tape: “${tape[1]}”` : null,
       );
     }
-    if (closed.has(track)) {
-      const next =
-        quests.find(
-          (q) =>
-            q.needs === track && q.chain && isOpen(q, p) && !closed.has(q.id),
-        ) || questById.main;
-      track = closed.has(next.id)
-        ? (
-            quests.find((q) => !closed.has(q.id) && isOpen(q, p)) ||
-            questById.main
-          ).id
-        : next.id;
+    // Done is done. What comes next is waiting where it is, and he can go there
+    // or ask for it.
+    if (closed.has(track)) track = null;
+    // Whatever he was in the middle of when somebody needed him is kept, and he
+    // picks it up again himself.
+    const rushed = rush(was.flags);
+    if (rushed && !hurry && track && track !== rushed.id) {
+      world.current.set("paused", track);
+      track = null;
     }
-    // Until the cat is found, nothing else is the mission.
-    if (p.flags.has("pro-on") && !p.flags.has("pro")) track = "pro";
     if (track !== progress.track) progress.follow(track);
   }, [progress.flags, progress.done, progress.receipts]);
+  // Whoever he has promised something will still talk to him about it.
+  useEffect(() => {
+    if (world.current) world.current.awaited = awaited(p);
+  }, [progress.flags, progress.done, ready]);
+  // Walking past somebody who clearly wants something is worth a line.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setInterval(() => {
+      const { p: now, normal: day, open: busy } = live.current;
+      if (day || busy || Number(now.vars.fri) || !now.flags.has("pro")) return;
+      for (const id of spots(world.current?.around() || [], now)) flag(id);
+    }, 1100);
+    return () => clearInterval(timer);
+  }, [playing]);
 
   // Tell the town how much of its corner the mission box covers.
   useEffect(() => {
@@ -931,7 +1001,7 @@ export default function Game() {
         : [0, 0];
   });
   // It says its piece, then folds itself up. A tap opens it again.
-  const saying = `${quest.id} ${step?.text}`;
+  const saying = `${quest?.id} ${step?.text}`;
   useEffect(() => setSlim(false), [saying]);
   useEffect(() => {
     if (slim || open || !playing) return;
@@ -941,7 +1011,7 @@ export default function Game() {
   // His face in the corner is the one from his conversations.
   useEffect(() => {
     if (!ready) return;
-    const set = () => setChip(world.current?.headOf("sebas", "calm", false, false, true));
+    const set = () => setChip(world.current?.headOf("sebas", "calm", false, false, true, true));
     set();
     fetchFace("sebas").then(set);
   }, [ready]);
@@ -1042,6 +1112,11 @@ export default function Game() {
         world.current?.swing();
       }
       if (e.repeat) return;
+      if (now.normal) {
+        if (e.code === "KeyN") toggleSound();
+        if (e.code === "KeyB") toggleMusic();
+        return;
+      }
       if (e.code === "KeyM") show("map");
       if (e.code === "KeyI") show("bag");
       if (e.code === "KeyJ") show("missions");
@@ -1086,10 +1161,42 @@ export default function Game() {
       world.current.endTrip();
       world.current.duos = {};
       world.current.loose = null;
+      world.current.stray.gift = null;
     }
-    // The first time, the night begins with a letter.
-    if (again || !started) return setReel({ id: "thursday" });
+    // It begins two evenings earlier, with nothing the matter.
+    if (again || !started) {
+      flag("tue");
+    }
     begin();
+  };
+  // The days before it, for whoever has already had them.
+  const skip = () => {
+    unlock();
+    world.current?.endCut();
+    if (normal?.id === "thu") return eleventh();
+    flag("tue-end");
+    flag("wed-end");
+    begin();
+  };
+  // The night the cat goes out, by way of the ten before it or straight there.
+  const eleventh = () => {
+    flag("thu-end");
+    flag("pro-on");
+    progress.follow("pro");
+    begin();
+    world.current.think("Yesterday was Thursday. Today’s Thursday. One of those can’t be right. ... The mill’s still on. I’ll just look in for a minute.");
+  };
+  soon.current = eleventh;
+  // Straight to the six claims, for anybody who only has a minute.
+  const brief = () => {
+    unlock();
+    world.current?.endCut();
+    flag("thu-end");
+    flag("pro");
+    // They asked for the claims, so those are what the dots lead to.
+    progress.follow("main");
+    begin();
+    setOpen("sebas");
   };
   const begin = () => {
     setPlaying(true);
@@ -1105,19 +1212,6 @@ export default function Game() {
       return done({ ...memo, skipped: !whole });
     }
     begin();
-    if (whole) {
-      flag("pro-on");
-      progress.follow("pro");
-      const w = world.current;
-      w.swap("home");
-      Object.assign(w.me, w.free(250, 214), { face: "down" });
-      w.snap();
-      w.think("Eleven nights of Thursday. The mill’s still on. I’ll just look in for a minute.");
-    } else {
-      // Straight to the six claims, for anybody who only has a minute.
-      flag("pro");
-      setOpen("sebas");
-    }
   };
   const leave = () => {
     setOpen(null);
@@ -1136,6 +1230,11 @@ export default function Game() {
     world.current?.hold(false);
     canvas.current?.focus({ preventScroll: true });
   };
+  const reply = (id) => {
+    unlock();
+    world.current?.choose(id);
+    canvas.current?.focus({ preventScroll: true });
+  };
   const go = (id) => {
     if (open === id) return;
     away();
@@ -1144,6 +1243,28 @@ export default function Game() {
 
   // Time together: at a table it's a panel, out in the town they simply go.
   const spend = (id) => {
+    if (id === "piring") {
+      away();
+      const w = world.current;
+      if (w?.wetness) return w.think("The stool’s soaking. Another night.");
+      return w?.direct(plate);
+    }
+    if (id === "bungkus") {
+      away();
+      return world.current?.direct(wraps);
+    }
+    if (id === "tusuk") {
+      away();
+      return world.current?.direct(preps);
+    }
+    if (id === "pulangkan") {
+      away();
+      return world.current?.direct(returned);
+    }
+    if (id.startsWith("cat-")) {
+      away();
+      return world.current?.tend(id.slice(4));
+    }
     // This one is danced out there, under the lamp, and not at a table.
     if (id === "nenek") {
       away();
@@ -1180,16 +1301,15 @@ export default function Game() {
     world.current?.lead(at);
   };
   const leadTo = (q) => {
-    progress.follow(q.id);
+    follow(q.id);
     const next = stepOf(q, p);
     lead(typeof next.at === "function" ? next.at(p, scene) : next.at);
   };
   const take = (q) => {
+    // Taking it off the board is one thing, wanting to be led there another.
+    if (p.flags.has(`go-${q.id}`)) follow(q.id);
     flag(`go-${q.id}`);
-    progress.follow(q.id);
     play("paper");
-    if (!p.flags.has(`go-${q.id}`))
-      tell(q.title, "New mission", "Follow the gold dots.");
     close();
   };
 
@@ -1247,14 +1367,16 @@ export default function Game() {
                 : finished
                   ? "Back to town"
                   : started
-                    ? `Continue, ${progress.done.length} of ${total} checked`
+                    ? normal
+                      ? "Continue"
+                      : `Continue, ${progress.done.length} of ${total} checked`
                     : "Start the night"}
             </button>
             {started && ready && (
               <button
                 type="button"
                 className="btn-dark"
-                onClick={() => start(true)}
+                onClick={() => setAsk("again")}
               >
                 Start over
               </button>
@@ -1262,12 +1384,27 @@ export default function Game() {
             <a className="btn-dark" href={website}>
               Read the website
             </a>
-            {import.meta.env.DEV && ready && (
-              <button type="button" className="btn-dark" onClick={() => setReel({ id: "letter", done: () => {} })}>
-                Preview: the seventh claim
+            {started && ready && (
+              <button type="button" className="btn-dark" aria-expanded={ask === "save"} onClick={() => setAsk(ask === "save" ? null : "save")}>
+                Save file
               </button>
             )}
+            {import.meta.env.DEV && ready && (
+              <a className="btn-dark" href={LAB ? location.pathname : "?uji"}>
+                {LAB ? "Leave the test room" : "Test room"}
+              </a>
+            )}
           </div>
+          {ask === "save" && <SaveBox kept={progress.kept} onClose={() => setAsk(null)} />}
+          {ask === "again" && (
+            <AskAgain
+              onNo={() => setAsk(null)}
+              onYes={() => {
+                setAsk(null);
+                start(true);
+              }}
+            />
+          )}
         </main>
       )}
 
@@ -1277,13 +1414,14 @@ export default function Game() {
             <button
               type="button"
               className="hud-sebas"
+              disabled={Boolean(normal)}
               onClick={() => (open === "sebas" ? close() : show("sebas"))}
               aria-expanded={open === "sebas"}
             >
-              {chip && <img src={chip} alt="" />}
+              {(paws || chip) && <img src={paws || chip} alt="" />}
               <span>
-                <strong>Sebas</strong>
-                {fight ? (
+                <strong>{paws ? "Lyusha" : "Sebas"}</strong>
+                {normal ? null : fight ? (
                   <Hearts {...fight} />
                 ) : (
                 <span
@@ -1301,16 +1439,35 @@ export default function Game() {
                 )}
               </span>
             </button>
+            {normal ? (
+              <nav aria-label="Game menu">
+                <button type="button" className="chip" onClick={skip}>
+                  Skip<span className="chip-rest"> to {normal.id === "thu" ? "the street" : "Thursday"}</span>
+                </button>
+                {normal.id === "thu" && (
+                  <button type="button" className="chip" onClick={brief}>
+                    Just the CV
+                  </button>
+                )}
+                <button type="button" className="chip" onClick={toggleSound} aria-pressed={!muted}>
+                  {muted ? "Sound off" : "Sound on"}
+                </button>
+                <button type="button" className="chip" onClick={leave}>
+                  Quit
+                </button>
+              </nav>
+            ) : (
             <nav aria-label="Game menu">
               <button
                 type="button"
-                className="chip"
+                className={unread ? "chip has-note" : "chip"}
                 onClick={() =>
                   open === "missions" ? close() : show("missions")
                 }
                 aria-expanded={open === "missions"}
               >
                 Missions
+                {unread && <i role="img" aria-label="Something new in my notes" />}
               </button>
               <button
                 type="button"
@@ -1377,6 +1534,7 @@ export default function Game() {
                 </button>
               </div>
             </nav>
+            )}
           </header>
 
           {!open && trip && !fight && (
@@ -1405,7 +1563,7 @@ export default function Game() {
               </button>
             </aside>
           )}
-          {!open && step && !fight && !trip && !dreaming && friday !== 6 && (
+          {!open && !bench && !(normal && cutting) && step && !fight && !trip && !dreaming && friday !== 6 && (
             <aside
               className={`tracker${slim ? " is-slim" : ""}${covered ? " is-clear" : ""}`}
               aria-label="Current mission"
@@ -1416,9 +1574,9 @@ export default function Game() {
                 aria-expanded={!slim}
                 onClick={() => setSlim(!slim)}
               >
-                <strong>{quest.title}</strong>
+                <strong>{knows(quest, p) || !step?.at?.npc ? titleOf(quest, p) : nameOf(step.at.npc, p.flags)}</strong>
                 <span>
-                  {step.text}
+                  {lineOf(quest, p, step)}
                   {count && (
                     <b>
                       {" "}
@@ -1444,6 +1602,18 @@ export default function Game() {
                     {goal.open ? "Open it" : "Take me there"}
                   </button>
                 )}
+              {!slim && !normal && !friday && !early && !hurry && (
+                <button
+                  type="button"
+                  className="tracker-go is-stop"
+                  onClick={() => {
+                    follow(null);
+                    canvas.current?.focus({ preventScroll: true });
+                  }}
+                >
+                  Stop following
+                </button>
+              )}
             </aside>
           )}
           {!open && (inside >= 0 || out || filming) && (
@@ -1504,7 +1674,31 @@ export default function Game() {
               }}
             />
           )}
-          {!open && (
+          {bench && (
+            <div className="bench">
+              <div aria-live="polite" className={bench.say || bench.hint ? undefined : "is-empty"}>
+                {bench.say && <p>{bench.say}</p>}
+                {bench.hint && <p className="bench-hint">{bench.hint}</p>}
+              </div>
+              {(bench.options.length > 0 || bench.leave) && (
+                <div className="bench-row">
+                  {bench.options.map(([id, label], i) => (
+                    <button key={id} type="button" className="prompt" onClick={() => reply(id)}>
+                      {!touch && <kbd>{i + 1}</kbd>}
+                      {label}
+                    </button>
+                  ))}
+                  {bench.leave && (
+                    <button type="button" className="prompt is-leave" onClick={() => reply("leave")}>
+                      {!touch && <kbd className="is-wide">Esc</kbd>}
+                      {bench.leave}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+          {!open && !bench && !(normal && cutting) && (
             <div className="hud-center">
               {action && !fight && (
                 <button
@@ -1543,8 +1737,9 @@ export default function Game() {
               ) : hint ? (
                 <p className="hint">
                   {touch
-                    ? "Tap to walk, or hold to keep going. The gold dots lead to your mission."
-                    : "Walk with WASD or the arrow keys, or click where you want to go. The gold dots lead to your mission."}
+                    ? "Tap to walk, or hold to keep going."
+                    : "Walk with WASD or the arrow keys, or click where you want to go."}
+                  {quest && " The gold dots lead the way."}
                 </p>
               ) : null}
             </div>
@@ -1562,7 +1757,7 @@ export default function Game() {
             )}
             {note && !open && (
               <div className="toast" key={note.at}>
-                <span>{note.sub}</span>
+                {note.sub && <span>{note.sub}</span>}
                 <strong>{note.title}</strong>
                 {note.more && <p>{note.more}</p>}
               </div>
@@ -1686,12 +1881,15 @@ export default function Game() {
                 {open === "bag" && (
                   <Bag
                     flags={p.flags}
+                    vars={progress.vars}
                     seen={progress.vars.seen || []}
                     onSeen={(seen) => world.current?.set("seen", seen)}
                     count={`${progress.receipts.length}/${receipts.length}`}
                     receipts={<ReceiptsPanel progress={progress} />}
                   />
                 )}
+                {open === "domino" && <Dominoes town={world.current} onClose={close} />}
+                {open === "skewers" && <Skewers town={world.current} onClose={close} />}
                 {open === "map" && (
                   <MapPanel
                     town={world.current}
@@ -1706,8 +1904,12 @@ export default function Game() {
                 {open === "missions" && (
                   <Missions
                     p={p}
-                    track={quest.id}
-                    onFollow={follow}
+                    track={quest?.id}
+                    only={normal || friday || early ? quest : null}
+                    paused={progress.vars.paused}
+                    gone={(id) => Boolean(world.current?.away(id))}
+                    onFollow={onFollow}
+                    onStop={() => follow(null)}
                     onLead={leadTo}
                     onOpen={show}
                   />
@@ -1830,6 +2032,24 @@ export default function Game() {
             </section>
           )}
         </>
+      )}
+      {Uji && LAB && ready && (
+        <Suspense>
+          <Uji
+            world={world}
+            progress={progress}
+            p={p}
+            quest={quest}
+            goal={goal}
+            playing={playing}
+            start={() => start(false)}
+            show={show}
+            use={use}
+            film={(id) => setReel({ id, done: () => {} })}
+            spend={spend}
+            lead={lead}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 // Whoever fights beside him. Ciri is never where she was: quick cuts, a spin, a
 // blink to the side. Guts is always where he was: the sword lies on his shoulder
 // until it's needed, and when something comes, it hits the flat of it.
+import { from } from "./footfall.js";
 import { dust, impact, METAL, puppet, scatter, SWING } from "./puppet.js";
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -149,7 +150,7 @@ export function assist(m, foes, prey, t, dt, fx, hit) {
   Object.assign(m, { step: 0, swing: style.swing, combo, fresh: 0, landed: false, face: turnTo(m, prey) });
   // Two quick ones, the spin, and out again.
   m.cool = (m.every || style.every) * (m.id === "ciri" && m.combo < 2 ? 0.42 : 1);
-  t.on.sound(m.id === "guts" ? "whoosh" : "swing");
+  t.on.sound(m.id === "guts" ? "whoosh" : "swing", undefined, from(t, m));
 }
 // Something is coming at one of them. True if it's stopped dead.
 export function spare(m, h, t, fx) {
@@ -159,7 +160,7 @@ export function spare(m, h, t, fx) {
     Object.assign(m, { brace: 0.55, swing: 0, step: 0, way: h.x >= m.x ? 1 : -1, block: SMALL.test(h.kind) ? "ironward" : /screen/.test(h.kind) || !h.kind ? "over" : "brace" });
     impact(fx, m.x + m.way * 16, m.y - 30, 1.1);
     scatter(fx, "spark", m.x + m.way * 18, m.y, 32, 12, m.way, 1.2);
-    t.on.sound("clang");
+    t.on.sound("block", undefined, from(t, m));
     return true;
   }
   // Teeth she turns aside. What weighs more than she does, she isn't there for.
@@ -168,7 +169,7 @@ export function spare(m, h, t, fx) {
     Object.assign(m, { parry: PARRY, swing: 0, step: 0, cool: 0.1, way: h.x >= m.x ? 1 : -1 });
     impact(fx, m.x + m.way * 16, m.y - 28, 0.8);
     scatter(fx, "spark", m.x + m.way * 16, m.y, 30, 8, m.way, 1);
-    t.on.sound("clang");
+    t.on.sound("clang", undefined, from(t, m));
     return true;
   }
   const [x, y] = h.aim || [h.x < m.x ? 1 : -1, 0];

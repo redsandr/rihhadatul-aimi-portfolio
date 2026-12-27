@@ -124,7 +124,21 @@ export function gathering(t, dt) {
       if (again) settles(t, g.p, g.spot);
       continue;
     }
-    if (t.walk(g.p, t.free(...to), dt, 88)) settles(t, g.p, g.spot);
+    if (!g.near) {
+      g.near = t.walk(g.p, t.free(...to), dt, 88);
+      continue;
+    }
+    // The last bit is between other people's knees: straight to the chair.
+    const [x, y] = g.spot[2] ? g.spot : to;
+    const [dx, dy] = [x - g.p.x, y - g.p.y];
+    const d = Math.hypot(dx, dy);
+    const go = Math.min(d, 62 * dt);
+    if (d > 1.2 && !t.reduced) {
+      Object.assign(g.p, { x: g.p.x + (dx / d) * go, y: g.p.y + (dy / d) * go, moving: true, step: (g.p.step || 0) + go });
+      g.p.face = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
+      continue;
+    }
+    settles(t, g.p, g.spot);
   }
 }
 // The one that's his.

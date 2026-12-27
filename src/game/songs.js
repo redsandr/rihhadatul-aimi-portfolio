@@ -304,6 +304,7 @@ export const SETS = {
   grave: ["elegy", "dread"],
   archive: ["archive", "dustlight"],
   mill: ["mill", "flour", "hayloft"],
+  lane: ["lane", "courtyard"],
   crossroad: ["crossroad", "milestone"],
   forest: ["forest", "roots"],
   hill: ["hill", "milky"],

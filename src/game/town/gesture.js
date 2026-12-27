@@ -22,6 +22,8 @@ const WAYS = {
   think: [1.5, (k) => [5, -39 + tap(k, 3), 3, 0, hold(k, 0.2, 0.8)]],
   trace: [1.15, (k) => [12 + Math.sin(k * 9) * 2, -26 - k * 11, 4, 0, hold(k, 0.2, 0.8)]],
   cover: [9, (k) => [3, -48, 3, 1, hold(k, 0.05, 0.95)]],
+  // Both ends of something open, drawn together from the top down.
+  mend: [2.3, (k) => [17 + Math.sin(k * 34) * 0.7, -48 + 34 * smooth((k - 0.2) / 0.56), 5, 9 * smooth((k - 0.42) / 0.34) * (1 - smooth((k - 0.84) / 0.14)), hold(k, 0.18, 0.84)]],
   // For people.
   wave: [1, (k) => [12 + Math.sin(k * 22) * 2.5, -43 - Math.cos(k * 22), -1, 0, hold(k, 0.2, 0.78)]],
   nod: [1.15, (k) => [2, -19, 2 * tap(k, 2), 2 * tap(k, 2), hold(k, 0.15, 0.8)]],

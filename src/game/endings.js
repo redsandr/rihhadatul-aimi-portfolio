@@ -496,9 +496,9 @@ const sunrise = film("The first sun", { skip: "Skip to this evening", end: "Put 
     = 4
     > I had friends who moved away. One at a time. They wrote. I was busy, and I thought I’d answer properly, later.
     ciri: [calm] And later?
-    > Later there was nobody writing. It’s nobody’s fault. I just never told them it was me.
+    > Later there was only one of them still writing. There was one on Wednesday. I’ve read it. That’s as far as I got.
     ciri: [calm] So write to them.
-    > It’s been years.
+    > It’s been years. It’d have to be a very good letter.
     ciri: [warm] I’ve been late by a hundred. They still opened the door.
     = 5
     @quiet 4
@@ -667,7 +667,7 @@ const moments = {
     (A man in a vest. The same eyebrows.)
     (“You’re out of breath,” he said. “You were always out of breath. Come in, Fikri.”)
     courier: [warm] ... I’m not in a hurry.`),
-  nurse: moment("End of shift", (b, k, t, art) => at({ ...near("street", 1010, 214, [{ id: "nurse", x: 1000, y: 246, face: "down", mood: "tired" }, { id: "sebas", x: 1026, y: 248, face: "down" }]), over: umbrella(1014, 172) })(b, k, t, art), `
+  nurse: moment("End of shift", (b, k, t, art) => at({ ...near("street", 1376, 214, [{ id: "nurse", x: 1366, y: 246, face: "down", mood: "tired" }, { id: "sebas", x: 1392, y: 248, face: "down" }]), over: umbrella(1380, 172) })(b, k, t, art), `
     nurse: [surprised] It’s light. I’ve only ever seen this from the wrong side.
     > You’re going home on time.
     nurse: [warm] They gave me days. I asked, and they said, “Oh, all right.” Three years I didn’t ask.
@@ -857,7 +857,8 @@ const goodbyes = film("Everybody goes home", { skip: "Skip to this evening", end
     (He took all three. It turns out that’s what hands are for.)` : ""}
     tenma: [shy] ... You’re welcome.
     (Then he took mine for a second, and turned it over.)
-    tenma: [warm] Steady. Good.`)),
+    tenma: [warm] Steady. Good.
+    (At home I closed the other book. The bookmark’s a receipt. It’s one of mine.)`)),
   only("case-dungeon", reel(porch([{ id: "cahara", x: 470, y: 250, mood: "smug" }, { id: "sebas", x: 524, y: 250, mood: "calm" }]), `
     cahara: [smug] Lend me the coin. One throw, for who goes first. Heads, me.
     ~ tap

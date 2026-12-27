@@ -27,8 +27,15 @@ export function footing(t) {
 export const bite = (t) => (t.wetness ? 0.5 : 1) / (t.kit.fish || 1) * (1 - t.skies.town.soak * 0.35 + t.skies.town.parch * 0.9);
 
 // From the foot of the walls down to the water, if there is any.
-export const reach = (t) => (t.scene.outdoor ? [206, 438] : [Math.round(t.scene.horizon || 236), t.scene.h]);
+export const reach = (t) => (t.scene.flat ? [Math.min(...t.scene.flat.snow.map((r) => r[1])), t.scene.bounds[3] - 6] : t.scene.outdoor ? [206, 438] : [Math.round(t.scene.horizon || 236), t.scene.h]);
 
+// A place drawn with walls in it says itself what lies flat. 0 is a wall, 1 is
+// a roof, 2 gets wet and never stands under water, 3 is floor.
+export function lies({ flat }, x, y) {
+  if (!flat) return 3;
+  const on = (list) => list.some(([a, b, c, d]) => x >= a && x < c && y >= b && y < d);
+  return on(flat.but) ? 0 : on(flat.floor) ? 3 : on(flat.wet) ? 2 : on(flat.snow) ? 1 : 0;
+}
 // ----------------------------------------------------------------- puddles
 // No list of puddles anywhere. Every bit of ground is a little higher or lower
 // than the next, grass drinks and stone doesn't, the gutter is lowest of all.
@@ -53,7 +60,7 @@ function noise(seed, sx, sy) {
   };
 }
 // The lie of the land, as “how much rain before this spot is under water”.
-function hollows(w, h, top, data, street) {
+function hollows(w, h, top, data, street, scene) {
   const [big, small, rough] = [noise(11, 74, 19), noise(29, 27, 8), noise(47, 7, 3)];
   const raw = new Float32Array(w * h).fill(9);
   const tally = new Uint32Array(400);
@@ -63,7 +70,7 @@ function hollows(w, h, top, data, street) {
       const at = (y * w + x) * 4;
       if (data[at + 3] < 200) continue;
       const [r, g, b] = [data[at], data[at + 1], data[at + 2]];
-      if (b > r * 1.42 && b > g * 1.15) continue;
+      if (scene.flat ? lies(scene, x, y + top) < 3 : b > r * 1.42 && b > g * 1.15) continue;
       const green = g > r * 1.04 && g > b * 1.02;
       const gutter = street && y + top >= GUTTER[0] && y + top <= GUTTER[1];
       const v = big(x, y) * 0.62 + small(x, y) * 0.3 + rough(x, y) * 0.08 + (green ? 0.12 : 0) - (gutter ? 0.13 : 0) + 0.2;
@@ -202,11 +209,17 @@ export function read(t) {
           else if (d < a2) a2 = d;
         }
       // Snow keeps off open water, and thins out against the walls.
-      if (b > r * 1.42 && b > g * 1.15) {
+      const kind = lies(t.scene, x, y + top);
+      if (kind === 0) {
         put(bare, at, 0, 0, 0, 255);
         continue;
       }
-      if (y < 16 && who * 16 > y) put(bare, at, 0, 0, 0, 255 * (1 - y / 16));
+      if (kind === 1) continue;
+      if (!t.scene.flat && b > r * 1.42 && b > g * 1.15) {
+        put(bare, at, 0, 0, 0, 255);
+        continue;
+      }
+      if (!t.scene.flat && y < 16 && who * 16 > y) put(bare, at, 0, 0, 0, 255 * (1 - y / 16));
       const early = who + (((x * 7 + y * 13) % 9) / 9 - 0.5) * 0.25 < 0.5;
       const green = g > r * 1.04 && g > b * 1.02;
       const earth = !green && r > b * 1.08;
@@ -222,7 +235,7 @@ export function read(t) {
     }
   for (const l of [d1, d2, w1, w2, bare]) l.g.putImageData(l.im, 0, 0);
   const gleam = noise(61, 21, 1.6);
-  const low = hollows(w, h, top, data, t.scene.outdoor);
+  const low = hollows(w, h, top, data, t.scene.outdoor, t.scene);
   return (layers = { id: t.sceneId, top, w, h, low, gleam, dry: [d1.c, d2.c], wet: [w1.c, w2.c], bare: bare.c });
 }
 export function drawGround(g, t) {
@@ -322,6 +335,16 @@ export const UNDERFOOT = {
     [white, `guard: [worried] What do I write? Nobody’s ever reported this.
       nenek: [calm] Write “cold.” Write “pretty.”
       guard: [shy] ... I’ve written “cold.”`],
+  ],
+  lane: [
+    [muddy, `nenek: [calm] The gutter’s talking again.
+      guard: [curious] What does it say?
+      nenek: [smug] That somebody ought to sweep the leaves out of it.`],
+    [warm, `student: [tired] It’s cooler on the stairs than it is in my room.
+      cook: [happy] It’s cooler in my OVEN than it is in your room!`],
+    [white, `guard: [worried] The stairs are frozen. I’ve put up a sign.
+      nenek: [curious] Where?
+      guard: [shy] ... At the bottom of the stairs. I can’t get down there.`],
   ],
   crossroad: [
     [dusty, `keeper: [worried] There’s no green left on this side. They’ve started on the sign.`],

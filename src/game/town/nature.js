@@ -3,6 +3,7 @@
 // kitten.js knows how each of these looks; this says when.
 import { deed } from "./kitten.js";
 import { low } from "./nights.js";
+import { bond } from "../lyusha.js";
 
 const any = (l) => l[Math.floor(Math.random() * l.length)];
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -10,13 +11,19 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export function startle(t) {
   const c = t.stray;
   if (t.reduced || t.bike.on || t.catHome || !t.flags.has("s-cat") || c.hide > 0) return;
-  c.hide = 5.5;
+  c.scared = t.time;
+  // Behind his legs, for less and less long. One day it's in front of them.
+  const n = bond(t.vars);
+  c.hide = [5.5, 4.4, 3, 0][n];
+  // Whatever it was doing, it isn't any more.
+  Object.assign(c, { go: false, v: 0, moving: false });
+  if (n === 3) c.dir = c.x < t.me.x ? -1 : 1;
   deed(c, "arch");
 }
 // A hand on its back. What it thinks of that depends on the evening.
 export function stroked(t, c) {
   if (t.reduced || c.v) return;
-  deed(c, any(low(t) ? ["slow", "rub", "rub"] : ["rub", "slow", "knead"]));
+  deed(c, any(low(t) ? ["slow", "rub", "rub"] : ["rub", "slow", "knead", "butt", "raise", "roll"]));
 }
 export function nature(t, c, dt, him = t.me) {
   if (t.reduced || c.v || c.deed) return;
@@ -40,11 +47,11 @@ export function nature(t, c, dt, him = t.me) {
     c.dir = him.x < c.x ? -1 : 1;
     return deed(c, any(["slow", "slow", "rub"]));
   }
-  const list = ["stretch", "scratch", "slow", "slap"];
-  if (far(c, him) < 40) list.push("rub", "slow");
-  if (t.scene.outdoor) list.push("pounce", "pounce");
-  else list.push("knead", "knead");
+  const list = ["stretch", "scratch", "slow", "slap", "yawn", "shake", "flop"];
+  if (far(c, him) < 40) list.push("rub", "slow", "beg", "butt");
+  if (t.scene.outdoor) list.push("pounce", "pounce", "chase");
+  else list.push("knead", "knead", "roll", "claw", "chase");
   const id = any(list.filter((w) => w !== c.did));
-  if (/rub|slow/.test(id)) c.dir = him.x < c.x ? -1 : 1;
+  if (/rub|slow|beg|butt/.test(id)) c.dir = him.x < c.x ? -1 : 1;
   deed(c, (c.did = id));
 }

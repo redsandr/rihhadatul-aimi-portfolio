@@ -16,21 +16,36 @@ const next = (t, key, list) => {
 // Only his head, and a blanket with somebody in it.
 const beds = {};
 export const tucked = (me, time, still) => {
-  const { shut } = me.sit.bed;
+  // `pull`: how far up the blanket is. `cat`: somebody is lying on it as well.
+  const { shut, mood = "sad", pull = 1, cat = false, grip = false } = me.sit.bed;
   const blink = !shut && !still && time % 5.2 < 0.16;
   const up = still ? 0 : Math.round(Math.sin(time * (shut ? 1.3 : 0.9)) * 0.8);
-  const key = `${shut || blink}${up}`;
+  const talk = Boolean(me.said?.talk) && !still && mood !== "sad" && Math.floor(time * 8) % 2 === 1;
+  const drop = Math.round((1 - pull) * 24);
+  const key = [shut || blink, up, mood, talk, drop, cat, grip].join();
   if (beds[key]) return beds[key];
-  const face = me.sheet.look("sad", shut || blink, false, false);
+  const face = me.sheet.look(mood, shut || blink, talk, false);
   const c = canvas(60, 74);
   const g = c.getContext("2d");
   g.imageSmoothingEnabled = false;
-  const cut = 27;
+  // The bed on the map is made, with its own blanket on. This is the same
+  // blanket, so where it has been pulled away there's only the mattress.
+  g.fillStyle = "#e4d6b4";
+  g.fillRect(3, 26, 54, 44);
+  g.fillStyle = "#cbb992";
+  g.fillRect(3, 26, 2, 44);
+  g.fillRect(55, 26, 2, 44);
+  const cut = 27 + drop;
   g.drawImage(face, 0, 0, face.width, cut, Math.round(30 - face.width / 2), 0, face.width, cut);
   const box = (x, y, w, h, color) => {
     g.fillStyle = color;
     g.fillRect(x, y, w, h);
   };
+  g.save();
+  g.beginPath();
+  g.rect(0, 0, 60, 70);
+  g.clip();
+  g.translate(0, drop);
   box(4, 25 - up, 52, 5, "#e9e6ee");
   box(4, 29 - up, 52, 1, "#b9b2c4");
   box(3, 30 - up, 54, 40 + up, "#8f2f35");
@@ -40,6 +55,10 @@ export const tucked = (me, time, still) => {
   box(17, 31 - up, 2, 36, "#6f232c");
   box(41, 31 - up, 2, 36, "#6f232c");
   box(19, 32 - up, 4, 34, "#a23c3c");
+  if (cat) box(22, 60, 26, 9, "#6f232c"), box(24, 58, 22, 2, "#7d2a31"), box(20, 62, 2, 6, "#a23c3c"), box(48, 62, 2, 6, "#a23c3c");
+  // Two hands on the edge of it, for as long as he's pulling.
+  if (grip) for (const x of [15, 40]) box(x - 1, 24 - up, 7, 7, "#1d1724"), box(x, 25 - up, 5, 5, "#eab88f"), box(x, 29 - up, 5, 1, "#c98d68");
+  g.restore();
   return (beds[key] = c);
 };
 
@@ -226,7 +245,6 @@ function* night(t, w) {
   t.think(DOZE[n % DOZE.length]);
   yield 3.4;
   t.me.sit.bed.shut = true;
-  if (on(t, "s-cat")) t.on.sound("purr");
   yield 1.4;
   yield dim(t, 1, 1.8);
   t.set("slept", n + 1);
@@ -309,6 +327,7 @@ const HERE = {
   street: ["I know everybody on this street now. I didn’t know you could know everybody, and still walk home like this.", "The cook’s stopped shouting. He says his throat’s sore. It isn’t sore."],
   hill: ["You can see everything from up here. It’s mostly roofs.", "I came up to look at the sunrise again. It’s only a sunrise."],
   crossroad: ["Four roads. I’ve got nowhere to be on any of them."],
+  lane: ["There’s a light on in every house up here. I don’t want to be the one who knocks."],
   forest: ["It’s just trees. She said it was never the trees. ... I’d have liked it to be the trees."],
   home: ["The clock’s so loud. I waited eleven nights for that clock.", "I tidied up. It took four minutes. There’s only me."],
   warung: ["I took the wobbly chair. Nobody was in the other one."],

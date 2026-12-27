@@ -110,7 +110,7 @@ export function* arrives(t, oak) {
       s.eyes = [];
       for (const [i, [x, y]] of seen.entries()) {
         s.eyes.push({ x: oak.x + x, y: oak.y + y, at: t.time });
-        t.on.sound(i % 2 ? "tap" : "low");
+        t.on.sound(i % 2 ? "twig" : "low");
         if (i === 3) {
           her.face = me.face = "left";
           t.show(her, "wow");
@@ -263,7 +263,7 @@ export function* circled(t, oak) {
     const a = (i * 5 * Math.PI) / 6 + 0.4;
     s.eyes.push({ ...lair(oak, i), at: t.time });
     me.face = Math.cos(a) > 0 ? "right" : "left";
-    t.on.sound(i % 4 ? "tap" : "low");
+    t.on.sound(i % 4 ? "twig" : "low");
     if (i === 1) yield t.says(me, "One. ... Two.");
     else yield Math.max(0.16, 0.7 - i * 0.06);
   }

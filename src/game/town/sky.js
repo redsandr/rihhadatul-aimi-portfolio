@@ -2,6 +2,7 @@
 // of their own. The rest of the time a deck is dealt, so it is mostly dry, every
 // kind turns up, and it never rains twice in a row.
 import { canPost } from "../order.js";
+import { brews } from "./visitors.js";
 
 // One turn of the deck is about half an hour. Each entry is a small story with
 // a way in and a way out, and its length in seconds.
@@ -76,6 +77,8 @@ const STORY = [
   [(t) => !on(t, "t1"), "clear"],
   // A table in the street is laid because the evening allows it.
   [(t) => Boolean(t.feast), "breeze"],
+  // Kak Mutia said the next time it rains.
+  [(t) => brews(t), null],
   // She has gone. It isn't raining. It would be easier if it were.
   [(t) => step(t, "r6", "kn"), "overcast"],
   [(t) => step(t, "sk", "w2") && t.done?.size >= 3 && on(t, "sp5"), "mist"],

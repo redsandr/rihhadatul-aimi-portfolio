@@ -2,6 +2,7 @@
 // making noise, and seven small things on a street, with nothing pointing at
 // them. All of it is there to be found by somebody who's only walking home.
 import { sprite } from "./brush.js";
+import { FRIEND } from "../prologue.js";
 import { on, partOf } from "./way.js";
 
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
@@ -57,17 +58,17 @@ const SPOT = [12, 28, 48, 64, 78, 90, 102];
 
 // ------------------------------------------------------------- the low table
 const table = sprite(46, 26, (b) => b.r(1, 6, 44, 6, WOOD[1]).r(1, 6, 44, 1, WOOD[3]).r(1, 11, 44, 1, WOOD[0]).r(4, 12, 4, 12, WOOD[2]).r(38, 12, 4, 12, WOOD[2]).r(4, 23, 4, 1, WOOD[0]).r(38, 23, 4, 1, WOOD[0]));
-const handset = (lit) => sprite(12, 6, (b) => b.r(1, 1, 10, 4, "#1d1a26").r(1, 1, 10, 1, lit ? "#9fd0e6" : "#5f6679"), null);
+export const handset = (lit) => sprite(12, 6, (b) => b.r(1, 1, 10, 4, "#1d1a26").r(1, 1, 10, 1, lit ? "#9fd0e6" : "#5f6679"), null);
 const [faceDown, faceUp] = [handset(false), handset(true)];
 const cup = (c, l) => sprite(9, 10, (b) => b.r(1, 2, 6, 7, c).r(1, 2, 6, 1, l).r(7, 4, 1, 3, c), null);
 const [his, hers] = [cup("#33466e", "#8fa8c8"), cup("#8a5f42", "#e5cf8b")];
 
-// ------------------------------------------- three messages, two years old
+// -------------------------- three messages, two years old, and one from Wednesday
 const UNREAD = [
   [["cf"], ["“It’s quiet when you all go home.” I said that out loud to somebody. I could say it to one of these. ... Not tonight."]],
   [["kn"], ["I opened the top one. I typed “hi”. I looked at “hi” for quite a while. I’ve put it back face down."]],
-  [["r1"], ["They moved away, one at a time. Nobody slammed a door. It only got easier to hear the fridge.", "Three unread. I’ll answer them properly. Later, when I’ve got the time to do it properly."]],
-  [[], ["It’s face down. I know what’s on it. Three messages, two years old, and all of them asking how I am.", "The top one’s a photograph of an empty chair. “Yours,” it says. “When are you coming?”"]],
+  [["r1"], ["They moved away, one at a time. Nobody slammed a door. It only got easier to hear the fridge.", "Three unread, and one I did read. I’ll answer them properly. Later, when I’ve got the time to do it properly."]],
+  [[], [`It’s face down. I know what’s on it. Three from ${FRIEND}, two years old, all of them asking how I am. And one from a Wednesday.`, "The top one’s a photograph. A table, and four chairs. “The fourth one wobbles. It’s yours.”"]],
 ];
 const SENT = [
   "Sent. One tick.",
@@ -78,9 +79,9 @@ const SENT = [
 ];
 function* answer(t) {
   const ask = (t.message = {
-    place: "Three unread, two years old",
+    place: `Four messages from ${FRIEND}`,
     title: "What do you say, after two years?",
-    text: ["“Are you alive?”", "“We got a table for four and there’s three of us, it looks stupid.”", "“OK. Well. I hope it’s because you’re busy.”"],
+    text: ["“Are you alive?”", "“We got a table for four and there’s three of us, it looks stupid.”", "“OK. Well. I hope it’s because you’re busy.”", "“Saturday. My place. The fourth chair wobbles. It’s yours. You coming?”"],
     options: [["late", "“It’s Sebas. I’m sorry I’m late.”"], ["eaten", "“Have you eaten?”"], ["chair", "“Is there still a chair?”"], ["no", "Put it down again"]],
     picked: null,
   });

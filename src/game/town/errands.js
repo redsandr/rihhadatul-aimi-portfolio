@@ -1,6 +1,7 @@
 // Parts of missions that are played out in the street, on his own two feet:
 // keeping up, standing in the way, not being seen, and waiting for nothing.
 import { sprite } from "./brush.js";
+import { arrives, crew, lesson, lessonDue } from "./kentong.js";
 import { drawGoat } from "./wilds.js";
 import { dist, near, on, partOf, press, put, say, still } from "./way.js";
 
@@ -288,6 +289,10 @@ function* alone(t, w) {
 
 const photo = (scene, x, y, more) => ({ id: `ph-${scene}`, at: scene, when: (t) => between(t, "ph-on", [`ph-${scene}`, "ph"]), play: empty(scene, x, y, more) });
 export const ERRANDS = [
+  // The kentongan: he's being taught, somebody has come, or somebody helps.
+  { id: "words", at: "lane", when: lessonDue, play: lesson },
+  { id: "came", at: "lane", when: (t) => Boolean(t.scene.state.comer), play: arrives },
+  { id: "crew", at: "lane", when: (t) => t.scene.state.crew, play: crew },
   { id: "jog", at: "street", when: (t) => between(t, "tk-on", ["tk-run", "tk-ask"]) && find(t, "courier") && near(t, find(t, "courier"), 120), play: jog },
   { id: "caught", at: "street", when: (t) => between(t, ["tp-1", "tp-2", "tp-3"], ["tp-caught", "tp"]) && find(t, "tenma") && near(t, find(t, "tenma"), 110), play: caught },
   { id: "tail", at: "street", when: (t) => between(t, ["cc-1", "cc-2", "cc-3"], ["cc-home", "cc-cups", "cc"]) && Math.abs(t.me.x - 980) < 200, play: tail },

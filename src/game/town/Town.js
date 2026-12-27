@@ -4,7 +4,8 @@ import { LAGS, FINE, nearest } from "./figure.js";
 import { hero } from "./hero.js";
 import { fetchFaces, near } from "./muka.js";
 import { bodyOf, looks, smear } from "./looks.js";
-import { wear } from "./dress.js";
+import { COATS, wear } from "./dress.js";
+import { lifted, needsJas, saddlebag, suiting } from "./jas.js";
 import * as make from "./props.js";
 import { canvas } from "./brush.js";
 import { BIKE_START, RECEIPTS, STOPS, buildScenes, glow } from "./scenes.js";
@@ -16,8 +17,9 @@ import { MARKS, feels, listens, rests, shake } from "../mood.js";
 import { ART_SCENES } from "./art.js";
 import { INK, turned } from "./brush.js";
 import { chew, eatArm, meal } from "./hands.js";
-import { daylight, drawWeather, extraCalls, lit, PLACES, REMARKS, ROOFED, sunAt, turn, weather, feltAs } from "./weather.js";
+import { daylight, drawWeather, extraCalls, lifted as raised, lit, PLACES, REMARKS, under, sunAt, turn, weather, feltAs } from "./weather.js";
 import { breath, caps, lying, treads } from "./snow.js";
+import { doorway, footfall, from } from "./footfall.js";
 import { airOf, haunt, hello, mutter, torches } from "./habits.js";
 import { errand, routines } from "./routines.js";
 import { deckOf, story, winter } from "./sky.js";
@@ -37,11 +39,24 @@ import { along, aside, parting, seats, sitters, waiting } from "./along.js";
 import { noted, owes } from "./handover.js";
 import { gathering } from "./supper.js";
 import { HOURS, absent, cueFor, lateness, occasion, partOf } from "./friday.js";
-import { open as openNight } from "./opening.js";
+import { kept, open as openNight, wakes } from "./opening.js";
+import { calls, table as stall } from "./piring.js";
+import { hails, opens, threshold, visitors } from "./visitors.js";
+import { covered } from "./where.js";
+import { wander } from "./selasa/gerak.js";
+import { choose, drawBench, keyed, pointed } from "./bench.js";
+import { dayOf } from "../prologue.js";
+import { wednesday } from "./rabu/index.js";
+import { thursday } from "./kamis/index.js";
+import { tuesday } from "./selasa/index.js";
 import { befriend, pairing } from "./pairs.js";
+import { trayOnStall } from "./dagangan.js";
+import { homing, settleIn, talkOfHomes } from "./homes.js";
+import { sheltered } from "./roofs.js";
+import { sitsDown } from "./longtable.js";
 import { OUTINGS, props as found, together } from "./outing.js";
 import { bedded, snores } from "./doze.js";
-import { facing, piggyback, puppet, warp, stage } from "./puppet.js";
+import { donning, facing, piggyback, puppet, warp, stage } from "./puppet.js";
 import { besides, furnish } from "./things.js";
 import { SLAB } from "./mates.js";
 import { turnAbout } from "./dance.js";
@@ -49,9 +64,14 @@ import { easy, handy, idleFor, idling, lasts, pick, suits } from "./gesture.js";
 import { OWN, bearing, greets, mannerOf, moved, rests as rested, speaks } from "./manner.js";
 import { PAWS, kitten, kittenFrame, live, strayed } from "./kitten.js";
 import { nature, startle, stroked } from "./nature.js";
+import { backs, busy, care, door as doorstep, drawn, handsOver, start as tends } from "./lyusha.js";
+import { bond } from "../lyusha.js";
 import { RIDE_FOOT, ride } from "./ride.js";
 
 // How far apart two people stand when they talk.
+// The played days before the lightning, and where they are played.
+const DAY = { tue: "tuesday", wed: "wednesday", thu: "thursday" };
+const DAYS = /^(tuesday|wednesday|thursday)$/;
 const ROOM = 32;
 const WALK = 96;
 // How far one full walk (left foot, right foot) carries him, and a neighbour.
@@ -112,11 +132,11 @@ const MOMENTS = {
   heart: { emote: "heart", sound: "tap" },
   wow: { emote: "wow", hop: true, sound: "tap" },
   dots: { emote: "dots" },
-  purr: { emote: "note", sound: "purr" },
+  purr: { emote: "note" },
   cup: { emote: "cup", sound: "cup" },
   bite: { emote: "spark", sound: "bite", chew: true, on: "sauce" },
   flour: { color: "#f4ecdc", sound: "cloth", on: "flour" },
-  smoke: { color: "#b4b9bc", sound: "water" },
+  smoke: { color: "#b4b9bc", sound: "puff" },
   splash: { color: "#8fb4c9", sound: "splash" },
   water: { emote: "dots", sound: "water" },
   stamp: { hop: true, sound: "stamp" },
@@ -133,7 +153,7 @@ const MOMENTS = {
 };
 
 export class Town {
-  constructor(view, { media, reduced, bubbles, on }) {
+  constructor(view, { media, reduced, bubbles, on, vars = {} }) {
     this.view = view;
     this.g = view.getContext("2d", { alpha: false });
     this.light = canvas(1, 1);
@@ -159,7 +179,9 @@ export class Town {
     this.musing = [];
     this.asking = new Set();
     this.later = [];
-    this.vars = {};
+    // What was saved comes in with it: walking into the first place already
+    // writes some of it down again.
+    this.vars = vars;
     this.stage = [];
     this.leaving = [];
     this.naps = {};
@@ -230,12 +252,20 @@ export class Town {
     furnish(scenes);
     present(scenes);
     this.duos = {};
+    settleIn(scenes);
+    trayOnStall(scenes);
     befriend(scenes, this.guest);
     decorate(scenes);
     develop(scenes);
     openNight(scenes);
+    stall(scenes);
+    threshold(scenes);
     lateness(scenes, make);
     enrich(scenes);
+    tuesday(scenes, this);
+    wednesday(scenes, this);
+    thursday(scenes, this);
+    care(scenes);
     this.nameOf = (id) => nameOf(id, this.flags);
     for (const s of Object.values(scenes)) for (const p of s.people) p.sheet ||= this.guest(p.id);
     // Once the pictures hang, the floor can show them.
@@ -252,8 +282,12 @@ export class Town {
       target.addEventListener(type, fn, { signal: this.off.signal });
     this.watch = new ResizeObserver(() => this.resize());
     this.watch.observe(view.parentElement);
-    listen(window, "blur", () => this.keys.clear());
+    listen(window, "blur", () => {
+      this.keys.clear();
+      this.bench?.keys.clear();
+    });
     listen(window, "keydown", (e) => {
+      if (keyed(this, e, true)) return;
       if (
         !STEPS[e.code] ||
         this.mode !== "play" ||
@@ -270,8 +304,9 @@ export class Town {
       this.keys.add(e.code);
       this.stop();
     });
-    listen(window, "keyup", (e) => this.keys.delete(e.code));
+    listen(window, "keyup", (e) => keyed(this, e, false) || this.keys.delete(e.code));
     listen(view, "pointerdown", (e) => {
+      if (pointed(this, "pointerdown", e)) return;
       if (this.mode !== "play" || this.held || this.cut) return;
       this.stand();
       this.pointer = {
@@ -284,11 +319,14 @@ export class Town {
       this.tap(e.clientX, e.clientY);
     });
     listen(view, "pointermove", (e) => {
+      if (pointed(this, "pointermove", e)) return;
       if (this.pointer?.id === e.pointerId)
         Object.assign(this.pointer, { x: e.clientX, y: e.clientY });
     });
     for (const type of ["pointerup", "pointercancel"])
-      listen(view, type, () => (this.pointer = null));
+      listen(view, type, (e) => {
+        if (!pointed(this, type, e)) this.pointer = null;
+      });
     this.resize();
     loaded.then(() => {
       if (this.off.signal.aborted) return;
@@ -329,7 +367,7 @@ export class Town {
       p.face ||= "down";
       // Nobody leaves a wall behind when they run for the awning.
       // Nor does somebody who isn’t here tonight stand in the way.
-      const when = (t) => !p.hid && t.around(p);
+      const when = (t) => !p.hid && t.present(p);
       if (!p.walk && !p.sit)
         scene.solids.push({ x: p.x, y: p.y, w: 14, d: 6, when });
       if (p.sit === "back")
@@ -343,11 +381,41 @@ export class Town {
     this.keys.clear();
     this.stop();
     this.vitals(null);
+    if (DAYS.test(this.sceneId)) Object.assign(this, { loose: null, dim: 0 });
+    const day = DAY[dayOf(this.flags)?.id];
     if (mode === "title") {
       this.endCut();
       if (this.scene !== this.scenes.street) this.swap("street", 544, 236);
       this.hush();
-    } else if (this.flags.has("pro-on") && !this.flags.has("pro")) this.begin();
+    } else if (day) {
+      if (this.sceneId === day) return this.begin();
+      this.swap(day);
+    } else if (this.flags.has("pro-on") && !this.flags.has("pro")) {
+      const at = wakes(this);
+      if (this.sceneId === at) return this.begin();
+      this.swap(at);
+      Object.assign(this.me, this.free(250, 214), { face: "down" });
+      this.snap();
+    } else if (DAYS.test(this.sceneId)) this.swap("home");
+    else this.resume();
+  }
+  // Where he was when the page was closed. Not on Friday: that has mornings.
+  resume() {
+    const { at } = this.vars;
+    if (!at || !this.scenes[at.scene] || DAYS.test(at.scene) || (this.friday && partOf(this) < 7) || kept(this, at.scene)) return;
+    if (at.scene !== this.sceneId) this.swap(at.scene);
+    if (at.x !== undefined) Object.assign(this.me, this.free(at.x, at.y), { face: "down" });
+    this.gather();
+    this.snap();
+  }
+  // Only when he's standing somewhere on his own feet, and nothing is going on.
+  remember(dt) {
+    if ((this.noting = (this.noting ?? 3) - dt) > 0) return;
+    this.noting = 3;
+    if (this.cut || this.trip || this.night || (this.friday && partOf(this) < 7) || this.bike.on || this.danger || DAYS.test(this.sceneId)) return;
+    const { at } = this.vars;
+    const [x, y] = [Math.round(this.me.x), Math.round(this.me.y)];
+    if (at?.scene !== this.sceneId || Math.hypot(at.x - x, at.y - y) > 24) this.set("at", { scene: this.sceneId, x, y });
   }
   setInset(x, y) {
     this.inset = [x, y];
@@ -395,7 +463,7 @@ export class Town {
     let wait = 0;
     for (const p of this.scene.people) {
       if (!p.base || p.led || p.frames || (p.when && !p.when(this))) continue;
-      const to = (n ? !p.eat && plan[p.id]?.(this, n) : haunt(this, p) || errand(p)) || null;
+      const to = (n ? !p.eat && plan[p.id]?.(this, n, p) : haunt(this, p) || errand(p)) || null;
       const key = to ? `${to.x},${to.y}` : "";
       if (key === (p.hid || "")) continue;
       p.dryer ||= { base: p.base, walk: p.walk };
@@ -521,7 +589,9 @@ export class Town {
     if (n > 0) this.on.gift?.(id, n);
   }
   get kit() {
-    return kitOf(this.flags, carried);
+    const kit = kitOf(this.flags, carried);
+    // Two more ears, when she's along.
+    return backs(this) >= 2 && !kit.bell ? { ...kit, bell: 1, ears: 1 } : kit;
   }
   setFlags(set) {
     this.flags = set;
@@ -565,19 +635,22 @@ export class Town {
     if (pal) busy.add(pal.id);
     for (const w of seats(this)) busy.add(w.id);
     // There is one cat. While it's out with him it isn't on its rug as well.
-    const out = this.mode === "play" && this.flags.has("s-cat") && !(this.catHome && this.stray.inside === this.hop);
+    const out = this.mode === "play" && this.flags.has("s-cat");
     const usual = this.scene.people.filter(
       (p) => !(out && p.frames && p.id === "cat") && !absent(this, p.id) && !busy.has(p.id) && !(this.naps[p.id] > this.time) && (!p.when || p.when(this)) && !this.fled(p.id),
     );
     return [...this.stage, ...(pal ? [pal] : []), ...stays, ...usual];
   }
   // Asked for every step anybody takes, so it is worked out once a moment.
-  around(p) {
-    if (this.crowdAt !== this.time) {
-      this.crowdAt = this.time;
+  // Working it out may ask where there's room for somebody, which asks this.
+  present(p) {
+    if (this.crowdAt !== this.time && !this.counting) {
+      this.counting = true;
       this.crowdNow = new Set(this.people());
+      this.crowdAt = this.time;
+      this.counting = false;
     }
-    return this.crowdNow.has(p);
+    return Boolean(this.crowdNow?.has(p));
   }
   // Whoever is walking with Sebas at the moment, if anybody.
   company() {
@@ -831,6 +904,16 @@ export class Town {
     this.stage = this.stage.filter((q) => q.id !== id);
     this.roll?.was.delete(id);
   }
+  away(id) {
+    return this.naps[id] > this.time;
+  }
+  // Who and what he has come across just now, for his notes.
+  around() {
+    if (this.mode !== "play" || this.cut || this.held || this.pending || this.night) return [];
+    const list = this.people().filter((p) => !p.frames && !p.trek && far(p, this.me) < 130 && this.onScreen(p)).map((p) => `npc:${p.id}`);
+    if (this.feast) list.push(`table:${this.feast.id}`);
+    return list;
+  }
   // Company and doing things make him braver. Losing doesn't.
   dare(n) {
     this.set("nerve", Math.max(0, Math.min(8, (Number(this.vars.nerve) || 0) + n)));
@@ -877,6 +960,10 @@ export class Town {
     if (!this.cut) return;
     const { cut } = this;
     this.cut = this.cue = this.look = this.drill = this.words = null;
+    if (this.bench) {
+      this.bench = null;
+      this.on.bench?.(null);
+    }
     this.stage = this.stage.filter((p) => p.play !== cut);
     this.me.act = null;
     this.on.cut?.(false);
@@ -910,18 +997,27 @@ export class Town {
     this.on.film(id, (memo) => (r.memo = memo));
     return r;
   }
+  // A choice in a close-up, from the page.
+  choose(id) {
+    choose(this, id);
+  }
   // One subject is enough for now, unless he was sent to them for the next.
-  // Walking off, or talking to somebody else, makes it another moment.
+  // Walking off, or talking to somebody else, makes it another moment, and
+  // so does having done something together since.
   rests(id) {
     const r = this.lastTalk;
-    return Boolean(!this.cut && r && r.id === id && r.hop === this.hop && this.time - r.at < 40 && this.goal?.npc !== id);
+    return Boolean(!this.cut && r && r.id === id && r.hop === this.hop && this.time - r.at < 40 && this.goal?.npc !== id && !this.awaited?.has(id) && r.did === this.flags.has(`with-${id}`));
   }
   // Some conversations have become something else by now.
   occasion(id) {
     if (this.cut || this.trip || this.pending) return false;
-    const play = occasion(this, id);
+    const play = occasion(this, id) || handsOver(this, id);
     if (play) this.direct(play);
     return Boolean(play);
+  }
+  // Something to do with Lyusha, chosen while talking to her.
+  tend(what) {
+    if (!this.cut && !this.trip && !this.pending && !this.scene.state?.fight) tends(this, what);
   }
   pals(id) {
     return PAL.filter((c) => c.id === id && c.when(this.flags, this.vars));
@@ -944,7 +1040,8 @@ export class Town {
     this.on.vitals?.(v);
   }
   parked(face) {
-    return /up|down/.test(face) ? ride("", face, {}) : this.bikeArt[face];
+    const img = /up|down/.test(face) ? ride("", face, {}) : this.bikeArt[face];
+    return this.bike.lid && this.cut ? lifted(img, face) : img;
   }
   // On or off the bike in one small arc.
   hopping() {
@@ -1087,10 +1184,10 @@ export class Town {
       me.way = null;
       me.shift = { ...to, p, for: 0 };
       p.face = to.x > p.x ? "right" : "left";
-      if (p.sit) this.greet(p);
+      if (p.sit) this.salute(p);
       return;
     }
-    this.greet(p);
+    this.salute(p);
   }
   // A comfortable place beside somebody, or nothing if he's already in one or
   // there's a counter between them.
@@ -1118,19 +1215,20 @@ export class Town {
         }
     return null;
   }
-  greet(p) {
+  salute(p) {
     const { me } = this;
     me.face = this.toward(me, p);
-    this.wag(me, p.frames ? pick(["pat", "peek"]) : greets("sebas"));
-    if (p.frames) stroked(this, p === this.stray ? p : p.lives || this.stray);
-    if (!p.frames && !p.sit) this.wag(p, greets(p.id), 0.35);
+    // Petting her is something he chooses to do.
+    if (p.frames) return;
+    this.wag(me, greets("sebas"));
+    if (!p.sit) this.wag(p, greets(p.id), 0.35);
   }
   // Left alone for a while, he does what people do. Never the same thing twice
   // in a row, and any key or tap ends it at once.
   loiter(dt, free) {
     const { me } = this;
     const busy =
-      !free || me.sit || me.lying || me.eat || me.astride || this.bike.on ||
+      !free || me.sit || me.lying || me.eat || me.astride || this.bike.on || this.scene.puppet?.(this.scene.state) ||
       this.scene.state?.fight || this.mode !== "play" || this.reduced;
     if (busy || this.keys.size || this.path) {
       if (me.touch?.idle) me.touch = null;
@@ -1165,7 +1263,6 @@ export class Town {
     else if (way === "cat") {
       me.face = cat.x > me.x ? "right" : "left";
       this.wag(me, "pat");
-      this.on.sound("purr");
       stroked(this, cat);
     } else {
       me.face = "down";
@@ -1195,6 +1292,12 @@ export class Town {
   }
   // live: here and now, with whatever is on it. In a book they are clean.
   headOf(id, mood = "calm", blink = false, talk = false, tight = false, live = false) {
+    if (id === "lyusha") {
+      const out = canvas(28, 28);
+      const img = kittenFrame({ ...kitten(), sit: 1, view: "down" }, true);
+      out.getContext("2d").drawImage(img, Math.round(14 - img.width / 2), 28 - img.height);
+      return out.toDataURL();
+    }
     if (id === "sebas" && low(this)) mood = fallen(mood);
     const on = live ? looks(this, id) : [];
     const body = live ? bodyOf(this, id, mood, on) : mood;
@@ -1254,11 +1357,8 @@ export class Town {
     }
     if (fx === "cat-home" || fx === "cat-with") {
       this.set("cat", fx.slice(4));
-      this.on.sound("purr");
-      const c = this.stray;
-      if (fx === "cat-with" && this.sceneId === "home")
-        Object.assign(c, { x: 296, y: 236, way: null, v: 0, sit: 1, loaf: 1, still: 0 });
-      c.inside = null;
+      // From wherever she is, on her own feet.
+      Object.assign(this.stray, { inside: null, way: null, plan: null, peer: null });
       return;
     }
     const m = MOMENTS[fx];
@@ -1276,6 +1376,7 @@ export class Town {
   }
   travel(id) {
     const stop = STOPS[id];
+    if (stop.scene !== this.sceneId && this.stays(stop.scene)) return;
     this.arriving = null;
     const go = () => {
       const [x, y] = stop.spot;
@@ -1324,12 +1425,21 @@ export class Town {
   }
   visit(sceneId, then) {
     if (sceneId === this.sceneId) return then?.();
+    if (this.stays(sceneId) || opens(this, sceneId)) return;
     if (parting(this, sceneId, () => this.visit(sceneId, then))) return;
     this.stand();
+    const door = doorway(this.scene, this.sceneId, this.scenes[sceneId], sceneId);
+    if (door) this.on.sound(door);
     this.wipe(() => {
       this.swap(sceneId);
       then?.();
     });
+  }
+  // The first night has an order. Says why, and stays where he is.
+  stays(to) {
+    const why = kept(this, to);
+    if (why) this.pass({ lock: () => why });
+    return Boolean(why);
   }
   // --------------------------------------------------------------- guidance
   // A goal is where the current mission wants the player, in any room.
@@ -1357,7 +1467,6 @@ export class Town {
       return { scene: "street", x, y, mark: [x, y - 36] };
     }
     if (goal.npc) {
-      delete this.naps[goal.npc];
       const pal = this.company();
       if (pal?.id === goal.npc)
         return {
@@ -1372,6 +1481,9 @@ export class Town {
         const p = s.people.find(
           (q) => q.id === goal.npc && (!q.when || q.when(this)),
         );
+        // Gone home for a bit: the dots lead to where they usually are.
+        if (p && this.away(p.id) && p.base)
+          return { scene, x: p.base.x, y: p.base.y + 4, mark: [p.base.x, p.base.y - 62] };
         if (p)
           return {
             scene,
@@ -1484,7 +1596,7 @@ export class Town {
   }
   where() {
     if (this.sceneId === "street") return this.me.x;
-    if (this.scene.edges) return this.scenes.street.w - 30;
+    if (this.scene.edges) return this.scenes.street.doors.find((d) => d.to === this.sceneId)?.x ?? this.scenes.street.w - 30;
     let id = this.sceneId;
     for (let i = 0; i < 4 && id !== "street"; i++) {
       const up = this.scenes[id].door || "gallery";
@@ -1493,6 +1605,10 @@ export class Town {
       id = up;
     }
     return 544;
+  }
+  // The long table in the lane.
+  table() {
+    if (this.mode === "play" && !this.cut && !this.pending) this.direct(sitsDown);
   }
   // The other buttons of a fight.
   duck(kind) {
@@ -1519,28 +1635,46 @@ export class Town {
       const prop = this.scene.props?.find((p) => `prop:${p.id}` === id);
       if (!prop) return;
       if (prop.open) return this.on.arrive(prop.open);
-      if (!prop.seat) this.reach(...(prop.mark || [prop.x, prop.y]), null, suits(this.verb(prop)));
-      const [sound, text] = prop.act(this.scene.state, this);
+      if (!prop.seat) {
+        // `mark` is only where the arrow hangs. He turns to the thing itself.
+        this.reach(prop.x, prop.y, null, suits(this.verb(prop)), 0);
+        // The street is on this side of the room, and so is what looks out on it.
+        if (!this.scene.outdoor && prop.y > this.scene.h - 30 && /window|street|front door/i.test(this.verb(prop) || "") && !this.path) this.me.face = "down";
+      }
+      const [sound, text] = prop.act(this.scene.state, this) || [];
       if (sound) this.on.sound(sound);
       this.think(text);
       this.on.near(this.near, this.verb(prop));
     }
   }
   // His hand goes out to it. With a picture, he picks that up off the floor.
-  reach(x, y, img = null, way = "touch") {
+  reach(x, y, img = null, way = "touch", low = img ? 0 : 14) {
     const { me } = this;
     if (this.bike.on || me.sit || me.lying) return;
     // Whichever side he came from, he turns to it first.
-    const [dx, dy] = [x - me.x, y + 14 - me.y];
-    if (!this.path && !this.keys.size)
-      me.face =
-        Math.abs(dx) > Math.max(9, Math.abs(dy))
-          ? dx > 0 ? "right" : "left"
-          : dy > 4 ? "down" : "up";
+    if (!this.path && !this.keys.size) me.face = this.towards(x, y, low);
     // Nearly there anyway: he stops for it. On his way elsewhere, he keeps going.
     const end = this.path?.[this.path.length - 1];
     if (img && end && far(end, me) < 24) this.stop();
     me.touch = { t: 0, long: img ? 0.95 : lasts(way), way, img };
+  }
+  // Which way that is from here. A big thing is wherever its nearest edge is: in
+  // front of a wide shelf he looks at the shelf, and not along it.
+  towards(x, y, low = 14) {
+    const { me } = this;
+    const foot = y + low;
+    const box = this.scene.items
+      .filter((i) => i.solid && Math.abs(i.x - x) <= i.solid[0] / 2 + 4 && foot > i.y - i.solid[1] - 12 && foot < i.y + 14)
+      .sort((a, b) => Math.hypot(a.x - x, a.y - foot) - Math.hypot(b.x - x, b.y - foot))[0];
+    if (box) {
+      const half = box.solid[0] / 2;
+      const dx = Math.max(box.x - half, Math.min(box.x + half, me.x)) - me.x;
+      if (Math.abs(dx) > 5) return dx > 0 ? "right" : "left";
+      return me.y > box.y - box.solid[1] / 2 ? "up" : "down";
+    }
+    const [dx, dy] = [x - me.x, foot - me.y];
+    if (Math.abs(dx) > Math.max(9, Math.abs(dy))) return dx > 0 ? "right" : "left";
+    return dy > 4 ? "down" : "up";
   }
   verb(prop) {
     return typeof prop.verb === "function"
@@ -1557,6 +1691,7 @@ export class Town {
         t.endCut();
         t.mount();
       });
+    if (needsJas(this)) return this.direct(suiting);
     this.me.astride = { x: this.me.x, y: this.me.y, t: 0 };
     this.bike.hop = 0.34;
     this.stray.jump = { x: this.stray.x, y: this.stray.y, h: 0, t: 0 };
@@ -1600,9 +1735,10 @@ export class Town {
 
   // ------------------------------------------------------------------ rooms
   enter(id, from) {
-    this.set("land", Object.fromEntries(Object.entries(this.skies).map(([k, w]) => [k, land(w)])));
+    if (this.hop) this.set("land", Object.fromEntries(Object.entries(this.skies).map(([k, w]) => [k, (!w.begun && this.vars.land?.[k]) || land(w)])));
     if (this.trip?.scene && this.trip.scene !== id) this.endTrip();
     leaves(this);
+    this.scene?.quits?.(this, this.scene.state);
     this.hop++;
     if (this.vars.fed != null && this.vars.fed < 9) this.set("fed", Number(this.vars.fed) + 1);
     this.later = [];
@@ -1615,6 +1751,7 @@ export class Town {
     this.sceneId = id;
     this.scene = this.scenes[id];
     pairing(this);
+    homing(this);
     this.smoke = [];
     this.hush();
     const s = this.scene;
@@ -1647,9 +1784,12 @@ export class Town {
     // The others come through the same door, a step later.
     Object.assign(this.stray, { ...this.free(this.me.x + (this.me.face === "right" ? -21 : 21), this.me.y + 1), way: null });
     // Sent home means home. It doesn't come in behind him at the next door.
-    if (this.catHome) this.stray.inside = this.hop;
+    if (this.catHome && id !== "home") this.stray.inside = this.hop;
+    // She was there first, and she'd made herself comfortable.
+    if (this.catHome && id === "home") Object.assign(this.stray, { x: 296, y: 236, inside: null, still: 30, plan: null, next: 10 });
     if (this.pal)
       Object.assign(this.pal, { x: this.me.x + 2, y: this.me.y - 1, way: null });
+    doorstep(this);
     this.calling = 4 + Math.random() * 6;
     this.ear = 0;
     this.on.scene?.(id);
@@ -1658,7 +1798,10 @@ export class Town {
     if (this.mode === "play") this.begin();
   }
   begin() {
-    this.on.flag(`in-${this.sceneId}`);
+    // The first supper is still that night, not the start of her errands. A card
+    // saying “Have you eaten?” would ask it before she does.
+    const early = this.sceneId === "mill" && this.flags.has("pro-on") && !this.flags.has("pro");
+    if (!early) this.on.flag(`in-${this.sceneId}`);
     if (!this.night) this.scene.begin?.(this, this.scene.state);
   }
   swap(id) {
@@ -1738,7 +1881,7 @@ export class Town {
     if (x < x0 || x > x1 || y < y0 || y > y1) return true;
     const half = wide ? 14 : 5;
     // On foot the answer never changes until a flag does, so remember it.
-    if (!wide) {
+    if (!wide && !this.counting) {
       const grid = (this.grids[this.sceneId] ??= new Map());
       const key = Math.round(x) * 4096 + Math.round(y);
       let hit = grid.get(key);
@@ -1904,7 +2047,7 @@ export class Town {
       }
     const c = this.stray;
     if (
-      this.flags.has("s-cat") && !this.catHome && !this.scene.dark &&
+      this.catHere &&
       Math.abs(p.x - c.x) < 12 && p.y < c.y + 3 && p.y > c.y - 24
     )
       return this.on.arrive("npc:cat");
@@ -2003,7 +2146,7 @@ export class Town {
       if (far(me, { x, y }) < 1 || (me.shift.for += dt) > 1.6 || far(was, me) < 0.01) {
         me.shift = me.way = null;
         me.moving = false;
-        this.greet(p);
+        this.salute(p);
       }
     }
     if (me.astride && (me.astride.t += dt) > 0.34) me.astride = null;
@@ -2018,6 +2161,7 @@ export class Town {
       const speed =
         (this.bike.on ? RIDE : WALK) *
         (this.scene.pace?.(this.scene.state) ?? 1) *
+        (this.scene.steep?.(this, me) ?? 1) *
         (this.vars.awake ? 1.1 : 1) *
         (this.trip?.pace ?? 1) *
         footing(this) *
@@ -2037,15 +2181,7 @@ export class Town {
       else me.face = dy > 0 ? "down" : "up";
       me.moving = moved > 0.05;
       if (me.moving && me.touch && (me.touch.idle || me.touch.img || !easy(me.touch.way))) me.touch = null;
-      // The first foot lands a quarter of the way in, then every half.
-      const foot = () => Math.floor((me.step + LOPE / 4) / (LOPE / 2));
-      const old = foot();
       me.step += moved;
-      if (!this.bike.on && foot() !== old)
-        this.on.sound(
-          "step",
-          !this.open ? this.scene.floor : this.wx.cover > 0.35 ? "snow" : this.wx.rain > 0.3 ? "wet" : this.scene.floor,
-        );
       if (this.path && moved < go * 0.2 && (this.stuck += dt) > 0.5) {
         const then = this.arriving;
         this.stop();
@@ -2093,7 +2229,10 @@ export class Town {
       const cue = !this.night && !this.trip && !this.fade && cueFor(this);
       if (cue) return void this.direct(cue.play);
       if (!this.night) this.scene.tick?.(this, this.scene.state, dt);
+      this.remember(dt);
       afterwards(this, dt);
+      saddlebag(this, dt);
+      if (this.cut) return;
       this.stepTrip(dt);
       const label = this.tripAct?.label || this.scene.action?.(this.scene.state, this) || null;
       if (label !== this.label) this.on.action?.((this.label = label));
@@ -2107,8 +2246,12 @@ export class Town {
     if (this.knock) this.knock = Math.hypot(...this.knock) < 0.4 ? null : this.knock.map((v) => v * Math.exp(-dt * 13));
     this.tail(dt);
     gathering(this, dt);
+    calls(this);
+    hails(this);
+    visitors(this, dt);
     this.settle(dt);
     along(this);
+    talkOfHomes(this, dt);
     this.crowd(dt);
     this.peek(dt);
     this.chatter(dt);
@@ -2124,6 +2267,7 @@ export class Town {
           this.me.y = y;
           return this.pass({ lock: () => s.shut });
         }
+        if (this.stays(s.door)) return void (this.me.y = y);
         s.leave?.(this, s.state);
         this.visit(s.door);
       }
@@ -2159,9 +2303,11 @@ export class Town {
       for (const p of this.people())
         if (!p.mute) offer(`npc:${p.id}`, p.x, p.y, p.reach || 28, 6);
       // Lyusha, when it's along.
-      if (this.flags.has("s-cat") && !this.catHome && !this.scene.dark)
-        // Only right up close, or it would be on offer all night.
-        offer("npc:cat", this.stray.x, this.stray.y, 15, 120);
+      if (this.catHere && this.catHome) offer("npc:cat", this.stray.x, this.stray.y, 26, 6);
+      else if (this.catHere)
+        // Only right up close, or it would be on offer all night. Unless she
+        // has something in her mouth.
+        offer("npc:cat", this.stray.x, this.stray.y, this.stray.gift ? 40 : 15, this.stray.gift ? 0 : 120);
       for (const d of this.scene.doors || [])
         if (!d.art) offer(`door:${d.to}`, d.x, d.y, 24, 2);
       for (const e of this.scene.edges || [])
@@ -2177,14 +2323,14 @@ export class Town {
     // One thing at a time: what the evening asks for comes first.
     if (this.trip?.act?.r < Infinity && this.tripAct) near = null;
     // Comfortable, and nobody to talk to: the only thing left is getting up.
-    if (this.me.sit && !near?.startsWith("npc:") && (!near || this.scene.props?.some((p) => `prop:${p.id}` === near && /^sit\b/i.test(this.verb(p) || "") ) || near.startsWith("prop:thing"))) near = "prop:up";
+    if (this.me.sit && !near?.startsWith("npc:") && (!near || this.scene.props?.some((p) => `prop:${p.id}` === near && (p.feet || /^sit\b/i.test(this.verb(p) || ""))) || near.startsWith("prop:thing"))) near = "prop:up";
     if (near !== this.near) {
       this.near = near;
       if (near === "prop:up") return this.on.near(near, "Get up");
       const prop =
         near?.startsWith("prop:") &&
         this.scene.props.find((p) => `prop:${p.id}` === near);
-      this.on.near(near, prop ? this.verb(prop) : null);
+      this.on.near(near, prop ? this.verb(prop) : near === "npc:cat" && this.stray.gift ? "See what Lyusha’s brought" : null);
     }
   }
 
@@ -2218,14 +2364,19 @@ export class Town {
   // other one if there's something standing there.
   heel() {
     const { stray: c, me } = this;
+    // She has found somewhere better.
+    if (this.way?.nest) return this.way.nest;
     if (Math.abs(c.x - me.x) > 7) c.side = c.x < me.x ? -1 : 1;
     // Thunder: behind his legs is the only safe place there is.
     const hid = c.hide > 0;
-    const at = (s) => (hid ? { x: me.x + s * 9, y: me.y - 5 } : { x: me.x + s * 21, y: me.y + 1 });
-    const one = at((c.side ||= 1));
-    if (!this.blocked(one.x, one.y, false)) return one;
-    const two = at(-c.side);
-    return this.blocked(two.x, two.y, false) ? one : two;
+    // How near is near enough depends on how they are with each other.
+    const gap = [31, 25, 21, 21][bond(this.vars)];
+    const at = (s) => (hid ? { x: me.x + s * 9, y: me.y - 5 } : { x: me.x + s * gap, y: me.y + 1 });
+    const side = (c.side ||= 1);
+    // Beside him, or a little behind if there's something in front of that.
+    const list = [at(side), at(-side), { x: me.x + side * gap * 0.8, y: me.y - 15 }, { x: me.x - side * gap * 0.8, y: me.y - 15 }];
+    const ok = list.filter((p) => !this.blocked(p.x, p.y, false));
+    return ok.find((p) => !covered(this, p.x, p.y)) || ok[0] || list[0];
   }
   // The stray, once it has decided that Sebas belongs to it.
   tail(dt) {
@@ -2234,11 +2385,11 @@ export class Town {
     if (this.wetness && !this.roofed(c)) c.soaked = true;
     if (!this.flags.has("s-cat") || this.mode !== "play") return;
     if (c.jump && (c.jump.t += dt) > 0.38) c.jump = null;
+    if (!this.bike.on && busy(this, c, dt)) return;
     if (this.bike.on) {
       if (!this.flags.has("s-ride") && this.me.moving) {
         this.on.flag("s-ride");
         this.on.flag("tape-warmth");
-        this.on.sound("purr");
         this.think("Hold on, cat. There’s no helmet in your size.");
       }
       return Object.assign(c, { x: this.me.x, y: this.me.y, v: 0, sit: 1, still: 1 });
@@ -2251,10 +2402,15 @@ export class Town {
       live(c, dt);
       return Object.assign(c, perch, { moving: false, way: null });
     }
+    if (home && this.sceneId === "home") {
+      // It's her flat as well: she has places in it, and she goes to them.
+      if (!wander(this, c, dt) && !c.v) nature(this, c, dt);
+      return;
+    }
     if (home) {
       if (c.inside === this.hop) return;
       // Out by the nearest door, tail up. It knows the way from anywhere.
-      const { x, y } = door || (this.sceneId === "home" ? { x: 296, y: 232 } : this.door(c));
+      const { x, y } = door || this.door(c);
       live(c, dt, 84);
       if (this.walk(c, { x, y: y + 4 }, dt, c.v)) c.inside = this.hop;
     } else {
@@ -2294,6 +2450,10 @@ export class Town {
     }
     if (c.face === "left") c.dir = -1;
     if (c.face === "right") c.dir = 1;
+  }
+  // In the same room as he is, whichever way that came about.
+  get catHere() {
+    return this.flags.has("s-cat") && !this.scene.dark && (!this.catHome || this.sceneId === "home");
   }
   // At home because he asked, or because of a promise about Whiskas.
   get catHome() {
@@ -2339,6 +2499,7 @@ export class Town {
     }
     for (const p of [...this.people(), this.me])
       if (p.eat) this.chew(p, dt);
+    footfall(this);
     this.quietFor = Math.max(0, (this.quietFor || 0) - dt);
     const cast = this.script?.lines.map(([id]) => this.speaker(id)) || [];
     const last = this.script?.lines[this.script.i - 1];
@@ -2505,11 +2666,15 @@ export class Town {
         1 - Math.hypot(this.me.x - x, this.me.y - y) / r,
       );
     const w = this.wx;
+    const { layers, space } = under(this, w);
+    if (w.rain > 0.05 && !this.rained) this.on.stock?.((this.rained = "wet"));
+    this.on.space?.(space);
     if (this.open) {
-      beds.rain = w.rain;
-      beds.wind = Math.max(beds.wind || 0, w.wind * 0.9);
+      Object.assign(beds, { ...layers, wind: Math.max(beds.wind || 0, layers.wind) });
       if (beds.crickets) beds.crickets *= (1 - w.rain) * (1 - w.day) * (1 - Math.min(1, w.cold * 1.6)) * (1 + w.heat * 0.6);
-    } else if (ROOFED.includes(this.sceneId)) beds.roof = w.rain;
+    } else Object.assign(beds, layers);
+    // Snow keeps everything it falls on to itself.
+    if (this.open) for (const id of ["sea", "stream", "crickets", "wind"]) if (beds[id]) beds[id] *= 1 - w.cover * 0.45;
     this.on.beds?.(beds);
     if (title || (this.calling -= 0.5) > 0) return;
     const calls = [
@@ -2523,7 +2688,8 @@ export class Town {
     if (!pool.length) return;
     this.calling = CALL[0] + Math.random() * (CALL[1] - CALL[0]);
     this.called = pool[Math.floor(Math.random() * pool.length)];
-    this.on.sound(this.called);
+    // Out there somewhere, and never twice from the same side.
+    this.on.sound(this.called, undefined, { pan: (Math.random() - 0.5) * 1.5, far: 0.12 + Math.random() * 0.3 });
   }
   // The hand goes up, and the sound comes when the teeth do.
   chew(p, dt) {
@@ -2539,7 +2705,7 @@ export class Town {
         });
     else if (now === "steam")
       this.smoke.push({ x: p.x, y: p.y - 36, age: 1.2, drift: 3 });
-    else if (now && (p === this.me || far(p, this.me) < 90)) this.on.sound(now);
+    else if (now && (p === this.me || far(p, this.me) < 90)) this.on.sound(now, undefined, from(this, p));
   }
   // Which way somebody with their hand full is looking: front, side or away.
   profile(p) {
@@ -2727,6 +2893,8 @@ export class Town {
     const fits = (s, i) =>
       !seen.has(i) &&
       met(s) &&
+      // Nobody tells him to eat while he's eating.
+      !(this.me.eat && s.lines.some(([id]) => id === "sebas")) &&
       (!s.when || s.when(know)) &&
       s.lines.every(([id]) => {
         const p = this.speaker(id);
@@ -2815,6 +2983,8 @@ export class Town {
         clamp(x, w, s.w - w),
         clamp(y, h - 40, 500 - h + foot + Math.max(0, iy)),
       ];
+    // Under an open sky there is no dark round the edge of the room.
+    if (s.sky) return [clamp(x, w, s.w - w), clamp(y, h, s.h - h + foot)];
     return [
       clamp(x, w - 8 + Math.min(0, ix * 2), s.w - w + 8 + Math.max(0, ix * 2)),
       clamp(
@@ -3000,13 +3170,11 @@ export class Town {
       g.fillStyle = "#15111b";
       g.fillRect(0, 0, this.w, this.h);
     }
-    g.drawImage(
-      typeof scene.bg === "function" ? scene.bg(scene.state) : scene.bg,
-      -ox,
-      -oy,
-    );
+    if (scene.sky) g.drawImage(scene.sky, -ox, -oy);
+    else g.drawImage(typeof scene.bg === "function" ? scene.bg(scene.state) : scene.bg, -ox, -oy);
     if (scene.horizon)
       daylight(g, this.w, this.h, scene.horizon - oy, this.wx);
+    if (scene.sky) raised(g, scene.bg, ox, oy, this.w, this.h, this.wx);
     if (scene.outdoor) this.sea(g, ox, oy);
     if (this.open) {
       drawGround(g, this);
@@ -3034,7 +3202,7 @@ export class Town {
       z: i.y + (i.above || 0),
       shade: i.solid?.[0],
       tree: i.tree && i,
-      snowed: this.open && typeof i.img !== "function",
+      snowed: this.open && typeof i.img !== "function" && !(this.scene.flat && sheltered(this.sceneId, i.x, i.y)),
     }));
     const sent = this.catHome;
     for (const p of [...this.people(), ...this.leaving])
@@ -3043,8 +3211,6 @@ export class Town {
         (p.frames &&
           p.id === "cat" &&
           this.flags.has("s-cat") &&
-          (!sent || this.stray.inside !== this.hop) &&
-          !(sent && this.sceneId === "home" && this.stray.inside === this.hop) &&
           this.mode === "play") ||
         (this.bike.on && (p.pal || p === this.trip?.ride))
       ))
@@ -3072,7 +3238,7 @@ export class Town {
       (perch ||
         (this.flags.has("s-cat") &&
           !scene.dark &&
-          !(sent && this.stray.inside === this.hop)))
+          !(sent && this.sceneId !== "home" && this.stray.inside === this.hop)))
     ) {
       const c = this.stray;
       // On the bike it's part of the picture of the bike.
@@ -3087,8 +3253,8 @@ export class Town {
         list.push({
           img: kittenFrame(c, this.reduced),
           x: from.x + (c.x - (this.bike.on ? 16 * (this.me.face === "left" ? -1 : 1) : 0) - from.x) * k + (this.bike.on || perch || this.reduced ? 0 : Math.round(strayed(c))) + (c.shake && !this.reduced ? Math.round(Math.sin(this.time * 58) * 1.7 * Math.min(1, c.shake * 3)) : 0),
-          y: y - lift + PAWS,
-          z: c.y + 0.3,
+          y: y - lift - Math.round(c.up || 0) + PAWS,
+          z: c.y + 0.3 + (c.over || 0),
           shade: lift > 14 ? 0 : 12,
           shadeY: y,
         });
@@ -3104,7 +3270,7 @@ export class Town {
       list.push({
         img: scene.press.head,
         x: scene.press.x - 6,
-        y: scene.press.y - 55 + Math.round(drop),
+        y: scene.press.y - 51 + Math.round(drop),
         z: scene.press.y + 0.1,
       });
     }
@@ -3121,6 +3287,8 @@ export class Town {
       });
     if (this.mode === "play" && scene.puppet?.(scene.state)) {
       // In a fight the fight draws him.
+    } else if (me.don && this.mode === "play") {
+      list.push({ ...donning(me, me.don, { sheet: me.sheet, colors: COATS[me.don.coat] }), me: true });
     } else if (me.act && this.mode === "play") {
       list.push({ ...this.acting(me), me: true });
     } else if (bike.on && me.astride) {
@@ -3202,6 +3370,7 @@ export class Town {
     // Whatever the place paints on its own things (water from a tap, hands on a
     // clock) sits at the depth of that thing, so he can stand in front of it.
     if (this.mode === "play" && scene.layers) list.push(...scene.layers(scene.state, this));
+    if (this.mode === "play") drawn(this, list);
     for (let i = list.length; i--;) if (!list[i].img && !list[i].draw) list.splice(i, 1);
     list.sort((a, b) => a.z - b.z);
     g.fillStyle = "#1d1724";
@@ -3304,8 +3473,9 @@ export class Town {
     this.guide(g, ox, oy);
     this.marks(g, ox, oy);
     this.point(g, ox, oy);
-    if (this.cut && this.mode === "play") this.bars(g);
+    if (this.cut && this.mode === "play" && (!this.bench || this.bench.b.world)) this.bars(g);
     if (this.mode === "play") scene.over?.(g, this);
+    if (this.mode === "play") drawBench(g, this);
     if (this.lens) this.finder(g);
     if (this.flash > 0) {
       g.globalAlpha = this.flash * (this.reduced ? 0.25 : 0.6);
@@ -3325,6 +3495,7 @@ export class Town {
       g.fillRect(0, 0, this.w, this.h);
       g.globalAlpha = 1;
     }
+    if (this.mode === "play") scene.title?.(g, this);
     this.balloons(ox, oy);
   }
   // Every line over the head it came out of, and never one over another: the
@@ -3341,7 +3512,7 @@ export class Town {
       return {
         b,
         x: clamp((p.x - ox) * this.css, half, this.boxW - half),
-        y: (p.y - oy - (p.frames ? 22 : p.sit ? 49 : 59) - (p.grip?.kind === "brolly" ? 11 : 0)) * this.css,
+        y: (p.y - oy - (p.frames ? 22 : p.sit?.bed ? 78 : p.sit ? 49 : 59) - (p.grip?.kind === "brolly" ? 11 : 0)) * this.css,
       };
     });
     const set = [];
@@ -3568,6 +3739,7 @@ export class Town {
       return { img: p.frames[f], x: p.x, y: p.y, z: p.y, shade: 16 };
     }
     if (p.act) return this.acting(p);
+    if (p.don) return donning(p, p.don, { sheet: p.sheet, colors: COATS[p.don.coat] });
     const [dx, dy, down] = this.seated(p);
     grip(p, this);
     if (down) {
@@ -3616,6 +3788,16 @@ export class Town {
       if (who?.carried === true) return piggyback(p, p.act, { dir: p.face === "left" ? -1 : 1, fine: this.reduced ? 0 : legs, time: this.time, still: this.reduced });
       return puppet(p, { kind: "pose", hand: [-4, -20 + p.act.sink * 0.4], lean: p.act.lean, legs: { sink: p.act.sink, front: 5 + p.act.sink * 0.3, back: -4 - p.act.sink * 0.75 }, time: this.time }, { sheet: p.sheet, dir: p.face === "left" ? -1 : 1, still: false });
     }
+    // Upright, with something in his hands: his legs are his own.
+    if (p.act.kind === "pose" && p.act.walk) {
+      const f = this.gait(p, LOPE);
+      const { free } = p.sheet;
+      const act = { ...p.act, legs: undefined, k: 0.5 };
+      const o = { sheet: p.sheet, still: this.reduced, fine: f ? p.legs.fine + 1 : null };
+      if (p.face === "left" || p.face === "right") return puppet(p, act, { ...o, still: false, time: this.time, dir: p.face === "left" ? -1 : 1 });
+      const back = p.face === "up";
+      return facing(p, act, { ...o, back, body: f ? free[p.face].fine[p.legs.fine] : back ? free.up[0] : this.faceOf(p, false, free) });
+    }
     return puppet(p, { ...p.act, time: this.time }, {
       sheet: p.sheet,
       dir: p.face === "left" ? -1 : 1,
@@ -3638,18 +3820,18 @@ export class Town {
     return { img: p.canvas, x: p.x, y: p.y + at.H - at.FY - 1, z: p.y + (p.above || 0), shade: 18, shadeY: p.y };
   }
   hear(p, sound) {
-    if (this.mode === "play" && far(p, this.me) < 150) this.on.sound(sound);
+    if (this.mode === "play" && far(p, this.me) < 150) this.on.sound(sound, undefined, from(this, p));
   }
   // A hand at work, seen from whichever side he happens to be facing.
   gesturing(p, f = 0) {
-    const { t, long, way, img, idle } = p.touch;
+    const { t, long, way, img, idle, part } = p.touch;
     if (idle) {
       const k = Math.max(0, Math.min(1, t / long));
       const { shut, open, mood } = idling(way, k);
       const body = p.sheet.free.look(mood || (!p.sheet.hero && p.mood) || "calm", Boolean(shut), Boolean(open), false, this.hair(p));
       return facing(p, { kind: "idle", k, way, own: OWN[p.id] }, { sheet: p.sheet, body, bear: this.posture(p) });
     }
-    const act = { kind: img ? "take" : "touch", k: Math.max(0, t / long), way, img, own: OWN[p.id] };
+    const act = { kind: img && !/give|get/.test(part) ? "take" : "touch", k: Math.max(0, t / long), way, img, part, own: OWN[p.id] };
     // His legs carry on with whatever they were doing.
     const o = { sheet: p.sheet, still: this.reduced, bear: this.posture(p, f), fine: f ? p.legs.fine + 1 : null };
     if (p.face === "left" || p.face === "right")
@@ -4025,6 +4207,10 @@ export class Town {
     for (const [id, s] of Object.entries(STOPS)) {
       if (s.scene !== this.sceneId) continue;
       const claim = id !== "mail" && id !== "photo";
+      // They light up for somebody who has asked for them, or who is standing
+      // in front of one. For the rest of the street it's just a street.
+      if (!this.done.has(id) && (this.cut || this.me.sit) && this.goal?.stop !== id) continue;
+      if (!this.done.has(id) && !this.goal?.stop && !(claim && this.flags.has("pro") && Math.abs(this.me.x - s.mark[0]) < 90)) continue;
       const img =
         claim && this.done.has(id) ? this.art.stamped : this.art.marker;
       const bob = this.reduced

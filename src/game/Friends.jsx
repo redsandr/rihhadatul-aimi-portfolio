@@ -3,6 +3,7 @@
 import { step as danceStep } from "./town/dance.js";
 import { useEffect, useRef, useState } from "react";
 import { play } from "./sfx.js";
+import { eaten, ready } from "./skewers.js";
 import { useFrames, useKeys } from "./Tasks.jsx";
 
 const calm = () =>
@@ -58,7 +59,10 @@ export function Rush({ town, onSolve, onClose }) {
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState("shout");
   const [good, setGood] = useState(0);
-  const [says, setSays] = useState(["excited", "They shout once. ONCE! Then it’s yours."]);
+  // What he put on the sticks himself cooks evenly, and the thick ones went first.
+  const [tray] = useState(() => ready(town.vars));
+  const kind = (tray?.good || 0) * 0.012;
+  const [says, setSays] = useState(["excited", tray ? `That’s your tray! ${tray.good === 4 ? "Look how even they are!" : "I only moved a few!"} They shout once. ONCE!` : "They shout once. ONCE! Then it’s yours."]);
   const cooked = useRef(null);
   const at = useRef(0);
   const meat = useRef(null);
@@ -67,7 +71,7 @@ export function Rush({ town, onSolve, onClose }) {
   const o = orders[Math.min(i, 7)];
   const done = i === 8;
   useFrames((dt) => {
-    at.current += dt * (0.3 + i * 0.025) * slow.current;
+    at.current += dt * (0.3 + i * 0.025) * slow.current * (tray?.sorted ? 0.9 : 1);
     if (at.current > 1) pull();
     if (needle.current) needle.current.style.left = `${Math.min(1, at.current) * 100}%`;
     meat.current?.style.setProperty("--done", Math.min(1, at.current));
@@ -80,7 +84,7 @@ export function Rush({ town, onSolve, onClose }) {
   const pull = () => {
     if (phase !== "grill") return;
     const k = at.current;
-    cooked.current = HOW.find(([, , mid, w]) => Math.abs(k - mid) <= w / 2)?.[0] || (k < 0.36 ? "pale" : k > 0.78 ? "burnt" : "nearly");
+    cooked.current = HOW.find(([, , mid, w]) => Math.abs(k - mid) <= (w + kind) / 2)?.[0] || (k < 0.36 ? "pale" : k > 0.78 ? "burnt" : "nearly");
     play("tap");
     setPhase("sauce");
   };
@@ -108,7 +112,10 @@ export function Rush({ town, onSolve, onClose }) {
                 : ["curious", `They said ${o.how[1]}. That was the other one. Nice, though!`]
           : ["laughing", `${o.sauce[1][0].toUpperCase()}${o.sauce[1].slice(1)}! They wanted ${o.sauce[1]}! They’re eating it anyway!`],
     );
-    if (i === 7) onSolve(now);
+    if (i === 7) {
+      eaten(town);
+      onSolve(now);
+    }
     setI(i + 1);
     setPhase("shout");
   };
@@ -145,7 +152,7 @@ export function Rush({ town, onSolve, onClose }) {
           </div>
           <div className="gauge is-grill">
             {HOW.map(([id, , mid, w]) => (
-              <b key={id} style={{ left: `${(mid - w / 2) * 100}%`, width: `${w * 100}%` }}>
+              <b key={id} style={{ left: `${(mid - (w + kind) / 2) * 100}%`, width: `${(w + kind) * 100}%` }}>
                 <span>{id}</span>
               </b>
             ))}
@@ -539,7 +546,7 @@ export function Examiner({ town, onSolve, onClose }) {
         </div>
       ) : i === 3 ? (
         <div className="picks">
-          <p>Three answers on her last page. Which one does she believe?</p>
+          <p>Three answers on his last page. Which one does he believe?</p>
           {LAST.map((text, k) => (
             <button type="button" className="choice" key={text} onClick={() => end(k)}>{text}</button>
           ))}
@@ -553,7 +560,7 @@ export function Examiner({ town, onSolve, onClose }) {
         </div>
       ) : (
         <div className="picks">
-          <p>Question {i + 1} of 4. One of her sentences won’t hold. Press it.</p>
+          <p>Question {i + 1} of 4. One of his sentences won’t hold. Press it.</p>
           {r.said.map((text, k) => (
             <button type="button" className="choice" key={text} disabled={asked.includes(k)} onClick={() => pick(k)}>{text}</button>
           ))}

@@ -4,6 +4,14 @@
 import { friends } from "./bonds.js";
 import { sprite } from "./town/brush.js";
 
+// Satay he has had wrapped, and how much of that he has eaten: zul-w1, zul-e1,
+// and so on, for as long as there's a stall.
+export const parcels = (flags, what = "w") => {
+  let n = 0;
+  while (flags.has(`zul-${what}${n + 1}`)) n++;
+  return n;
+};
+
 const WOOD = ["#49332f", "#785044", "#a87556", "#c9946a"];
 const STEEL = ["#3d4155", "#5f6679", "#8b91a0", "#c9d6e2"];
 const GOLD = ["#8a6330", "#c4a05a", "#ffcf86"];
@@ -58,6 +66,11 @@ const ART = {
     for (const [x, y] of [[4, 6], [21, 6], [4, 21], [21, 21]]) b.r(x, y, 3, 3, GOLD[1]);
     b.ell(14, 17, 4, 4, GOLD[1]).ell(14, 17, 2, 2, "#3b2c2b");
   },
+  whiskas: (b) => {
+    b.r(6, 4, 16, 21, "#7d58a6").r(6, 4, 3, 21, "#a884cc").r(19, 4, 3, 21, "#5b3f7d").r(6, 3, 16, 2, "#e9e6ee").r(6, 5, 16, 1, "#5b3f7d");
+    b.ell(14, 13, 5, 3, PAPER[2]).r(18, 11, 3, 2, PAPER[2]).r(18, 14, 3, 2, PAPER[2]).r(11, 12, 1, 1, "#5b3f7d").r(9, 20, 10, 2, PAPER[1]);
+  },
+  fishball: (b) => b.ell(14, 15, 8, 7, "#8a5f42").ell(14, 14, 8, 7, "#c99a68").ell(12, 12, 4, 3, "#f0d3a0").r(17, 17, 2, 1, "#8a5f42").r(10, 18, 2, 1, "#8a5f42"),
   leaf: (b) => {
     b.spans(14, 4, [2, 4, 7, 9, 11, 12, 12, 12, 11, 11, 10, 8, 6, 4], GREEN[1]).r(13, 5, 1, 19, GREEN[2]).line(13, 12, 9, 9, GREEN[2]).line(14, 14, 18, 11, GREEN[2]).r(13, 18, 2, 6, GREEN[0]);
   },
@@ -116,6 +129,9 @@ const ART = {
     b.r(8, 8, 1, 1, PAPER[2]).r(20, 18, 1, 1, PAPER[2]).r(13, 20, 1, 1, PAPER[2]);
   },
   umbrella: (b) => b.spans(14, 5, [4, 10, 15, 19, 21, 23, 24], STEEL[1]).r(6, 8, 8, 1, STEEL[2]).r(13, 12, 2, 11, WOOD[1]).r(10, 22, 5, 2, WOOD[1]),
+  zulplate: (b) => {
+    b.ell(14, 15, 11, 6, "#8b91a0").ell(14, 14, 11, 6, "#dfe6ee").ell(14, 14, 7, 3, "#c9d6e2").ell(14, 14, 6, 2, "#eef4f8").r(23, 11, 2, 2, "#8b91a0");
+  },
   sate: (b) => {
     for (const y of [8, 14, 20]) {
       b.line(3, y + 1, 25, y - 3, "#c9946a");
@@ -389,6 +405,8 @@ export const things = [
   { id: "cups", now: true, from: "barista", name: "Hot coffees, to deliver", has: f("cups"), gone: f("cup-guard", "cup-nurse", "cup-fisher"), note: "The guard, the nurse, the old man by the water.", says: "Hot, please. Not warm. Hot.", looks: ["If I spill one I’m writing it off."] },
   { id: "brolly", art: "umbrella", now: true, from: "barista", name: "A grey umbrella", has: f("umbrella"), gone: f("umbrella-back"), note: "Somebody lost it in March.", looks: ["It’s somebody’s. It has the handle of a thing that’s been missed."] },
   { id: "supper", art: "sate", now: true, from: "cook", name: "Two portions, extra sauce", has: f("t1-sate"), gone: f("t1"), note: "For the mill, while it’s hot.", says: "Tell her the cook is on her side.", looks: ["Still shouting through the paper."] },
+  { id: "wrapped", art: "sate", now: true, quiet: true, from: "cook", name: "Two portions, wrapped", has: (k) => parcels(k) > parcels(k, "e"), note: "The sauce is in its own bag. It’s for at home, on the edge of the bed.", looks: ["I can feel how warm it is through my jacket."] },
+  { id: "zulplate", art: "zulplate", now: true, to: "cook", hands: false, name: "Bang Zul’s plate", has: f("zul-plate"), gone: f("zul-back"), note: "It goes back to the stall. I’ve washed it.", looks: ["White, with a chip at the edge. He’s got six of these. Five, tonight."] },
   { id: "tea", art: "herbs", now: true, name: "Herbs for Theresa", has: (k) => ["daisy", "mint", "balm"].some((h) => k.has(`t3-${h}`)), gone: f("t3"), note: "Chamomile, mint, balm. Not nettle.", looks: ["I picked nettle first. We don’t talk about it."] },
   { id: "medicine", art: "herbs", now: true, name: "Medicine for Ciri", has: (k) => ["yarrow", "resin", "honey", "kunyit"].some((h) => k.has(`r5-${h}`)), gone: f("r5"), note: "Yarrow, resin, honey, and something yellow.", looks: ["Quick, but careful. She said careful."] },
   { id: "tenfield", art: "sate", now: true, from: "cook", name: "Ten sticks for the field", has: f("guts-sate"), gone: f("guts-fed"), note: "Peanut on the side.", looks: ["They’re for somebody who looks at food like a locked door."] },

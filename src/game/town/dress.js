@@ -7,9 +7,11 @@ import { outside } from "./looks.js";
 const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
 const lum = (r, g, b) => (r * 3 + g * 5 + b * 2) / 10;
 // Dark, cloth, light, edge.
-const COATS = {
+export const COATS = {
   // The one from under the saddle: thin blue plastic, bought in a hurry.
   poncho: ["#1d3a52", "#2c5a7a", "#4f86a6", "#9cc4d6"],
+  // The other one, for whoever is sitting behind him.
+  spare: ["#6a2f48", "#a24e6c", "#cc7c92", "#efb6c0"],
   yellow: ["#8a5a1c", "#c48a2c", "#e6b84c", "#f6de94"],
   olive: ["#2f3a26", "#4c5c38", "#6f8250", "#a3b27c"],
   clear: ["#5b6a78", "#8496a4", "#aebcc6", "#dfe8ec"],
@@ -101,12 +103,16 @@ export function dress(from, view, on, facts) {
         [lo, hi] = [Math.min(lo, l), Math.max(hi, l)];
       }
     for (let y = neck + 1; y <= hem; y++) {
-      const [a, b] = row(y);
+      let [a, b] = row(y);
       if (b < 0) continue;
+      // With an arm away from the body, the cloth on that side still hangs
+      // the way it does on the other.
+      const spare = facts.free && view !== "side" && y > neck + 3;
+      if (spare) [a, b] = [Math.min(a, W - 1 - b), Math.max(b, W - 1 - a)];
       // Hanging down past the legs it is one cloth, and wider at the bottom.
       const flare = y > neck + 14 ? Math.round((y - neck - 14) / 5) : 0;
       for (let x = a - flare; x <= b + flare; x++) {
-        if (!solid(x, y) && !(y > neck + 13)) continue;
+        if (!solid(x, y) && !spare && !(y > neck + 13)) continue;
         if (solid(x, y) && skin(x, y) && !(on.coat !== "cloak" && y > neck + 15)) continue;
         const rim = x === a - flare || x === b + flare;
         if (rim) { put(x, y, [18, 16, 24]); continue; }
@@ -143,8 +149,8 @@ export function dress(from, view, on, facts) {
     if (view === "side") wrap(neck + 7, 4, mid - 3, mid + 2);
     else wrap(neck + 7, 4, view === "front" ? sa : sb - 4, view === "front" ? sa + 4 : sb);
   }
-  if (on.mud) for (let y = foot - 9; y <= foot; y++) for (let x = 0; x < W; x++) if (solid(x, y) && lum(...was.subarray(at(x, y), at(x, y) + 3)) > 24 && speck(x >> 1, y >> 1) < ((y - foot + 10) / 10) ** 1.6 * 0.75) put(x, y, rgb(speck(x >> 1, y >> 1, 2) > 0.5 ? "#6d5136" : "#584230"));
-  if (on.flour) for (let y = neck + 3; y <= foot - 6; y++) for (let x = 0; x < W; x++) if (solid(x, y) && cloth(x, y) && speck(x, y >> 1, 7) < 0.09) put(x, y, rgb("#e2d8c4"));
+  if (on.mud) for (let y = foot - 9; y <= foot; y++) for (let x = 0; x < W; x++) if (solid(x, y) && lum(...was.subarray(at(x, y), at(x, y) + 3)) > 24 && speck(x >> 1, y >> 1) < ((y - foot + 10) / 10) ** 1.6 * 0.4) put(x, y, rgb(speck(x >> 1, y >> 1, 2) > 0.5 ? "#6d5136" : "#584230"));
+  if (on.flour) for (let y = neck + 3; y <= foot - 6; y++) for (let x = 0; x < W; x++) if (solid(x, y) && cloth(x, y) && speck(x, y, 7) < 0.035) put(x, y, rgb("#e2d8c4"));
 
   const knit = KNIT[on.gloves];
   if (knit) {
@@ -199,6 +205,8 @@ export function sleeves(arm, on) {
   const a = { ...arm };
   const coat = COATS[on.coat];
   if (coat && on.coat !== "cloak") Object.assign(a, { upper: coat[1], shade: coat[0], cuff: coat[3], ...(arm.rolled ? { fore: coat[1], under: coat[0], rolled: false } : { fore: coat[1], under: coat[0] }) });
+  // A cape has no sleeves at all, and these others are far too wide for him.
+  if (coat) a.wing = { colors: coat, ...(on.coat === "cloak" ? { reach: 0.6, hang: 9 } : on.coat === "gown" ? { reach: 0.62, hang: 4 } : { reach: 0.7, hang: 9 }) };
   if (KNIT[on.gloves]) a.hand = KNIT[on.gloves][1];
   return a;
 }
@@ -215,10 +223,12 @@ export function dressed(all, on) {
   const raw = new Map();
   const facts = { arm: all.arm, chin: all.chin, top: rest(all.page) };
   const back = new WeakMap();
+  const lone = new WeakSet();
   const page = (name) => {
     if (raw.has(name)) return raw.get(name);
     const plain = all.page(name);
-    const c = dress(plain, VIEW(name), on, facts);
+    const c = dress(plain, VIEW(name), on, { ...facts, free: name.startsWith("free ") });
+    if (name.startsWith("free ")) lone.add(c);
     back.set(c, plain);
     raw.set(name, c);
     return c;
@@ -229,7 +239,7 @@ export function dressed(all, on) {
     face: (under, ...how) => {
       const plain = back.get(under) || under;
       const c = all.face(plain, ...how);
-      return !c || c === plain ? under : dress(c, "front", on, facts);
+      return !c || c === plain ? under : dress(c, "front", on, { ...facts, free: lone.has(under) });
     },
     arm: sleeves(all.arm, on),
   };
@@ -250,24 +260,59 @@ export function drape(c, on, [tx, ty] = [0, 0]) {
   const ink = [17, 14, 22];
   if (coat) {
     const [dark, base, light, edge] = shades(coat);
-    const high = (x) => 84 + ((x - 50) / 26) ** 2 * 5 + ty * 0.5;
+    const [cx, dy] = [51 + tx * 0.5, ty * 0.5];
+    const gown = on.coat === "gown";
+    const cape = on.coat === "cloak";
+    // Everything below the neck, shoulders and all. Only the throat is left.
+    const open = (x) => {
+      const d = Math.abs(x - cx);
+      if (d > 17) return 74 + (d - 17) * 0.12 + dy;
+      return (gown ? 75 + (17 - d) * 0.95 : 74 + 13 * Math.sqrt(Math.max(0, 1 - (d / 18) ** 2))) + dy;
+    };
     for (let x = 0; x < N; x++)
-      for (let y = Math.round(high(x)); y < N; y++) {
+      for (let y = Math.max(0, Math.round(open(x))); y < N; y++) {
         const i = (y * N + x) * 4;
         if (d[i + 3] < 128) continue;
         const l = lum(d[i], d[i + 1], d[i + 2]);
-        const rim = !d[i - 4 * N + 3] || (x && d[i - 1] < 128) || (x < N - 1 && d[i + 7] < 128);
-        const fold = (x + Math.floor((y - 80) / 3)) % 13 === 0;
-        set(x, y, rim || l < 14 ? ink : fold ? dark : x < 34 ? light : x > 72 ? dark : base);
+        const rim = !d[i - 4 * N + 3] || (x && d[i - 1] < 128) || (x < N - 1 && d[i + 7] < 128) || (Math.abs(x - cx) > 17 && l < 14 && y < 90);
+        // Long folds that fall away from the shoulders.
+        const u = (x - cx) / 50;
+        const at = x - u * (y - 74) * 0.9;
+        const step = cape ? 9 : 12;
+        const m = ((Math.round(at) % step) + step) % step;
+        const fold = y > 80 && (m === 0 || (cape && m === 1));
+        const shine = !gown && !cape && x < 40 && m === 3 && y > 82 && y < 95;
+        set(x, y, rim ? ink : shine ? edge : fold ? dark : u < -0.34 ? light : u > 0.42 ? dark : base);
       }
-    // A stiff collar, open at the front.
-    for (const s of [-1, 1])
-      for (let k = 0; k <= 22; k++)
-        for (let q = 0; q < 9; q++) {
-          const x = 51 + s * (3 + k) + tx * 0.5;
-          const y = 95 - k * 0.75 + q - 4 + ty * 0.5;
-          if (y < 100) set(x, y, q === 0 || q === 8 || k === 22 || k === 0 ? ink : q === 1 ? edge : s < 0 ? light : base);
+    if (gown) {
+      // One side over the other, and a tape that has come undone.
+      for (let k = 0; k <= 17; k++)
+        for (const s of [-1, 1]) for (let q = 0; q < 4; q++) if (d[(Math.min(N - 1, Math.round(75 + dy + k * 0.95 + q)) * N + Math.round(cx + s * (17 - k))) * 4 + 3] > 127) set(cx + s * (17 - k), 75 + dy + k * 0.95 + q, q === 0 || q === 3 ? ink : q === 1 ? edge : light);
+      for (let y = 92; y < N; y++) set(cx + (y - 92) * 0.5, y, dark);
+      for (let y = 84; y < N; y += 6) for (let x = 6 + (y % 12); x < 96; x += 12) if (Math.abs(x - cx) > 12 && d[(y * N + x) * 4 + 3] > 127) set(x, y, dark);
+    } else {
+      // Round the neck: a rolled edge, thick wool or thin plastic.
+      const thick = cape ? 8 : 5;
+      for (let x = Math.round(cx - 19); x <= cx + 19; x++) {
+        const u = (x - cx) / 19;
+        const y0 = 73 + dy + 13 * Math.sqrt(Math.max(0, 1 - u * u));
+        if (Math.abs(u) > 0.94) continue;
+        for (let q = 0; q <= thick; q++) {
+          if (d[(Math.min(N - 1, Math.round(y0 + q)) * N + x) * 4 + 3] < 128) continue;
+          const v = q / thick;
+          set(x, y0 + q, q === 0 || q === thick ? ink : v < 0.4 ? (u < 0.3 ? edge : light) : v > 0.7 || u > 0.55 ? dark : u < -0.2 ? light : base);
         }
+      }
+      if (cape)
+        for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) {
+          const r = i * i + j * j;
+          if (r <= 12) set(cx + i, 94 + dy + j, r > 7 ? ink : i + j < -1 ? rgb("#fff0c4") : i + j > 2 ? rgb("#a8792e") : rgb("#e2b862"));
+        }
+      else for (let y = Math.round(92 + dy); y < N; y++) {
+        set(cx, y, dark);
+        if (y % 5 === 0) set(cx + 2, y, edge), set(cx + 3, y, ink);
+      }
+    }
   }
   if (knit) {
     const [dark, base, light] = shades(knit);
@@ -305,7 +350,8 @@ export function marks(flags, id) {
   if (id !== "ciri" || !flags.has("r4") || flags.has("r6-won")) return null;
   return flags.has("r5") || flags.has("r5-tended") ? { plaster: 1 } : { hurt: 1 };
 }
-const HAS = (t, f) => t.flags.has(f);
+// What he wears because of where he is. A film set there says the same.
+export const DRESS = { mill: { coat: "cloak" }, ward: { coat: "gown" } };
 const HARDY = new Set(["ciri", "guts", "rider"]);
 // Who has no umbrella and somewhere to be.
 const RAIN = { courier: "yellow", fisher: "olive", keeper: "olive" };
@@ -320,12 +366,15 @@ export function outfit(t, p, id) {
   const dry = !out || t.roofed(p);
   if (id === "sebas") {
     // On the bike there is one under the seat. On foot there is only an umbrella, or nothing.
-    if (out && t.bike.on && t.wx.rain >= 0.25) on.coat = "poncho";
-    if (t.sceneId === "mill" && HAS(t, "in-mill")) on.coat = "cloak";
-    if (t.sceneId === "ward") on.coat = "gown";
+    if (out && t.jas) on.coat = "poncho";
+    Object.assign(on, DRESS[t.sceneId]);
+    // On a night when the story has him go out and come back in it.
+    if (t.scene.state?.coat) on.coat = t.scene.state.coat;
+    if (t.scene.state?.wet) on.wet = 1;
     if (out && t.wx.cold > 0.5 && t.kit?.warm) Object.assign(on, { gloves: "grey", bare: 1 });
   } else {
     if (out && t.wx.rain >= 0.25 && RAIN[id]) on.coat = RAIN[id];
+    if (out && t.jas?.pal === id) on.coat = "spare";
     if (out && t.wx.cold > 0.5 && !HARDY.has(id) && !p.sheet?.small) on.scarf = on.gloves = WOOL[id] || any[(id.length * 7 + id.charCodeAt(id.length - 1)) % any.length];
     Object.assign(on, marks(t.flags, id));
   }
@@ -336,13 +385,19 @@ export function outfit(t, p, id) {
   if (now("wet") && !on.coat) on.wet = 1;
   return on;
 }
+// The same person, with this over whatever else they have on.
+export function coatOf(p, coat) {
+  const plain = p.plain || p.sheet;
+  const want = { ...p.worn?.on, coat, wet: 0 };
+  return plain.wear ? plain.wear(Object.entries(want).filter(([, v]) => v).sort().join(), want) : plain;
+}
 const CLOTHES = ["coat", "scarf", "gloves"];
 const same = (a, b, list) => list.every((k) => a[k] === b[k]);
 // Nobody changes clothes in front of you without moving: on screen they reach
 // for it first. Coming into a place, or out of sight, it is simply on.
 export function wear(t, p, id) {
   const plain = (p.plain ||= p.sheet);
-  if (!plain?.wear) return;
+  if (!plain?.wear || p.don) return;
   const s = (p.worn ||= { on: {}, hop: -1, key: "" });
   if (t.time < (s.next || 0) && s.hop === t.hop) return;
   s.next = t.time + 0.4;
@@ -368,4 +423,6 @@ export function wear(t, p, id) {
   s.key = key;
   p.sheet = key ? plain.wear(key, want) : plain;
   p.flat = null;
+  // The small picture in the corner is a picture of him, now.
+  if (id === "sebas") t.on.outfit?.();
 }

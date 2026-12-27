@@ -38,6 +38,24 @@ export const main = {
   ],
 };
 
+// Not a job. Something he has heard, and could ask about if he wanted to.
+export const lead = {
+  id: "warm",
+  title: "The red mailbox",
+  brief: (p) =>
+    p.flags.has("pro-fisher")
+      ? "The old fisherman says somebody stands at the mailbox."
+      : "The red mailbox was warm. I don’t know who’d been there.",
+  open: f("pro"),
+  steps: [
+    {
+      text: "Ask the old fisherman about it",
+      at: { scene: "street", npc: "fisher" },
+      done: (p) => ["warm-asked", "sk-on", "w2"].some((id) => p.flags.has(id)),
+    },
+  ],
+};
+
 export const cases = [
   {
     id: "stall",
@@ -458,6 +476,12 @@ export const guests = [
     id: "seb",
     title: "Same name, different file",
     from: "Sebastian Castellanos",
+    // All he has until they meet is what the old fisherman said.
+    before: {
+      title: "The man in the long coat",
+      brief: "He watches people for a living, the old fisherman says. He’s busy with some wires.",
+      step: "Find him, at the far end of the road",
+    },
     brief:
       "A detective at the end of my street with my name and much worse luck. Somebody wired three rooms.",
     steps: [
@@ -488,7 +512,7 @@ export const guests = [
       "A girl in a children’s ward has lost her cat. There are two versions of the room, and he’s only in one of them.",
     steps: [
       {
-        text: "Put the ward cartridge in the console at my place",
+        text: "Go into the ward, through the console at my place",
         at: { scene: "ward" },
         done: f("in-ward"),
       },
@@ -524,7 +548,7 @@ export const guests = [
       "A mercenary in a cell, a torch that burns down, and a warder who follows light. Everything in there is a coin toss.",
     steps: [
       {
-        text: "Put the dungeon cartridge in the console at my place",
+        text: "Go into the dungeon, through the console at my place",
         at: { scene: "dungeon" },
         done: f("in-dungeon"),
       },
@@ -558,6 +582,7 @@ export const quests = [
   last,
   opening,
   main,
+  lead,
   ...chapters,
   ...theresa,
   ...guests,

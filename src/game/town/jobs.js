@@ -421,7 +421,7 @@ export function employ(scenes) {
         : "warung";
   warung.bed = { room: 0.6 };
   warung.calls = ["cup", "spoon"];
-  warung.floor = "wood";
+  warung.floor = "tile";
 
   // --------------------------------------------------------------- the mill
   // Since the tears, the console and the road have stopped being two things.

@@ -81,7 +81,7 @@ const NOISE = [
   },
   {
     img: sprite(16, 16, (b) => b.r(4, 7, 8, 7, "#e9e6ee").r(4, 4, 2, 4, "#e9e6ee").r(10, 4, 2, 4, "#e9e6ee").r(6, 9, 1, 1, "#1d1724").r(9, 9, 1, 1, "#1d1724").r(12, 11, 3, 2, "#b3b0c2")),
-    sound: "purr",
+    sound: "mew",
     what: "A cat I don’t know. It’s doing the same round as us, the other way.",
     says: "[smug] Relief shift. Good evening, officer.",
   },
@@ -261,6 +261,8 @@ function* fisher(t, trip) {
 
 // ------------------------------------------------------------------- on the bike
 function* aboard(t, trip, p, words) {
+  // Already sitting on it: whoever it is comes over first, and then gets on.
+  if (t.bike.on) yield t.goes(p, t.me.x - (t.me.face === "left" ? -20 : 20), t.me.y + 6, 120);
   Object.assign(trip, { mate: p, ride: p });
   tell(t, trip, words);
   trip.aim = () => [t.bike.x, t.bike.y];

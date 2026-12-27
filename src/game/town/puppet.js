@@ -541,6 +541,17 @@ function sway(p, dir) {
   return s;
 }
 const ROUND = { 1: ["right", "up", "left", "down"], "-1": ["left", "up", "right", "down"] };
+// The part of both arms that's past the edge of a table, to go on top of it.
+function above(p, sheet, dir, from, at, edge) {
+  p.over ||= canvas(W, H);
+  const g = p.over.getContext("2d");
+  g.clearRect(0, 0, W, H);
+  const { arm } = sheet;
+  const f = frame(g, FX, FY, dir, sheet.k);
+  limb(f, { ...arm, upper: arm.shade, fore: arm.under, hand: arm.under }, [from[0] + 4, from[1]], [at[0] - 1, at[1] + 3]);
+  limb(f, arm, from, at);
+  g.clearRect(0, 0, W, Math.max(0, Math.floor(edge - p.y) + FY));
+}
 export function puppet(p, act, { sheet, dir = 1, step = 0, metal = null, long = 30, time = 0, white = 0, still = false, bear = null, walks = null, fine = null }) {
   p.canvas ||= canvas(W, H);
   const g = p.canvas.getContext("2d");
@@ -599,17 +610,26 @@ export function puppet(p, act, { sheet, dir = 1, step = 0, metal = null, long = 
     const at = [pose.hand[0] + pose.dx + pose.lean * 0.5, pose.hand[1] + pose.squash * 0.5 + low];
     const from = [-1 + pose.dx + pose.lean * 0.55, -34 + pose.squash * 0.6 + low];
     const { arm } = sheet;
+    // A place in the world his hand belongs, however he happens to be standing.
+    if (act.touch) {
+      const [x, y, much] = act.touch;
+      at[0] += ((x - p.x) * dir - at[0]) * much;
+      at[1] += ((y - p.y) / f.k - at[1]) * much;
+    }
+    if (act.over) above(p, sheet, dir, from, at, act.over);
     if (pose.both)
       limb(f, { ...arm, upper: arm.shade, fore: arm.under, hand: arm.under }, [from[0] + 4, from[1]], [at[0] - 1, at[1] + 3]);
     if (pose.legs) stand(f, sheet, body, dir, pose, walk);
     else warp(g, body, FX + pose.dx * dir, FY, { lean: pose.lean * dir, squash: pose.squash });
     // The far hand, when it's busy with something of its own.
-    if (pose.other) {
+    if (pose.other || act.other) {
+      pose.other ||= act.other;
       const to = [pose.other[0] + pose.dx + pose.lean * 0.4, pose.other[1] + pose.squash * 0.4 + low];
       const steel = /iron/.test(act.kind);
       const c = steel ? { ...arm, upper: "#22242e", shade: "#22242e", fore: "#7d8291", under: "#5b606e", hand: "#c4cad0" } : { ...arm, upper: arm.shade, fore: arm.under };
       const end = limb(f, c, [from[0] + 6, from[1] + 1], to);
       if (steel) f.put(end[0], end[1], 9, INK), f.put(end[0], end[1], 7, "#8d93a2"), f.put(end[0] + 1, end[1] - 1, 3, "#dfe6ee");
+      if (act.kind === "pose" && act.far) act.far(g, FX + dir * end[0], FY + end[1] * f.k, dir), fist(f, c, end);
       // The same grey cloth. She has had it for years.
       if (act.kind === "wipe") f.put(end[0], end[1] - 1, 7, INK), f.put(end[0], end[1] - 1, 5, "#b9b4aa"), f.put(end[0] - 1, end[1] + 3, 3, "#918c84");
     }
@@ -627,10 +647,13 @@ export function puppet(p, act, { sheet, dir = 1, step = 0, metal = null, long = 
         fist(f, arm, end);
       }
       if (act.kind === "touch") extras(f, end, act, 1);
+      // Something that tips, drips or steams draws itself, round his hand.
+      if (act.paint) act.paint(g, FX + dir * end[0], FY + end[1] * f.k, dir), fist(f, arm, end);
       if (act.img) {
         // Held between his fingers from the moment he has it.
         const [w, h] = [act.img.width, act.img.height];
-        if (act.kind === "pose" || (act.k > 0.3 && act.k < 0.92))
+        const has = { give: act.k < 0.52, get: act.k > 0.5, put: act.k < 0.5 }[act.part];
+        if (has ?? (act.kind === "pose" || (act.k > 0.3 && act.k < 0.92)))
           g.drawImage(act.img, Math.round(FX + dir * (end[0] + 2) - w / 2), Math.round(FY + end[1] * f.k - h + 3));
         fist(f, arm, end);
       }
@@ -726,6 +749,96 @@ const extras = (f, [x, y], { way, k = 0 }, s) => {
     for (let i = -4; i <= 4; i++) f.put(x + i, y - 7, 1, "#e6b06c"), f.put(x, y - 3 + i, 2, "#8f5f34");
   }
 };
+// The first row with anybody in it.
+const crowns = new WeakMap();
+const crown = (img) => {
+  if (!crowns.has(img)) {
+    const d = img.getContext("2d").getImageData(0, 0, img.width, img.height).data;
+    let i = 3;
+    while (i < d.length && !d[i]) i += 4;
+    crowns.set(img, Math.floor(i / 4 / img.width));
+  }
+  return crowns.get(img);
+};
+// Something without buttons, going on over the head: shaken open, held up,
+// pulled down, and the head comes out of the top of it. Backwards, it comes off.
+export function donning(p, { k, coat, sheet: worn }, { sheet, colors }) {
+  p.canvas ||= canvas(W, H);
+  const g = p.canvas.getContext("2d");
+  g.clearRect(0, 0, W, H);
+  const f = frame(g, FX, FY, 1, sheet.k);
+  const [dark, base, light, edge] = colors;
+  // Hanging by itself: both arms are his own again.
+  if (k > 0.94) {
+    warp(g, worn.down[0], FX, FY);
+    return { img: p.canvas, x: p.x, y: p.y + H - FY - 1, z: p.y, shade: 20, shadeY: p.y };
+  }
+  const body = sheet.free.down[0];
+  const on = worn.free.down[0];
+  const head = -body.height + 1 + crown(body);
+  const neck = -body.height + 1 + sheet.chin;
+  const hem = Math.min(-9, neck + 23);
+  const [open, lift, fall] = [smooth(k / 0.24), smooth((k - 0.2) / 0.28), smooth((k - 0.5) / 0.36)];
+  const rest = smooth((k - 0.86) / 0.14);
+  const bob = k > 0.86 ? 0 : Math.sin(lift * Math.PI) * -1.5;
+  // Where the cloth begins and ends, from the ground up.
+  const top = lerp(lerp(neck + 1, head - 7, lift), neck, fall);
+  const low = lerp(lerp(neck + 8 + open * 15, head + 17, lift), hem, fall);
+  warp(g, body, FX, FY, { squash: bob });
+  if (fall > 0) {
+    // From the neck down it is the drawing he will be walking about in.
+    const a = Math.round(H - (H - FY) - on.height + 1);
+    const from = Math.round(FY + Math.max(neck, top));
+    const to = Math.round(FY + low);
+    if (to > from) g.drawImage(on, 0, from - a, on.width, to - from + 1, Math.round(FX - on.width / 2), from, on.width, to - from + 1);
+  }
+  const until = fall > 0 ? Math.min(low, neck + 2) : low;
+  const wide = (u) => lerp(lerp(7, 10, open), lerp(9, 13, fall), u) - (lift > 0 && fall < 1 ? Math.max(0, 0.22 - u) * 22 : 0);
+  for (let y = Math.round(top); y <= Math.round(until); y++) {
+    const u = (y - top) / Math.max(1, low - top);
+    const w = Math.round(wide(u));
+    const sway = Math.round(Math.sin(k * 26 + u * 3) * (1 - fall) * 1.6 * u);
+    const end = y === Math.round(low);
+    f.g.fillStyle = INK;
+    g.fillRect(FX - w - 1 + sway, FY + y, w * 2 + 2, 1);
+    for (let x = -w; x < w; x++) {
+      const s = (x + w) / (w * 2);
+      g.fillStyle = end ? dark : y >= Math.round(low) - 1 ? edge : (x + 40) % 6 === 0 && u > 0.2 ? dark : s < 0.3 ? light : s > 0.78 ? dark : base;
+      g.fillRect(FX + x + sway, FY + y, 1, 1);
+    }
+  }
+  if (until > top) {
+    const w = Math.round(wide(0));
+    g.fillStyle = INK;
+    g.fillRect(FX - w, FY + Math.round(top) - 1, w * 2, 1);
+  }
+  // Both hands are on it until it hangs by itself.
+  if (rest < 1) {
+    const { arm } = sheet;
+    const sleeve = fall > 0.25 ? worn.arm : arm;
+    for (const s of [-1, 1]) {
+      const at = [s * lerp(lerp(8, 10, lift), 11, fall), lerp(lerp(neck + 2, head - 4, lift), lerp(neck + 8, hem - 1, rest), fall)];
+      limb(f, sleeve, [s * 8, neck + 5], [at[0], at[1] / (sheet.k || 1)], { side: s });
+    }
+  }
+  return { img: p.canvas, x: p.x, y: p.y + H - FY - 1, z: p.y, shade: 20, shadeY: p.y };
+}
+// The back of him without either arm, for when both are busy in front. His right
+// one is already off, so whatever the left side has that the right hasn't is it.
+const bare = new WeakMap();
+function armless(img, chin) {
+  if (bare.has(img)) return bare.get(img);
+  const { width: w, height: h } = img;
+  const c = canvas(w, h);
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const im = g.getImageData(0, 0, w, h);
+  for (let y = chin + 2; y < h - 12; y++)
+    for (let x = 0; x < w / 2; x++) if (!im.data[(y * w + w - 1 - x) * 4 + 3]) im.data[(y * w + x) * 4 + 3] = 0;
+  g.putImageData(im, 0, 0);
+  bare.set(img, c);
+  return c;
+}
 export function facing(p, act, { sheet, back, body, still = false, bear = [0, 0] }) {
   p.canvas ||= canvas(W, H);
   const g = p.canvas.getContext("2d");
@@ -733,7 +846,9 @@ export function facing(p, act, { sheet, back, body, still = false, bear = [0, 0]
   const f = frame(g, FX, FY, 1, sheet.k);
   const face = back ? "up" : "down";
   const pose =
-    act.kind === "idle"
+    act.kind === "pose"
+      ? { hand: (back ? act.back : act.front) || [back ? 9 : -9, -20], squash: act.squash || 0 }
+      : act.kind === "idle"
       ? idling(act.way, act.k)
       : act.kind === "take"
         ? taking(act.k, back)
@@ -754,6 +869,7 @@ export function facing(p, act, { sheet, back, body, still = false, bear = [0, 0]
       fist(f, sheet.arm, end);
     }
     extras(f, end, act, back ? 1 : -1);
+    if (act.paint) act.paint(g, FX + end[0], FY + end[1] * f.k, 1, view), fist(f, sheet.arm, end);
     if (pose.item === "phone" && pose.held) {
       f.put(end[0] + 1, end[1] - 4, 7, INK);
       f.put(end[0] + 1, end[1] - 4, 5, "#9fd0e8");
@@ -772,6 +888,11 @@ export function facing(p, act, { sheet, back, body, still = false, bear = [0, 0]
   };
   // From behind, the arm is on the far side of him.
   if (back) arm();
+  const both = back && act.kind === "pose" && act.left;
+  if (both) {
+    limb(f, sheet.arm, [-8 + over, from[1]], [both[0] + over, both[1] + pose.squash * 0.6], { side: -1 });
+    body = armless(body, sheet.chin);
+  }
   warp(g, body, FX, FY, { lean: bear[0], squash: pose.squash });
   if (!back) arm();
   return { img: p.canvas, x: p.x, y: p.y + H - FY - 1, z: p.y, shade: 20, shadeY: p.y };

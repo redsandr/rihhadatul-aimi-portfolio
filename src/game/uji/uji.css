@@ -1,0 +1,164 @@
+.uji {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 350px;
+  padding: 10px;
+  color: #ece6da;
+  background: #17151d;
+  border-left: 2px solid #4a4456;
+  font: 15px/1.35 system-ui, sans-serif;
+}
+.uji button,
+.uji a,
+.uji input,
+.uji-tab {
+  font: inherit;
+  color: inherit;
+  background: #2a2733;
+  border: 1px solid #4a4456;
+  border-radius: 3px;
+}
+.uji button,
+.uji a,
+.uji-tab {
+  min-height: 32px;
+  padding: 4px 9px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.uji button:hover,
+.uji a:hover,
+.uji-tab:hover {
+  background: #3a3546;
+}
+.uji button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.uji [aria-pressed="true"] {
+  color: #17151d;
+  background: #e8b860;
+  border-color: #e8b860;
+}
+.uji :focus-visible,
+.uji-tab:focus-visible {
+  outline: 2px solid #e8b860;
+  outline-offset: 1px;
+}
+.uji-tab {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  z-index: 80;
+}
+.uji header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+.uji header small {
+  grid-row: 2;
+}
+.uji header button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+.uji small {
+  display: block;
+  color: #b5adbf;
+  font-size: 13px;
+}
+.uji-bar,
+.uji nav,
+.uji-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.uji input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+}
+.uji-said {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+  margin: 0;
+  padding: 8px;
+  background: #33402f;
+}
+.uji-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.uji ul,
+.uji ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uji-list li > button {
+  width: 100%;
+  background: none;
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+.uji-list li > button:hover {
+  background: #2a2733;
+}
+.uji li.has-picks {
+  padding: 8px 9px;
+  border-bottom: 1px solid #4a4456;
+}
+.uji li b {
+  font-weight: 600;
+}
+.uji li .uji-picks {
+  margin-top: 5px;
+}
+.uji-quest ol {
+  margin-left: 12px;
+}
+.uji section,
+.uji form {
+  margin-bottom: 12px;
+}
+.uji form {
+  display: flex;
+  gap: 4px;
+}
+.uji form button {
+  white-space: nowrap;
+}
+.uji h3 {
+  margin: 4px 0 6px;
+  font: 600 15px/1.3 system-ui, sans-serif;
+  color: #e8b860;
+}
+/* Di HP: setengah layar ke bawah, supaya gamenya tetap kelihatan. */
+@media (max-width: 700px) {
+  .uji {
+    inset: auto 0 0;
+    width: auto;
+    height: 52dvh;
+    border: 0;
+    border-top: 2px solid #4a4456;
+  }
+  .game:has(.uji) {
+    bottom: 52dvh;
+  }
+}
+/* Di layar lebar gamenya menyempit, jadi panel tidak menutupi apa pun. */
+@media (min-width: 701px) {
+  .game:has(.uji) {
+    right: 350px;
+  }
+}

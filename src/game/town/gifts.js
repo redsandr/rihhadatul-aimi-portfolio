@@ -1,6 +1,6 @@
 // The one right thing for each neighbour, waiting where it would really be.
 import { friends, trusts } from "../bonds.js";
-import { WAIT, rested } from "../pace.js";
+import { rested } from "../pace.js";
 
 export function present(scenes) {
   for (const [id, { gift }] of Object.entries(friends)) {
@@ -14,7 +14,7 @@ export function present(scenes) {
       mark,
       gone: (s, t) =>
         t.flags.has(`has-${id}`) ||
-        !rested(id, t, WAIT.gift) ||
+        !rested(id, t, "gift") ||
         !(id === "nurse" ? t.flags.has("nurse-hurt") : trusts(id, t.flags)),
       verb,
       act: (s, t) => {

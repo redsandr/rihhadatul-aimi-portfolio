@@ -1,6 +1,8 @@
 // A fight with somebody beside him. Sebas dodges, blocks and makes openings, and
 // they use them. What the others think is in foes.js, how his friends fight is
 // in mates.js; this is the ring they all meet in, and the rider.
+import { from as whence } from "./footfall.js";
+import { backs, calm, howls } from "./lyusha.js";
 import { smear } from "./looks.js";
 import { turned } from "./brush.js";
 import { JOLT, KINDS, WARDS, going, knight, picture, spawn, warning } from "./foes.js";
@@ -32,7 +34,7 @@ export const meals = (vars) =>
   MEAL.reduce((n, id) => n + (Number(vars[id]) || 0), 0);
 const CALLS = ["Together!", "Left side’s mine!", "NOW, Sebas!"];
 // Who comes, and in what company. Every wave needs a different idea.
-const WAVES = {
+export const WAVES = {
   duel: [],
   last: [["hound", "runner", "hound"]],
   pack: [["hound", "hound", "runner"], ["runner", "hound", "runner", "hound"], ["alpha"]],
@@ -56,6 +58,8 @@ const CLOSES = 1.05;
 const HELPED = { ciri: ["Hold on! On my word!", "Duck when I say!"], guts: ["Stay low.", "Wait for it."] };
 const GOT = { ciri: ["HA! Did you SEE that?", "Again! Like that!"], guts: ["Good.", "Hm. Better."] };
 // Where it's coming from: 0 above, 1 straight on, 2 at the knees, 3 all of it.
+// What he, or they, hit it with.
+const tool = (f, t, who) => (who !== t.me && who !== f ? (who.id === "guts" ? "great" : "blade") : f.bare ? "fist" : f.stick ? "stick" : "blade");
 const level = (h) =>
   h.falls || h.kind === "screen" || (!h.kind && h.mode === "raise") || (h.kind === "rider" && h.mode === "raise") ? 0
   : /crawler|hound|runner/.test(h.kind) ? 2
@@ -108,7 +112,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     }
     const was = h.up;
     h.up = Math.min(1, 1 - (d - v) / long + 0.001);
-    if (was < 0.5 && h.up >= 0.5 && t) t.on.sound(h.kind === "alpha" ? "low" : "step");
+    if (was < 0.5 && h.up >= 0.5 && t && h.kind === "alpha") t.on.sound("low");
     if (h.kind === "alpha" && t && !t.reduced && Math.floor(was * 5) !== Math.floor(h.up * 5)) {
       t.on.sound("land");
       t.quake(2);
@@ -121,8 +125,12 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
   };
   const start = (t, kind, fails = 0, from = 0) => {
     // Whatever he was thinking, he stops.
+    t.on.stock?.("fight");
     t.musing = [];
-    const more = (t.vars.fed ? 1 : 0) + Math.min(2, fails);
+    // A supper, a plaster, and being stubborn.
+    const more = (t.vars.fed ? 1 : 0) + (t.vars.patched && kind !== "duel" ? 1 : 0) + Math.min(2, fails);
+    if (t.vars.patched && kind !== "duel") t.set("patched", null);
+    const soothed = kind !== "duel" && calm(t);
     const f = {
       kind,
       fails,
@@ -135,7 +143,10 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       coin: kind === "grave" && Boolean(t.kit.coin) && t.vars.tossed !== t.vars.fri + "/" + t.vars.slept,
       still: 0,
       firm: 0,
-      steady: Boolean(t.vars.steady),
+      steady: Boolean(t.vars.steady) || soothed,
+      // Lyusha, somewhere at the edge of it, and what she'd do for him.
+      paw: kind !== "duel" && backs(t) >= 3,
+      den: t.free(cx - size * 1.6 - 34, cy + 18),
       meter: 0,
       swing: 0,
       combo: 0,
@@ -190,7 +201,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     if (f.ciri) f.mates.push(f.ciri);
     if (WAVES[kind].length) summon(f, t, WAVES[kind][from]);
     if (kind !== "grave") t.on.sound("horn");
-    if (f.steady) t.think("Breathe. Hands on something real. Theresa was right about that.");
+    if (f.steady) t.think(soothed ? "There’s cat hair on my sleeve. My hands aren’t shaking. Those two are related." : "Breathe. Hands on something real. Theresa was right about that.");
     return f;
   };
   const wound = (f, t, from) => {
@@ -211,7 +222,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       Object.assign(f, { firm: 7, stood: f.time + 0.5, hurt: 0.4 });
       f.dir = from.x > me.x ? 1 : -1;
       f.push = [-f.dir * 90, 0];
-      t.on.sound("clang");
+      t.on.sound("block");
       jolt(f, t, 0.12, 5);
       t.kick(-f.dir * 5, 0);
       dust(f.fx, me.x - f.dir * 12, me.y, 9);
@@ -256,6 +267,19 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       jolt(f, t, 0.3, 3);
       return t.think("Something in my pocket rang. ... Heads. Get up, Sebas.");
     }
+    if (f.paw) {
+      // She isn't brave. She's only very loud, and exactly once.
+      f.paw = false;
+      f.hp = 1;
+      f.hurt = 2.4;
+      f.rises = f.time + 1.1;
+      howls(t);
+      for (const h of f.foes) if (h.up >= 1) Object.assign(h, { mode: "pant", clock: 2, kx: 0, dir: f.den.x > h.x ? 1 : -1 });
+      if (f.boss) stagger(f, t, 1.6);
+      if (f.held) loosen(f);
+      jolt(f, t, 0.3, 3);
+      return t.think("That was Lyusha. Everything’s turned round to look at her. ... Up. Get up. She’s watching.");
+    }
     f.over = true;
     f.fell = 0;
     jolt(f, t, 0.2, 6);
@@ -286,8 +310,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     if (f.time - f.guardAt < TIMELY + (f.fails ? 0.05 : 0)) {
       // Exactly then.
       Object.assign(f, { turned: f.time + 0.38, stood: f.time + 0.5, breath: Math.min(f.lungs, f.breath + 1), slow: t.reduced ? 0 : 0.3 });
-      t.on.sound("clang");
-      t.on.sound("swing");
+      t.on.sound("parry");
       impact(f.fx, ...at, 1.6);
       scatter(f.fx, "spark", at[0], me.y, me.y - at[1], 18, f.dir, 1.5);
       jolt(f, t, 0.12, 4);
@@ -303,7 +326,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     if (f.breath < cost) {
       Object.assign(f, { guard: false, broken: BROKEN, breath: 0 });
       f.push = [-f.dir * 210, 0];
-      t.on.sound("clang");
+      t.on.sound("breaks");
       t.on.sound("tumble");
       jolt(f, t, 0.1, 5);
       scatter(f.fx, "spark", at[0], me.y, me.y - at[1], 12, -f.dir, 1.2);
@@ -316,7 +339,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     f.puffed = f.time + 0.5;
     f.nick = f.time;
     f.push = [-f.dir * (big ? 215 : 105) * (f.kit.brace ? 0.55 : 1), 0];
-    t.on.sound("clang");
+    t.on.sound("block");
     impact(f.fx, ...at, big ? 1.2 : 0.8);
     scatter(f.fx, "spark", at[0], me.y, me.y - at[1], big ? 12 : 7, f.dir, 1.1);
     dust(f.fx, me.x - f.dir * 10, me.y, big ? 8 : 4);
@@ -342,7 +365,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     Object.assign(r, { shake: 0.4, hit: 0.22, from: r.x > (f.ciri?.x ?? cx) ? 1 : -1 });
     impact(f.fx, r.x, r.y - 42, 0.8 + n * 0.25, "#dff1ff");
     scatter(f.fx, "ice", r.x, r.y, 44, 7 + n * 3, r.from, 0.9);
-    t.on.sound("slash");
+    t.on.sound("strike", { n, on: "iron" }, whence(t, r));
     jolt(f, t, 0.05 + n * 0.02, 2 + n);
   };
   const stagger = (f, t, sec) => {
@@ -544,14 +567,14 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
         },
         tell(o, sec, fake = false, more) {
           Object.assign(o, { mode: "tell", clock: sec * slow, long: sec * slow, fake, ...more });
-          t.on.sound("low");
+          t.on.sound("tell", o.kind, whence(t, o));
         },
         warn: (o, p) => p !== me && spare(p, o, t, f.fx) && land(p, true),
         touch: (o, r) => (dist(o, me) < r ? land(me) : dist(o, q) < r ? land(q) : null),
         reach: (o, test) => test(me) && land(me),
         step(o, force) {
           dust(f.fx, o.x, o.y, 4);
-          t.on.sound("step");
+          t.on.sound("land", undefined, whence(t, o));
           if (!t.reduced && dist(o, me) < 170) t.quake(force);
         },
         pound(x, y) {
@@ -651,7 +674,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     if (h.mode === "ward" && (from.x - h.x) * h.dir > 0) {
       const mid = h.y - Math.min(34, (kind.size || 34) * 0.7);
       if (n < 3 && from.id !== "guts") {
-        t.on.sound("clang");
+        t.on.sound("block", undefined, whence(t, h));
         impact(f.fx, h.x + h.dir * 13, mid, 0.8);
         scatter(f.fx, kind.bits, h.x + h.dir * 13, h.y, h.y - mid, 4, h.dir, 0.8);
         Object.assign(h, { kx: -h.dir * 50, clock: Math.max(h.clock, 0.3) });
@@ -663,8 +686,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
         return false;
       }
       open = true;
-      t.on.sound("clang");
-      t.on.sound("thud");
+      t.on.sound("breaks", undefined, whence(t, h));
       scatter(f.fx, kind.bits, h.x, h.y, h.y - mid, 16, -h.dir, 1.5);
     }
     // Hit it often enough in one go and it stops putting up with it.
@@ -701,7 +723,8 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     slash(f.fx, h.x, mid, { angle: from.id === "guts" ? [0.06, 1.15, -1.1][blow % 3] : [0.9, -0.95, 0][blow % 3], dir: side, long: 20 + n * 9, wide: 2 + n, color: kind.ash });
     if (kind.weight < 2) dust(f.fx, h.x + side * 8, h.y, 2 + n);
     t.kick(side * (1.5 + n * 1.6), n > 1 ? 2 : 0.5);
-    t.on.sound(n > 1 ? "thud" : "slash");
+    t.on.sound("strike", { n, on: kind.bits, by: tool(f, t, from), last: h.hp <= 0 }, whence(t, h));
+    if (kind.bits === "ice" && (h.hp <= 0 || Math.random() < 0.5)) t.on.sound("yelp", h.kind, whence(t, h));
     jolt(f, t, 0.035 + n * 0.028, 1 + n);
     if (h.hp > 0) return true;
     jolt(f, t, 0.09, 3 + kind.weight);
@@ -885,7 +908,8 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       for (const h of f.foes)
         if (h.mode === "tell" && !h.rung && (h.x - me.x) * f.dir < 0 && dist(h, me) < 130) {
           h.rung = true;
-          t.on.sound("bell");
+          if (f.kit.ears) t.speak(t.stray, "MRR!");
+          t.on.sound(f.kit.ears ? "grump" : "bell");
           me.emote = { id: "wow", life: 0.7 };
         } else if (h.mode !== "tell") h.rung = false;
     if (!f.whistle || f.foes.filter((h) => h.up >= 1 && dist(h, me) < 92).length < 3) return;
@@ -1028,7 +1052,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
             if (hits(h, 72) && bite(f, t, h, f.sure ? 4 : 3, me)) gain(f, 16);
           const r = f.boss;
           if (r && hits(r, 74)) {
-            t.on.sound("clang");
+            t.on.sound("strike", { n: 3, on: "iron", by: tool(f, t, me) });
             impact(f.fx, r.x - f.dir * 8, r.y - 36, 1.9);
             Object.assign(r, { hit: 0.25, from: f.dir });
             if (r.mode === "pin") {
@@ -1054,7 +1078,9 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
         const r = f.boss;
         if (r && !f.struck.has(r) && hits(r, 54) && r.mode !== "dash") {
           f.struck.add(r);
-          t.on.sound(f.bare ? "punch" : "clang");
+          // On his feet he puts the sword in the way, and that sounds different.
+          if (r.mode === "stalk" && !f.bare) t.on.sound("clang");
+          else t.on.sound("strike", { n: 1, on: "iron", by: tool(f, t, me) });
           impact(f.fx, r.x - f.dir * 10, r.y - 36, f.bare ? 0.6 : 1);
           Object.assign(r, { hit: 0.15, from: f.dir });
           jolt(f, t, 0.05, 2);
@@ -1127,7 +1153,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       if ((q.clock -= dt) <= 0) {
         crack(f.fx, q.x, q.y);
         dust(f.fx, q.x, q.y, 6);
-        t.on.sound("land");
+        t.on.sound("land", undefined, whence(t, q));
         if (floor(q, me) < 26) wound(f, t, Object.assign(q, { falls: true }));
       }
     f.falls = f.falls.filter((q) => q.clock > 0);
@@ -1236,7 +1262,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     const gap = q ? dist(q, t.me) : 0;
     f.lunge = q && gap > 30 && gap < 92 ? [((q.x - t.me.x) / gap) * 190, ((q.y - t.me.y) / gap) * 150] : [f.dir * 45, 0];
     f.rest = (t.vars.awake ? 0.34 : 0.38) + (f.combo === 2 ? (f.kit.feet ? 0.05 : 0.2) : 0) + (t.wx?.cold > 0.5 && !f.kit.warm ? 0.05 : 0);
-    t.on.sound("swing");
+    t.on.sound(f.bare ? "swipe" : f.combo === 2 ? "whoosh" : "swing");
     // They have eyes, most of them. Not twice running, and not the third blow.
     f.spam = [...f.spam.filter((at) => at > f.time - 2.6), f.time];
     for (const h of f.foes) {
@@ -1270,7 +1296,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       if (f.time < f.calmAt || f.swing > 0 || f.heavy > 0 || f.held) return;
       const long = f.steady ? 3.4 : 2.6;
       Object.assign(f, { focus: long, calm: f.time, calmAt: f.time + FOCUS, guard: false, breath: Math.min(f.lungs, f.breath + 1) });
-      t.on.sound("wind");
+      t.on.sound("breath");
       if (!f.calmed) t.think("In. ... Out. One line at a time, like everything else.");
       f.calmed = true;
       return;

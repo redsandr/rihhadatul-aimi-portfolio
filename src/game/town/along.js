@@ -5,6 +5,8 @@ import { nameOf } from "../talk.js";
 import { hands } from "./duet.js";
 import { besides } from "./things.js";
 
+// When this visit to the game began.
+const OPENED = Date.now();
 const on = (t, f) => t.flags.has(f);
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -61,6 +63,7 @@ const said = (line) => line.match(/^\[(\w+)\] (.*)$/s).slice(1);
 // What people call a place when they say they'll be in it, and where to sit.
 const CALLED = {
   warung: ["the warung", 214, 262],
+  lane: ["the lane", 96, 270],
   crossroad: ["the goats", 270, 386],
   hill: ["the hill", 420, 268],
   home: ["your place"],
@@ -277,7 +280,8 @@ function minds(t, w) {
   if (Number(t.vars.fri)) return void free(t, w.id);
   const how = manner(w.id);
   const name = nameOf(w.id, t.flags);
-  if (Date.now() - w.since > how.patience * 60000 && (t.sceneId === w.scene || t.sceneId === how.home)) {
+  // Nobody waits through the hours the game was switched off.
+  if (Date.now() - Math.max(w.since, OPENED) > how.patience * 60000 && (t.sceneId === w.scene || t.sceneId === how.home)) {
     free(t, w.id);
     if (how.keeps && t.vars[how.keeps] === w.id) t.set(how.keeps, null);
     t.think(t.sceneId === how.home ? `The light’s on. ${name} walked home without me. I said I’d be back.` : `There’s a cup here, washed and upside down. ${name} must have walked home. ... I said I’d be back.`);

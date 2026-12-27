@@ -17,3 +17,11 @@ export const still = (t, sec, ok = () => true) => {
   let n = 0;
   return (dt) => (n = !t.me.moving && ok() ? n + dt : 0) > sec;
 };
+// Three answers in a panel. Closing it is an answer too.
+export function* ask(t, w, more) {
+  w.ask = { ...more, picked: null };
+  t.on.arrive("way");
+  yield 0.3;
+  yield () => !t.held;
+  return w.ask.picked;
+}

@@ -7,7 +7,7 @@ import { isWater, weatherGround } from "./ground.js";
 
 const DRY = { rain: 0, snow: 0, fog: 0, wind: 0.12, cloud: 0.05, cold: 0, heat: 0 };
 // `feels`: which of them says that it has really started.
-const KINDS = {
+export const KINDS = {
   clear: {},
   breeze: { wind: 0.42, cloud: 0.18 },
   wind: { wind: 1, cloud: 0.3, feels: "wind" },
@@ -131,6 +131,24 @@ export function daylight(g, w, h, horizon, s) {
       g.fillRect(0, 0, w, horizon);
     }
   }
+}
+// A place whose sky is a sheet of its own: roofs in front of it are ground, not
+// sky, so the picture is lifted by itself and laid over it.
+let front = null;
+export function lifted(g, bg, ox, oy, w, h, { day, gold }) {
+  const k = Math.min(1, day + gold * 0.2);
+  if (k < 0.02) return void g.drawImage(bg, -ox, -oy);
+  if (front?.width !== w || front.height !== h) front = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const c = front.getContext("2d");
+  c.globalCompositeOperation = "copy";
+  c.drawImage(bg, -ox, -oy);
+  c.globalCompositeOperation = "color-dodge";
+  c.fillStyle = css([46, 48, 44], k);
+  c.fillRect(0, 0, w, h);
+  c.globalCompositeOperation = "destination-in";
+  c.drawImage(bg, -ox, -oy);
+  c.globalCompositeOperation = "source-over";
+  g.drawImage(front, 0, 0);
 }
 // What the hour and the clouds do to the light on everything else.
 export function lit([r, g, b], s) {
@@ -291,7 +309,44 @@ export const PLACES = {
   dungeon: { floor: "stone", bed: { room: 1 }, calls: ["chain", "drip", "rat", "farstep"] },
   grave: { floor: "dirt", bed: { wind: 1 }, calls: ["crow", "gust", "twig"] },
 };
-export const ROOFED = ["home", "archive", "warung", "gallery", "flat", "tidy"];
+const ROOFED = ["home", "archive", "warung", "gallery", "flat", "tidy"];
+const TILED = /gallery|bathroom|corridor|ward|warung/;
+const HOLLOW = /dungeon|inside|corridor/;
+const step = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+// What the sky sounds like from here. Rain isn't one noise turned up and down:
+// a few drops, then rain, then the kind you have to shout over. Under leaves,
+// under tin and under a ceiling it's something else again.
+export function under(t, w) {
+  const { rain, wind, gust = wind, cover } = w;
+  const id = t.sceneId;
+  if (!t.open)
+    return {
+      space: HOLLOW.test(id) ? "hall" : TILED.test(id) ? "tile" : "room",
+      layers: !ROOFED.includes(id)
+        ? {}
+        : id === "warung"
+          ? { tin: step(0.05, 1, rain) * 0.85, roof: rain * 0.4, draught: step(0.35, 1, wind) }
+          : { roof: rain, draught: step(0.35, 1, wind) },
+    };
+  const heavy = step(0.65, 1, rain);
+  const steady = step(0.22, 0.6, rain) * (1 - heavy * 0.35);
+  const leaves = t.scene.floor === "leaves";
+  // Along the shops there are awnings, and awnings are tin.
+  const awning = id === "street" && t.me.y < 262 && ((t.me.x > 440 && t.me.x < 690) || (t.me.x > 790 && t.me.x < 1350)) ? 1 : 0;
+  return {
+    space: "open",
+    layers: {
+      drizzle: step(0.02, 0.25, rain) * (1 - steady * 0.7),
+      rain: steady * (leaves ? 0.35 : awning ? 0.7 : 1),
+      downpour: heavy * (leaves ? 0.6 : awning ? 0.65 : 1),
+      canopy: leaves ? step(0.05, 0.6, rain) : 0,
+      tin: awning * step(0.1, 0.8, rain) * 0.8,
+      wind: Math.max(0, gust) * 1.1,
+      whistle: step(0.55, 1, gust) * 0.8,
+      hush: step(0.1, 0.5, cover),
+    },
+  };
+}
 // Noises that belong to the sky and the hour rather than to one place.
 export function extraCalls(s, sea) {
   const out = [];

@@ -1,6 +1,6 @@
 // A camera inside the town: any corner of any place, close up, at any hour,
 // with whoever was there. Films use it so they happen where they happened.
-import { marks } from "./town/dress.js";
+import { DRESS, marks } from "./town/dress.js";
 import { NIGHT } from "./town/wet.js";
 
 const HOURS = {
@@ -64,7 +64,7 @@ export function place(b, art, set, t, voice) {
   for (const p of cast) {
     if (!p || p.x === undefined) continue;
     const plain = p.id === "sebas" ? art.me : art.guest(p.id);
-    const on = p.on || marks(town.flags, p.id);
+    const on = p.on || (p.id === "sebas" ? DRESS[at[0]] : marks(town.flags, p.id));
     const sheet = on && plain.wear ? plain.wear(JSON.stringify(on), on) : plain;
     const go = p.to ? clamp((t - (p.from || 0)) / (p.sec || 2), 0, 1) : 0;
     const x = p.x + (p.to ? (p.to[0] - p.x) * go : 0);

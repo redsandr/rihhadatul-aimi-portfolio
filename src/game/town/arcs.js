@@ -16,8 +16,11 @@ const enough = (t) => MET.filter((id) => on(t, id)).length >= EVENING;
 const shovel = sprite(12, 46, (b) => b.r(5, 0, 3, 32, "#6b4a2c").r(5, 0, 1, 32, "#8a6238").r(3, 0, 7, 3, "#6b4a2c").r(2, 31, 9, 11, "#5f6679").r(2, 31, 3, 11, "#8b91a0").r(4, 42, 5, 2, "#5f6679"));
 
 // By the door at his place: the other coat, the one with the hood.
+const pole = (b) => b.r(11, 0, 2, 54, "#4a2f22").r(11, 0, 1, 54, "#6e4730").r(6, 3, 12, 2, "#6e4730").r(6, 54, 12, 2, "#4a2f22").r(4, 56, 16, 2, "#33201a");
+// While he has it on.
+export const bareStand = sprite(24, 58, pole);
 const stand = sprite(24, 58, (b) => {
-  b.r(11, 0, 2, 54, "#4a2f22").r(11, 0, 1, 54, "#6e4730").r(6, 3, 12, 2, "#6e4730").r(6, 54, 12, 2, "#4a2f22").r(4, 56, 16, 2, "#33201a");
+  pole(b);
   b.r(6, 6, 12, 32, "#15131b").r(5, 11, 14, 25, "#15131b").r(7, 7, 10, 30, "#23262f").r(6, 12, 12, 23, "#23262f");
   // the hood, hanging open
   b.r(8, 7, 8, 7, "#2f343f").r(9, 9, 6, 5, "#111016");
@@ -36,7 +39,6 @@ function* firstRide(t) {
   yield t.says(t.me, "It’s got a headlight. It’s doing its best.");
   yield t.says(p, "Oh, I LIKE it. Where do I...", "excited");
   if (on(t, "s-cat") && !t.catHome) {
-    t.on.sound("purr");
     t.show(cat, "note");
     yield 0.7;
     yield t.says(p, "There’s somebody in my seat.", "calm");
@@ -44,7 +46,6 @@ function* firstRide(t) {
     yield t.says(p, "She’s looking at me as if I owe her money.", "laughing");
     yield t.says(t.me, "Lyusha. Go home, and I’ll buy you Whiskas. The good one. I promise.");
     yield 0.6;
-    t.on.sound("purr");
     t.on.flag("cat-home");
     yield 1.6;
     yield t.says(p, "You bargain with her.", "surprised");
@@ -211,11 +212,7 @@ export function enrich(scenes) {
   home.items.push(item(stand, 206, 328, [12, 6]));
   look(home, "clue-hook", 212, 322, "Look at the coat on the stand", "cloth", "My other coat. The one with the hood. It’s wet. There’s a very ordinary reason, and I’ll think of it on the way.", "sk-3", hood, [206, 262]);
   look(street, "form", 812, 268, "Look under the tyre", "paper", "A piece of paper, folded eight times, with tape on it. Nobody loses something this carefully.", "fm-found", (t) => between(t, "fm-on", "fm"), [812, 214]);
-  look(home, "whiskas", 296, 252, "Put down the Whiskas", "purr", (t) => {
-    t.set("cat", "with");
-    t.after(0.1, () => (t.stray.inside = null));
-    return "Ocean fish. As promised. She’s smelling it. She’s... yes. I’m forgiven until Tuesday.";
-  }, "wk", (t) => on(t, "wk-bag"), [296, 206]);
+// The packet for the promise goes where every packet goes: see lyusha.js.
 
   // ---- ten minutes by the fire
   const CAMP = { x: 664, y: 216 };

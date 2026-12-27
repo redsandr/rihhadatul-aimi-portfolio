@@ -532,7 +532,7 @@ export const sebasLines = {
     ],
   },
   what: {
-    text: "The bar in the top corner always says what’s next, and the gold dots on the ground lead there. Six gold markers are my claims, each with a short puzzle you can solve or skip. Everything else is optional: the notice board has scary jobs, and some people from my games are wandering around.",
+    text: "Walk around, or open Missions and press Follow: then gold dots on the ground lead the way. Six gold markers are my claims, each with a short puzzle you can solve or skip. Everything else is optional: the notice board has scary jobs, and some people from my games are wandering around.",
     options: [
       ["real", "How much of this is real?"],
       ["hurry", "I only have a minute."],

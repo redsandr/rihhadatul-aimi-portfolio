@@ -14,13 +14,16 @@ import { arcs, outside } from "./arcs.js";
 import { exchanges } from "./chatter.js";
 import { longer } from "./guests.js";
 import { table } from "./supper.js";
-import { lost, strange } from "./prologue.js";
+import { parcels } from "./bag.js";
+import { canPrep } from "./skewers.js";
+import { lost, standing, strange } from "./prologue.js";
 import { RAINY } from "./town/rain.js";
 import { UNDERFOOT } from "./town/ground.js";
 import { closeness, isHurt, isMet, friends, milestones, nameIn, nerveOf, offers } from "./bonds.js";
 import { lives } from "./lives.js";
 import { readers, without } from "./after.js";
 import { missed } from "./missed.js";
+import { athome, together, upstairs } from "./homes.js";
 import { fallen, later as second, low, overheard as murmurs } from "./later/index.js";
 import { MUST, early, held } from "./order.js";
 import { newcomers, overheard, tales } from "./tales.js";
@@ -88,6 +91,20 @@ const person = (name, { key = [], chat = [], asks = [], rest = [] }) => ({
   rest: rest.map(([when, text]) => ({ when: when || any, lines: parse(text) })),
 });
 
+// The detective's first words to him. If the old fisherman sent him, he has a
+// question, and it gets the answer a man with three live wires would give.
+const castellanos = (first) => `Stay where you are. Hands where I can... No, forget it. You're just a kid with a flashlight.
+        ${first}
+        > I live here.
+        Sebastian. Castellanos. Krimson City Police.
+        > ... Sebastian. Really?
+        You say that like it's a clue.
+        > I'll tell you later. It's been a long night for coincidences. What are you doing at the end of my street?
+        Same as always. I woke up somewhere, and it wants me dead. Somebody wired this town. Tripwire charges, three of them. One of them is in your house.
+        ? In my HOUSE? => Under the window. Nice wallpaper.
+        ? Can I help? => I'd say no. But my hands shake, and yours don't.
+        + seb-met
+        There's a needle and a green mark. Stop the needle on the mark. Don't rush it. Rushing's how I got this face.`;
 export const folk = {
   // ----------------------------------------------------------- the neighbours
   cook: person("The satay cook", {
@@ -544,6 +561,24 @@ export const folk = {
         > It's my handwriting.
         Aye. Funny, that.`,
       ],
+      // What he has seen from there, and not what he makes of it.
+      ...[false, true].map((later) => [
+        (k) => k.flags.has("pro") && !["warm-asked", "sk-on", "w2"].some((id) => k.flags.has(id)) && k.flags.has("case-seb") === later,
+        `> About the red box. Somebody stands there?
+        [calm] Most nights.
+        > What does he do?
+        [calm] Walks up to it. Stops. Goes home.
+        > He doesn’t post anything?
+        [calm] Not that I’ve seen.
+        > ... Maybe he’s tired.
+        [calm] Maybe.
+        ? Do you know who it is? => [calm] He’s got a hood on. I’m looking at the water.
+        ? Did you ever ask him? => [calm] No. He didn’t look like he wanted asking.
+        ${later
+          ? "[calm] That detective in the long coat was asking as well. You know him. Ask him."
+          : "[calm] There’s a man at the far end of the road. Long coat. He watches people for a living. Ask him, if you want to know.\n> Is he still up?\n[calm] He’s busy with some wires."}
+        + warm-asked`,
+      ]),
     ],
     chat: [
       [
@@ -640,7 +675,7 @@ export const folk = {
       [
         null,
         `Ojek, Bang? Oh, it's you. You've got your own bike now.
-        > Electric. Outside my place. You can look, no touching.
+        > Two-stroke. Outside my place. You can look, no touching.
         I'll touch it a little.`,
       ],
       [
@@ -830,21 +865,21 @@ export const folk = {
     key: [
       [
         (k) => k.flags.has("pro") && !k.flags.has("s-cat"),
-        `Mrrp.\n> Lyusha. You've been asleep since lunch.\nMrrrrrp.\n> Fine. Come and supervise.\n+ s-cat\n(It has decided to come along. Say so if you'd rather it stayed in.)`,
+        `Mrrp.\n> Lyusha. You've been asleep since lunch.\nMrrrrrp.\n> Fine. Come and supervise.\n+ s-cat\n(She has decided to come along. Say so if you'd rather she stayed in.)`,
       ],
     ],
     chat: [
       [
         null,
-        `(It puts one paw on the trial balance.)\n> Don't. That took me all evening.\n(It puts down the other paw.)`,
+        `(She puts one paw on the trial balance.)\n> Don't. That took me all evening.\n(She puts down the other paw.)`,
       ],
       [
         has("s-ride"),
-        `(It looks at the motorbike key. Then at you.)\n> One lap. Then I work.`,
+        `(She looks at the motorbike key. Then at you.)\n> One lap. Then I work.`,
       ],
     ],
     rest: [
-      [(k) => k.vars.cat === "home", "(It opens one eye. The bed is warm. There is room for one, and that one is it.)"],
+      [(k) => k.vars.cat === "home", "(She opens one eye. The bed is warm. There is room for one, and that one is her.)"],
       [null, "Prrrrrrrr."],
     ],
   }),
@@ -1039,7 +1074,7 @@ export const folk = {
   theresa: person("Theresa", {
     key: [
       [
-        (k) => !k.flags.has("t1-on"),
+        (k) => !k.flags.has("t1-on") && (k.flags.has("pro") || !k.flags.has("pro-on")),
         `Mind the step, it bites. Oh, it's you. You ran off with my spoon.
         > My cat was outside.
         I know. You said “my cat” with your mouth full, and then there was only a door swinging. Did you find her?
@@ -1047,7 +1082,7 @@ export const folk = {
         And you? That was half a plate of lentils, and I'll wager it's all you've had since yesterday.
         ? I had coffee. => Coffee isn't supper. Coffee's what you have instead of admitting you've missed it.
         ? Half a plate's a lot. => For a hen.
-        I've bread in the oven. Fetch something warm to go with it, from that smoky fellow in your town, and we'll do it again. Sitting down. To the END of the plate.
+        I've bread in the oven. Fetch something warm to go with it, from that smoky fellow in your town, and we'll do it again. To the END of the plate, this time.
         > You don't have to look after me, you know.
         I know. That's why it's called kindness and not work.
         + t1-on`,
@@ -1324,18 +1359,8 @@ export const folk = {
   sebastian: person("Sebastian", {
     key: [
       [
-        (k) => !k.flags.has("seb-met"),
-        `Stay where you are. Hands where I can... No, forget it. You're just a kid with a flashlight.
-        > I live here.
-        Sebastian. Castellanos. Krimson City Police.
-        > ... Sebastian. Really?
-        You say that like it's a clue.
-        > I'll tell you later. It's been a long night for coincidences. What are you doing at the end of my street?
-        Same as always. I woke up somewhere, and it wants me dead. Somebody wired this town. Tripwire charges, three of them. One of them is in your house.
-        ? In my HOUSE? => Under the window. Nice wallpaper.
-        ? Can I help? => I'd say no. But my hands shake, and yours don't.
-        + seb-met
-        There's a needle and a green mark. Stop the needle on the mark. Don't rush it. Rushing's how I got this face.`,
+        (k) => !k.flags.has("seb-met") && !k.flags.has("warm-asked"),
+        castellanos(""),
       ],
       [
         (k) =>
@@ -1755,7 +1780,25 @@ for (const [id, more] of [...Object.entries(longer), ...Object.entries(table)]) 
   folk[id].key.push(...key);
   folk[id].rest.unshift(...rest);
 }
-const away = Object.fromEntries(Object.entries(outside).map(([id, more]) => [id, person("", more)]));
+// Later than all of those, for the same reason.
+folk.sebastian.key.push(
+  ...person("", {
+    key: [
+      [
+        (k) => !k.flags.has("seb-met") && k.flags.has("warm-asked"),
+        castellanos(`> The old fisherman says you watch people for a living.
+        [tired] I used to get paid for it. Who are we watching?
+        > Somebody stands by the red mailbox. Most nights.
+        [curious] Does he. ... Ask me again when nothing's about to blow up. You from around here?`),
+      ],
+    ],
+  }).key,
+);
+const away = Object.fromEntries(Object.entries(outside).map(([id, more]) => [id, person("", { ...more, chat: [...(more.chat || []), ...(together[id] || [])] })]));
+// Found at home, or on the way there. Errands still come first; after that it's
+// about nothing in particular.
+const indoors = Object.fromEntries(Object.entries(athome).map(([id, more]) => [id, person("", more)]));
+const home = (id, know) => know.scene === "lane" && know.pal !== id && !isHurt(id, know.flags) && indoors[id];
 const out = (id, know) => know.pal === id && away[id];
 for (const [id, f] of Object.entries(folk)) {
   const life = lives[id];
@@ -1769,6 +1812,7 @@ for (const [id, list] of [
   ...Object.entries(exchanges),
   ...Object.entries(overheard),
   ...Object.entries(RAINY),
+  ...Object.entries(upstairs),
   ...Object.entries(UNDERFOOT),
 ])
   ambient[id] = weave(
@@ -1791,7 +1835,7 @@ export const ambientOf = (at, know) => (low(know) ? hush[at] : ambient[at]) || [
 const steps = Object.fromEntries(
   Object.keys(folk).map((id) => [
     id,
-    [...milestones(id), ...(lost(id) ? [lost(id)] : [])].map(({ kind, when, text }) => ({
+    [...milestones(id), ...(id === "theresa" ? [standing] : []), ...(lost(id) ? [lost(id)] : [])].map(({ kind, when, text }) => ({
       seen: `~${id}-${kind}-0`,
       when,
       lines: parse(text),
@@ -1805,27 +1849,6 @@ const strangers = Object.fromEntries(
     .filter(([, s]) => s)
     .map(([id, { when, text }]) => [id, { seen: `~${id}-hello-1`, when, lines: parse(text) }]),
 );
-const count = (lines) =>
-  lines.reduce(
-    (n, l) => n + (l.picks ? l.picks.length * 2 : l.text ? 1 : 0),
-    0,
-  );
-export const lineCount = () =>
-  [...Object.values(folk), ...Object.values(away)]
-    .flatMap((f) => [...f.key, ...f.chat, ...f.asks, ...f.rest, ...f.do])
-    .reduce((n, t) => n + count(t.lines) + (t.q ? 1 : 0), 0) +
-  Object.values(wake)
-    .flatMap((f) => [...f.chat, ...f.asks, ...f.rest, ...f.do])
-    .reduce((n, t) => n + count(t.lines) + (t.q ? 1 : 0), 0) +
-  Object.values(second).reduce((n, f) => n + f.hail.flat().length, 0) +
-  [...Object.values(ambient), ...Object.values(hush)]
-    .flat()
-    .reduce((n, a) => n + a.lines.length, 0) +
-  Object.values(lives).flatMap((l) => [
-    ...(l.hail || []).flat(),
-    ...(l.bike || []),
-  ]).length;
-
 // The same facts, seen by one person: how well they know Sebas counts too.
 const seenBy = (id, know) => ({ ...know, bond: closeness(id, know) });
 const firstOf = (list, know) =>
@@ -1852,24 +1875,46 @@ export const hailOf = (id, know, n) =>
   );
 // Things to do together. Lyusha is told where to be, as often as he likes.
 const CAT = [
+  { q: "Pet her", when: () => true, go: { id: "cat-pet" }, lines: [] },
+  { q: "Get the string out", when: () => true, go: { id: "cat-string" }, lines: [] },
   {
     q: "Go home, Lyusha. Stay safe",
     when: (k) => k.flags.has("s-cat") && k.vars.cat !== "home",
-    lines: parse(`> Go home, Lyusha. It's warm there, and nothing in it bites.\nMrr.\n~ cat-home\n(It goes, with its tail up, as if this had been its idea.)`),
+    lines: parse(`> Go home, Lyusha. It's warm there, and nothing in it bites.\nMrr.\n~ cat-home\n(She goes, with her tail up, as if this had been her idea.)`),
   },
   {
     q: "Come with me",
     when: (k) => k.vars.cat === "home",
-    lines: parse(`> Come on, then. Stay close.\nMrrp!\n~ cat-with\n(It stretches one leg at a time. It is ready.)`),
+    lines: parse(`> Come on, then. Stay close.\nMrrp!\n~ cat-with\n(She stretches one leg at a time. She is ready.)`),
   },
 ];
+// Once he has been to the stall, there's always a plate if he asks for one.
+// The cook only calls out once. He himself can change his mind as often as he
+// likes, whatever he said the first time.
+const open = (k) => k.flags.has("pro") && Boolean(k.vars.piring) && !k.flags.has("posted") && !low(k);
+const STALL = [
+  { q: "Sit down for a plate", when: open, go: { id: "piring" }, lines: [] },
+  { q: "Give the plate back", when: (k) => k.flags.has("zul-plate") && !k.flags.has("zul-back"), go: { id: "pulangkan" }, lines: [] },
+  { q: "Two to take home", when: (k) => open(k) && parcels(k.flags) === parcels(k.flags, "e"), go: { id: "bungkus" }, lines: [] },
+];
+// Found at home, most of them only want to be found. These can use a hand.
+const HANDS = {
+  cook: [{ q: "Help with the sticks", when: canPrep, go: { id: "tusuk" }, lines: [] }],
+};
+const chores = (id, know) => {
+  if (isHurt(id, know.flags) || out(id, know)) return [];
+  if (home(id, know)) return (HANDS[id] || []).filter((d) => d.when(know));
+  if (id === "cat") return CAT.filter((d) => d.when(know));
+  if (id === "cook" && open(know)) return STALL.filter((d) => d.when(know));
+  return (wakeOf(id, know) || folk[id]).do;
+};
 // What he can bring somebody, or do with them, comes before everything else.
 export const doing = (id, know) => [
   ...offers(id, know).map((o) => ({ ...o, q: tidy(o.q), lines: parse(o.text), first: true })),
-  ...(isHurt(id, know.flags) || out(id, know) ? [] : (id === "cat" ? CAT.filter((d) => d.when(know)) : (wakeOf(id, know) || folk[id]).do).map((d, i) => ({
+  ...chores(id, know).map((d, i) => ({
     ...d,
-    seen: id === "cat" ? "~cat-do-asked" : `~${id}-${low(know) ? "wake" : "do"}-${i}`,
-  }))),
+    seen: id === "cat" ? "~cat-do-asked" : `~${id}-${home(id, know) ? "hand" : low(know) ? "wake" : "do"}-${i}`,
+  })),
 ];
 // Which of the answers he has the nerve for.
 export const daring = (picks, know) => {
@@ -1903,7 +1948,7 @@ export function nextTalk(id, facts) {
   const next = later.find((s) => s.when(know));
   if (next) return { ...next, key: true };
   // Somebody he has let down keeps to business.
-  for (const kind of isHurt(id, know.flags) ? ["key"] : ["key", "chat"])
+  for (const kind of isHurt(id, know.flags) || home(id, know) ? ["key"] : ["key", "chat"])
     for (const [i, t] of f[kind].entries()) {
       if (kind === "chat" && wakeOf(id, know) && !t.late) continue;
       const seen = `~${id}-${kind}-${i}`;
@@ -1912,6 +1957,10 @@ export function nextTalk(id, facts) {
       if (!know.flags.has(seen) && t.when(know))
         return { seen, lines: t.lines, key: kind === "key" };
     }
+  if (home(id, know)) {
+    const n = indoors[id].chat.findIndex((t, j) => !know.flags.has(`~${id}-home-${j}`) && t.when(know));
+    return n < 0 ? null : { seen: `~${id}-home-${n}`, lines: indoors[id].chat[n].lines, key: false };
+  }
   const i = isHurt(id, know.flags) ? -1 : (wakeOf(id, know)?.chat || []).findIndex((t, n) => !know.flags.has(`~${id}-low-${n}`) && t.when(know));
   if (i >= 0) return { seen: `~${id}-low-${i}`, lines: wake[id].chat[i].lines, key: false };
   return null;
@@ -1919,10 +1968,10 @@ export function nextTalk(id, facts) {
 export const restOf = (id, know) =>
   isHurt(id, know.flags)
     ? parse(friends[id].hurt[know.flags.has(`has-${id}`) ? 1 : 0])
-    : (out(id, know) || wakeOf(id, know) || folk[id]).rest.find((r) => r.when(seenBy(id, know)))?.lines || [{ text: "..." }];
+    : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).rest.find((r) => r.when(seenBy(id, know)))?.lines || [{ text: "..." }];
 export const asksOf = (id, know) =>
-  isHurt(id, know.flags) ? [] : (out(id, know) || wakeOf(id, know) || folk[id]).asks
-    .map((a, i) => ({ ...a, seen: `~${id}-${out(id, know) ? "far" : wakeOf(id, know) ? "why" : "ask"}-${i}` }))
+  isHurt(id, know.flags) ? [] : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).asks
+    .map((a, i) => ({ ...a, seen: `~${id}-${out(id, know) ? "far" : home(id, know) ? "in" : wakeOf(id, know) ? "why" : "ask"}-${i}` }))
     .filter((a) => a.when(seenBy(id, know)));
 
 export { fallen, low };

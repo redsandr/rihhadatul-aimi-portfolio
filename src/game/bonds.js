@@ -1,10 +1,15 @@
 // How a neighbour becomes a friend. Three stamps: they know his name, they
 // trust him with theirs, and he gives them the one thing they needed. Talking
 // only tells him what that is. Helping, and turning up, is what counts.
+// With somebody who has `comes`, the third one isn’t his to earn: it is there
+// once they have come to him, without being asked (town/visitors.js).
+//   comes  what the notebook says about that stamp until then
+//   does   what they do for him by themselves, once it has happened: [flag, text]
 //
 // The names are fiction. Lines use the same marks as talk.js, plus
 //   ?! only when he's brave tonight     ?~ only when he's shy
-import { WAIT, rested, settle } from "./pace.js";
+import { rested, settle } from "./pace.js";
+import { STAGES, bond } from "./lyusha.js";
 
 const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
 
@@ -13,13 +18,13 @@ export const friends = {
     name: "Bang Zul",
     favour: ["gr"],
     helped: has("gr"),
-    hello: `[happy] Evening! Twenty sticks, extra crispy, rice on the side, and you forget the rice!
+    hello: `[happy] Two portions, extra sauce, rice on the side, and you forget the rice!
       > You know my order.
       [laughing] I know EVERYBODY’S order! I don’t know anybody’s name. It’s a terrible system.
       > I’m Sebas.
       [excited] Sebas! Bang Sebas! See, now I can shout it.
       ?~ Please don’t shout it. => [warm] I’ll shout it quietly.
-      ? You can shout it. => [laughing] BANG SEBAS! TWENTY, CRISPY! ... Oh, that’s good. That carries.`,
+      ? You can shout it. => [laughing] BANG SEBAS! TWO, EXTRA SAUCE! ... Oh, that’s good. That carries.`,
     ask: "Grill with you while it’s busy",
     go: `[excited] Eight orders, no notes. They shout, you grill, I stand here with my hands in my pockets. It’s killing me already.
       > You could sit down.
@@ -51,7 +56,13 @@ export const friends = {
       [warm] The old one I’m giving to my nephew. He starts on Tuesday. I’ll be standing over there. By the sea. With my back turned.
       ?! I’m proud of you, Bang Zul. => [sad] ... It’s the smoke. It’s the SMOKE, Bang Sebas.
       ? What if he burns it? => [laughing] Then he burns it! I burned it for six years!`,
+    comes: () => "That one isn’t up to me.",
+    does: [
+      ["zul-came", "He leaves the grill if he hasn’t seen me for a while. He never leaves the grill."],
+      ["zul-road", "After a few days away, he’s got something wrapped for my pocket. It helps when a fight goes badly."],
+    ],
     page: {
+      quiet: "He’s got his fan, and he doesn’t need anything from me. I’ll see him when I see him.",
       before: "Knows my order by heart, and has never once asked who’s eating it.",
       need: "He’s one pair of hands short tonight.",
       time: "He doesn’t need more help. He needs somebody to stand next to him when it’s busy.",
@@ -228,17 +239,23 @@ export const friends = {
       ? Tell me one of them. => [sad] ... Bed four. He draws. He’s eight. He asked if the rain can get lost.
       ?! You can bring them in. I’ll carry half. => [sad] ... Nobody’s ever offered to take half. They always say “leave it at work”.
       [happy] Next time it rains, I’m knocking on your window. Not for help. For company.
-      + brave-nurse`,
+      + nurse-word`,
+    comes: (flags) => (flags.has("nurse-word") ? "She said it. Now it’s up to the weather, and to her." : "That one isn’t up to me."),
+    does: [
+      ["mut-rain", "When it rains and I’m at home, she knocks. She doesn’t need anything."],
+      ["mut-patch", "She doesn’t let me walk past with a cut on my face. After a plaster I last a bit longer in the next fight."],
+    ],
     page: {
+      quiet: "She said next time it rains she’ll knock on my window. I’ve been hoping for clouds.",
       before: "Off shift, walking slowly on purpose.",
       need: "She lost a grey umbrella in March, and she’s let it go. She hasn’t let it go.",
       soon: "She’s got it back. She keeps opening it and looking at one rib. I know which one. I’ll know what to say when it rains.",
       late: "She wants a word about the umbrella. I know what it’s about. I’ve known since April.",
-      seek: "I said I’d mend it. My workbench is at home. Not tomorrow.",
+      seek: "I promised to mend her umbrella. It’s on the bench at home, under the press. She said don’t say tomorrow.",
       have: "It’s mended. Now the hard half.",
       time: "She’d let me walk her home. Slowly. That’s the whole point of it.",
       talk: "We’re at her door. She hasn’t gone in yet.",
-      end: "She said next time it rains she’ll knock on my window. I’ve been hoping for clouds.",
+      end: "It rained, and she knocked. She didn’t need anything. I keep thinking about that.",
       wait: "She’s asleep on her feet. Later.",
     },
     again: [],
@@ -836,7 +853,8 @@ export const whose = (flag) => {
 };
 const TABLE = new Set(["fomo", "loss", "calm", "sure"]);
 // 0 a stranger, 1 knows his name, 2 trusts him, 3 closer than that.
-export function closeness(id, { flags, done, finished }) {
+export function closeness(id, { flags, done, finished, vars }) {
+  if (id === "cat") return flags.has("s-cat") ? bond(vars) : 0;
   if (friends[id]) return +isMet(id, flags) && 1 + trusts(id, flags) + isBrave(id, flags);
   if (TABLE.has(id)) return !isMet(id, flags) ? 0 : finished ? 3 : done?.has("cognifi") ? 2 : 1;
   if (DEEP[id]) return +isMet(id, flags) && 1 + DEEP[id].filter((f) => flags.has(f)).length;
@@ -844,6 +862,7 @@ export function closeness(id, { flags, done, finished }) {
   return road.filter((f) => flags.has(f)).length;
 }
 export const LEVELS = ["a stranger", "knows my name", "trusts me", "a real friend"];
+export const levelOf = (id, n) => (id === "cat" ? STAGES[n].name : LEVELS[n]);
 
 export const nameIn = (id, flags, other) => (friends[id] && trusts(id, flags) ? friends[id].name : other);
 
@@ -866,6 +885,8 @@ export function nextStep(id, k, { open, done } = {}) {
   const give = () => (flags.has(`has-${id}`) ? { text: page.have, at: here } : { text: far ? `${page.seek} That’s past the last lamp, and I haven’t got a map for that yet.` : page.seek, at: far ? null : thing });
   if (!isMet(id, flags)) return { text: page.before, at: here };
   if (isBrave(id, flags)) return { text: page.end, over: true };
+  // Nothing left for him to do. The rest is up to them.
+  if (f.comes && flags.has(id === "nurse" ? "nurse-word" : `gift-${id}`)) return { text: page.quiet };
   if (!f.helped(k)) {
     const quest = f.favour.find((q) => open?.(q) && !done?.(q));
     return quest ? { text: page.need, quest, at: here } : { text: page.wait };
@@ -873,11 +894,12 @@ export function nextStep(id, k, { open, done } = {}) {
   if (id === "nurse") {
     if (!flags.has("nurse-hurt")) return lateNow(k) ? { text: page.late, at: here } : { text: page.soon };
     if (!flags.has("gift-nurse")) return give();
-    return flags.has("with-nurse") ? { text: page.talk, at: here } : { text: page.time, at: here };
+    if (flags.has("with-nurse")) return { text: page.talk, at: here };
+    return rested(id, k, "evening") ? { text: page.time, at: here } : { text: settle(id) };
   }
-  if (!flags.has(`with-${id}`)) return rested(id, k, WAIT.evening) ? { text: page.time, at: here } : { text: settle(id) };
+  if (!flags.has(`with-${id}`)) return rested(id, k, "evening") ? { text: page.time, at: here } : { text: settle(id) };
   if (!trusts(id, flags)) return { text: page.talk, at: here };
-  return flags.has(`has-${id}`) || rested(id, k, WAIT.gift) ? give() : { text: settle(id) };
+  return flags.has(`has-${id}`) || rested(id, k, "gift") ? give() : { text: settle(id) };
 }
 // She finds out the next time it rains, or once some of the night has passed.
 export const lateNow = (k) =>
@@ -893,7 +915,7 @@ export function milestones(id) {
     ...(f.late ? [{ kind: "late", when: lateNow, text: f.late }] : []),
     {
       kind: "trust",
-      when: (k) => (id === "nurse" ? k.flags.has("with-nurse") && !isBrave(id, k.flags) : told(k) && !trusts(id, k.flags)),
+      when: (k) => (id === "nurse" ? k.flags.has("with-nurse") && !k.flags.has("nurse-word") && !isBrave(id, k.flags) : told(k) && !trusts(id, k.flags)),
       text: f.trust,
     },
   ];
@@ -908,11 +930,11 @@ export function offers(id, k) {
     out.push({
       q: `Give: ${f.gift.name.replace(/^(A|The) /, (m) => m.toLowerCase())}`,
       seen: `~${id}-gift-0`,
-      text: `${f.give}\n+ gift-${id}${id === "nurse" ? "" : `\n+ brave-${id}`}`,
+      text: `${f.give}\n+ gift-${id}${f.comes ? "" : `\n+ brave-${id}`}`,
     });
   const ready = f.helped(k) && !isHurt(id, flags) && (id !== "nurse" || flags.has("gift-nurse"));
   const did = flags.has(`with-${id}`);
-  if (ready && !k.pal && !k.trip && (did ? comesBack(id) && trusts(id, flags) : rested(id, k, WAIT.evening)))
+  if (ready && !k.pal && !k.trip && (did ? comesBack(id) && trusts(id, flags) : rested(id, k, "evening")))
     out.push({ q: f.ask, seen: `~${id}-with-0`, text: did ? "" : f.go, go: { id, label: f.set } });
   return out;
 }

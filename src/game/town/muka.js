@@ -51,7 +51,7 @@ export function near(id, mood = "calm", blink = 0, talk = 0, on = [], tight = fa
   }
   if (worn) drape(out, worn, TILT[m]);
   if (!tight) return out;
-  const small = canvas(52, 52);
-  small.getContext("2d").drawImage(out, -33, -27);
+  const small = canvas(58, 58);
+  small.getContext("2d").drawImage(out, -26, -38);
   return small;
 }

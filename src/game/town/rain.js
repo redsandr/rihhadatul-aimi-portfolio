@@ -43,6 +43,13 @@ export const HIDE = {
     // Rain is the best thing that has happened to her all week.
     ashley: (t, n) => (n > 1 ? spot(1378, 228, { pace: 96 }) : spot(1392, 292, { pace: 130, dance: true })),
   },
+  // Under the boarding house, all of them, or under their own bit of roof.
+  lane: {
+    barista: (t, n) => (n ? spot(462, 452, { pace: 70, face: "left" }) : null),
+    guard: (t, n) => (n ? spot(300, 212, { pace: 90, face: "right" }) : null),
+    courier: (t, n) => (n ? spot(352, 452, { pace: 140, face: "right" }) : null),
+    cook: (t, n, p) => (p?.home === "b" ? spot(66, 448, { pace: 96 }) : null),
+  },
   crossroad: {
     keeper: () => spot(152, 266, { pace: 92 }),
   },
@@ -141,6 +148,13 @@ export const RAINY = {
     [also(wet, "r1-on"), `cook: [excited] Leave the table! It's had worse! Save the sauce!
       ciri: [smug] I've got the sauce.`],
   ],
+  lane: [
+    [wet, `cook: [excited] Everybody under! There’s room! There’s always room!
+      student: [shy] There’s only two stools.
+      cook: [laughing] I don’t sit!`],
+    [wet, `guard: [worried] Water on the stairs. Going down.
+      nenek: [calm] That’s the usual direction, nak.`],
+  ],
   crossroad: [
     [wet, `keeper: [tired] Eight, nine, ten. And one elbow. Whose elbow?
       sebas: Mine. Sorry. Room for one more?`],
@@ -220,7 +234,7 @@ export function grip(p, t, id = p.id) {
   const shared = t.trip?.brolly ? t.trip.share : null;
   const own = p === shared ? null : shared && id === "sebas" ? BROLLY.nurse : BROLLY[id];
   if (own) {
-    const want = shared && id === "sebas" ? true : wet && !roof && (!own[1] || own[1](t));
+    const want = p.lent ? false : shared && id === "sebas" ? true : wet && !roof && (!own[1] || own[1](t));
     let s = p.brolly;
     // Coming into a street where it's already raining, it's already up.
     const cut = !s || t.time - s.at > 1 || s.hop !== t.hop || t.reduced;

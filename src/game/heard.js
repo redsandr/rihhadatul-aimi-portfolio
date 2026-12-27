@@ -1,0 +1,101 @@
+// Four different things: whom he has seen, what he has been told, what he has
+// said yes to, and what he'd like to be led to. Only the last one lights
+// anything on the ground. What somebody wants is never written down before that
+// person, or somebody else, has said it out loud.
+// Nothing in here changes the story; it only says what the notes may show.
+import { rushing } from "./pace.js";
+import { cases, isDone, isOpen, questById, quests, starts } from "./quests.js";
+
+// Which marks mean he has taken something on. The phone call only tells him
+// where to go next, so that one stays something he has heard.
+const begins = {};
+for (const [flag, id] of Object.entries(starts)) if (flag !== "w2") (begins[id] ||= []).push(flag);
+const notice = new Set(cases.map((q) => q.id));
+const ALWAYS = new Set(["main", "pro", "fri"]);
+
+export const taken = (q, p) =>
+  ALWAYS.has(q.id) ||
+  (begins[q.id] || []).some((f) => p.flags.has(f)) ||
+  (!notice.has(q.id) && q.steps[0].done(p));
+
+// What he knows of without anybody having asked him yet.
+const KNOWS = {
+  // He got up from her table in the middle of supper.
+  t1: (p) => p.flags.has("pro"),
+  warm: (p) => p.flags.has("pro"),
+  seb: (p) => p.flags.has("warm-asked"),
+  cf: (p) => p.flags.has("w2"),
+  receipts: (p) => p.receipts.size > 0,
+  // His own promise, and his own motorbike.
+  wk: () => true,
+};
+export const heard = (q, p) =>
+  taken(q, p) ||
+  p.flags.has(`told-${q.id}`) ||
+  Boolean(KNOWS[q.id]?.(p)) ||
+  // The next thing on a road with nobody at the start of it but himself.
+  Boolean(!notice.has(q.id) && !seen(q, p) && begun(q, p));
+const begun = (q, p) => Boolean(q.needs && isDone(questById[q.needs], p));
+// An errand somebody spoke about, whether he said yes or not.
+export const told = (lines) => {
+  const said = JSON.stringify(lines);
+  return Object.entries(begins).filter(([, flags]) => flags.some((f) => said.includes(`"${f}"`))).map(([id]) => `told-${id}`);
+};
+
+// Everything in the notes that isn't finished yet.
+export const noted = (p) => quests.filter((q) => !isDone(q, p) && isOpen(q, p) && heard(q, p));
+
+// Who or what somebody has to come across before it gets a line of its own.
+const meal = /^sp\d$/;
+const seen = (q, p) => {
+  if (meal.test(q.id)) return `table:${q.id}`;
+  const at = q.steps[0].at;
+  // Lost things have an owner, and that's who tells him.
+  if (q.id === "umbrella") return "npc:nurse";
+  const npc = (typeof at === "function" ? at(p, "street") : at)?.npc;
+  return npc ? `npc:${npc}` : null;
+};
+// Somebody who's up, and hasn't been asked why. One line a person.
+export function noticed(p) {
+  const by = new Map();
+  for (const q of quests) {
+    const who = seen(q, p);
+    if (!who || notice.has(q.id) || heard(q, p) || isDone(q, p) || !isOpen(q, p) || by.has(who)) continue;
+    if (p.flags.has(`k-${q.id}`) || begun(q, p)) by.set(who, { q, who });
+  }
+  const busy = new Set(noted(p).map((q) => seen(q, p)));
+  return [...by.values()].filter(({ who }) => !busy.has(who));
+}
+export const spots = (around, p) =>
+  around.length
+    ? quests.filter((q) => !notice.has(q.id) && isOpen(q, p) && !isDone(q, p) && !heard(q, p) && !p.flags.has(`k-${q.id}`) && around.includes(seen(q, p))).map((q) => `k-${q.id}`)
+    : [];
+
+// The thread everything hangs on, for an evening with nothing in the notes.
+const THREAD = ["warm", "seb", "w1", "ciri", "sp1", "sp2", "sp3", "al", "kn", "sp4", "sk", "sp5", "w2", "cf"];
+const STORY = new Set([...THREAD, "t1", "t2", "t3", "t4", "t5", "t6", "t7", "r1", "sa", "r2", "r3", "r4", "r5", "wt", "r6"]);
+export function wander(p) {
+  if (!p.flags.has("pro") || [...noted(p), ...noticed(p).map((n) => n.q)].some((q) => STORY.has(q.id))) return null;
+  const id = THREAD.find((q) => isOpen(questById[q], p) && !isDone(questById[q], p));
+  return id ? questById[id] : null;
+}
+
+// Somebody is hurt, or waiting with the stove on: for as long as that lasts the
+// game says where to go, whatever else he was doing.
+export const rush = (flags) => questById[rushing(flags)] || null;
+// Whoever is waiting for him to come back with something.
+export const awaited = (p) =>
+  new Set(
+    noted(p)
+      .filter((q) => taken(q, p))
+      .map((q) => q.steps.find((s) => !s.done(p))?.at)
+      .map((at) => (typeof at === "function" ? at(p, "street") : at)?.npc)
+      .filter(Boolean),
+  );
+// What an errand is called in his notes. Until it has begun, only what he could
+// know about it.
+const early = (q, p) => (q.before && !taken(q, p) ? q.before : null);
+export const titleOf = (q, p) => early(q, p)?.title || q.title;
+export const fromOf = (q, p) => (early(q, p) ? null : q.from);
+export const lineOf = (q, p, step) => early(q, p)?.step || step.text;
+export const briefOf = (q, p) => early(q, p)?.brief || (typeof q.brief === "function" ? q.brief(p) : q.brief);

@@ -25,8 +25,9 @@ const candles = (n) =>
   sprite(n * 7 + 4, 18, (b) => { for (let i = 0; i < n; i++) { const h = 5 + ((i * 5) % 6); b.r(3 + i * 7, 16 - h, 4, h, "#e9dfc6").r(3 + i * 7, 16 - h, 1, h, "#fff6e0").r(4 + i * 7, 12 - h, 2, 3, "#ffcf6b").r(2 + i * 7, 15, 6, 1, "#c9b98a"); } });
 const flowers = (seed, colors, w = 70, h = 26, n = 13) =>
   sprite(w, h, (b) => { const r = random(seed); for (let i = 0; i < n; i++) { const [x, y] = [3 + r() * (w - 8), 5 + r() * (h - 12)]; const c = colors[i % colors.length]; b.r(x + 1, y + 2, 1, 5, "#4f7a4a").r(x - 1, y + 4, 2, 1, "#5f8f5a").r(x, y - 1, 3, 3, c).r(x + 1, y, 1, 1, "#ffe9b0"); } }, null);
+// It says what it is, because feet want to know.
 const rug = (w, h, a, c, d) =>
-  sprite(w, h, (b) => { b.r(2, 0, w - 4, h, a).r(4, 2, w - 8, h - 4, c).r(7, 5, w - 14, h - 10, a); for (let x = 12; x < w - 12; x += 12) b.ell(x, h / 2, 3, 3, d).r(x - 1, h / 2 - 1, 2, 2, c); for (let y = 1; y < h; y += 3) b.r(0, y, 2, 1, "#d8c19a").r(w - 2, y, 2, 1, "#d8c19a"); }, null);
+  Object.assign(sprite(w, h, (b) => { b.r(2, 0, w - 4, h, a).r(4, 2, w - 8, h - 4, c).r(7, 5, w - 14, h - 10, a); for (let x = 12; x < w - 12; x += 12) b.ell(x, h / 2, 3, 3, d).r(x - 1, h / 2 - 1, 2, 2, c); for (let y = 1; y < h; y += 3) b.r(0, y, 2, 1, "#d8c19a").r(w - 2, y, 2, 1, "#d8c19a"); }, null), { rug: true });
 const pendant = (drop, shade, glow) =>
   sprite(44, drop + 30, (b) => { b.r(21, 0, 2, drop, "#241a20"); b.spans(22, drop, [6, 12, 18, 24, 28, 32, 34, 36, 36], shade[1]); for (let i = 0; i < 9; i += 2) b.spans(22, drop + i, [[6, 12, 18, 24, 28, 32, 34, 36, 36][i]], shade[0]); b.r(5, drop + 9, 34, 1, shade[2]).ell(22, drop + 12, 4, 3, glow); });
 const palm = () =>
@@ -59,7 +60,21 @@ function home(scene) {
   const cup = (b, x, y) => b.r(x, y, 9, 9, "#d9d2c0").r(x, y, 9, 2, "#f2ead8").r(x, y + 3, 9, 3, "#a8352a").r(x + 1, y + 8, 7, 1, "#8f8778").r(x + 6, y - 5, 1, 6, "#c9a45a").r(x + 8, y - 4, 1, 5, "#c9a45a");
   when(sprite(40, 22, (b) => { cup(b, 3, 10); cup(b, 15, 7); b.r(27, 14, 10, 6, "#d9d2c0").r(27, 14, 3, 6, "#a8352a").r(36, 15, 2, 4, "#6a5c56"); }), 214, 158, (t) => lived(t) < 2);
   when(sprite(58, 24, (b) => { b.ell(24, 15, 20, 7, "#2b2835").ell(20, 12, 13, 6, "#3d3a4a").r(8, 12, 14, 2, "#5d5a68").ell(38, 14, 12, 6, "#6b2430").r(32, 10, 10, 2, "#96332f").r(40, 17, 12, 3, "#8b91a0").r(4, 18, 9, 3, "#d9d2c0"); }), 184, 188, (t) => lived(t) < 3);
-  when(sprite(26, 26, (b) => b.ell(13, 16, 10, 9, "#1b1822").ell(11, 14, 6, 6, "#2f2b3a").r(9, 9, 2, 5, "#4d4858").r(11, 2, 4, 6, "#1b1822").r(9, 1, 8, 2, "#2f2b3a")), 284, 304, (t) => lived(t) < 4, 0);
+  // The bin bag that can wait. By the stove, tied, with two ears.
+  when(sprite(26, 24, (b) => {
+    b.ell(13, 16, 11, 7, "#23202c").ell(13, 14, 9, 7, "#23202c").ell(9, 13, 5, 5, "#3a3646").ell(8, 12, 2, 2, "#57526a");
+    b.line(13, 8, 9, 16, "#14121a").line(14, 8, 18, 17, "#14121a").line(13, 9, 13, 14, "#14121a").r(18, 12, 2, 4, "#3a3646").r(5, 19, 6, 1, "#3a3646");
+    b.r(11, 5, 5, 3, "#3a3646").r(11, 7, 5, 1, "#a8352a").line(11, 5, 7, 2, "#3a3646").line(12, 5, 8, 1, "#3a3646").line(15, 5, 19, 2, "#3a3646").line(15, 5, 18, 1, "#3a3646");
+  }), 428, 328, (t) => lived(t) < 4, 0);
+  // Two books he was in the middle of. Open and face down: that's a pause too.
+  // They stay like that until the morning everybody goes home.
+  const face = (a, c, m) => sprite(18, 9, (b) => {
+    for (let i = 0; i < 6; i++) b.r(8 - i, 1 + i, 2 + i * 2, 1, i ? c : a);
+    b.r(2, 7, 14, 1, "#efe2c2").line(8, 1, 3, 6, a).r(10, 3, 3, 2, m);
+  });
+  const reading = (t) => t.flags.has("wed-end") && !(Number(t.vars.fri) >= 6);
+  when(face("#4a4656", "#23202c", "#a8352a"), 30, 40, reading, 90);
+  when(face("#f2ead8", "#c9bfa6", "#4b6a8a"), 50, 40, reading, 90);
   const cushion = (a, c) => sprite(34, 16, (b) => b.ell(17, 9, 15, 5, a).ell(17, 7, 14, 5, c).r(10, 5, 9, 1, "#f2ead83c").r(16, 7, 3, 2, a));
   when(cushion("#5a2a34", "#96433a"), 236, 252, (t) => lived(t) > 3);
   when(cushion("#23413f", "#3f6a5f"), 290, 256, (t) => lived(t) > 3 && !alone(t));

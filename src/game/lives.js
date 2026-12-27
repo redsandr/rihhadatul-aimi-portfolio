@@ -41,7 +41,7 @@ export const lives = {
     notes: [
       [
         at(3),
-        "He told me he’s scared the stall ends with him. Tonight he let his nephew hold the tongs. I’m not going to say I saw him cry. It was the smoke.",
+        "He told me he’s scared the stall ends with him. Then he said the boy can have Tuesdays. I’m not going to say I saw him cry. It was the smoke.",
       ],
       [
         at(2),
@@ -99,11 +99,11 @@ export const lives = {
       ],
       [
         and(at(2), has("cook-tuesday")),
-        `[excited] I DID IT. I gave him Tuesday.
+        `[excited] I DID IT. I told him Tuesday’s his.
         > And?
-        [worried] He put the skewers in a fan shape. A FAN, Bang. Like a restaurant.
-        > Did people like it?
-        [shy] ... They took photographs. A woman said "aesthetic". I had to sit down.
+        [worried] He’s been practising. He put the skewers in a fan shape. A FAN, Bang. Like a restaurant.
+        > Did anybody like it?
+        [shy] ... My wife took a photograph. She said "aesthetic". I had to sit down.
         > So you did sit down.
         [laughing] For four seconds! Don’t tell anyone!`,
       ],
@@ -1886,13 +1886,13 @@ export const lives = {
     notes: [
       [
         has("s-ride"),
-        "It likes corners. It leans into them. I didn’t teach it that.",
+        "She likes corners. She leans into them. I didn’t teach her that.",
       ],
       [
         has("s-cat"),
-        "It follows me now. I’ve been audited and found acceptable.",
+        "She comes with me now. I’ve been audited and found acceptable.",
       ],
-      [null, "It was here when I moved in. It hasn’t mentioned rent."],
+      [null, "She was here when I moved in. She hasn’t mentioned rent."],
     ],
     hail: [
       ["Mrrp.", "Mrp?"],
@@ -1903,19 +1903,19 @@ export const lives = {
     chat: [
       [
         at(1),
-        `(It walks around you twice, checking for errors.)
+        `(She walks around you twice, checking for errors.)
         > Well?
         (One error found. You’ve stopped scratching.)`,
       ],
       [
         has("fran-met"),
-        `(It sits very upright and stares.)
+        `(She sits very upright and stares.)
         > I met a cat who talks.
-        (Slow blink. It knows him. They don’t get on.)`,
+        (Slow blink. She knows him. They don’t get on.)`,
       ],
       [
         at(2),
-        `(It brings you something in its mouth and puts it on your shoe.)
+        `(She brings you something in her mouth and puts it on your shoe.)
         > Is that a receipt?
         (It is a receipt. From a fish shop. Dated yesterday. You decide not to ask.)`,
       ],

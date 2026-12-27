@@ -1,11 +1,12 @@
 import { urgent } from "./order.js";
 import { useEffect, useRef, useState } from "react";
-import { moment, shade } from "./music.js";
+import { moment, shade, themed } from "./music.js";
 import { play } from "./sfx.js";
 import { Portrait } from "./Portrait.jsx";
 import { fetchFace, drawn, open as faceOpen } from "./town/muka.js";
 import { between, feels, tempo } from "./mood.js";
-import { LEVELS } from "./bonds.js";
+import { told } from "./heard.js";
+import { LEVELS, levelOf } from "./bonds.js";
 import { looks } from "./town/looks.js";
 import { lives } from "./lives.js";
 import {
@@ -75,6 +76,7 @@ export function Dialogue({
   me,
   mood,
   bond,
+  level,
   pitch,
   onSpeech,
 }) {
@@ -127,11 +129,11 @@ export function Dialogue({
           <strong>{name}</strong>
           {mood && <span className="mood">{mood}</span>}
           {bond != null && (
-            <span className="bond" title={LEVELS[bond]}>
+            <span className="bond" title={level || LEVELS[bond]}>
               {[0, 1, 2].map((i) => (
                 <i key={i} className={i < bond ? "is-on" : ""} />
               ))}
-              <span>{LEVELS[bond]}</span>
+              <span>{level || LEVELS[bond]}</span>
             </span>
           )}
         </header>
@@ -214,16 +216,21 @@ export function FolkTalk({ id, town, onClose, onGo }) {
     if (rest.every((l) => l.flag && !l.text)) {
       settle();
       if (seen) town.on.flag(seen);
+      for (const f of about.current) town.on.flag(f);
+      about.current = [];
     }
     return { line, rest, seen };
   };
   const [now, setNow] = useState(null);
+  // Errands somebody is talking about right now, for his notes.
+  const about = useRef([]);
   // They have only just said something. The next subject is for later.
   const [resting] = useState(() => town.rests(id));
   useEffect(() => {
     // Something said here and now, which isn’t kept in anybody’s book.
     const words = town.words?.id === id && town.words;
     const talk = words ? { lines: words.lines, seen: null } : resting ? null : nextTalk(id, town.know());
+    about.current = talk ? told(talk.lines) : [];
     setNow(
       talk
         ? run(talk.lines, talk.seen)
@@ -247,12 +254,17 @@ export function FolkTalk({ id, town, onClose, onGo }) {
   useEffect(() => {
     if (now) town.feel(who, mood, speaking, who === "sebas" ? id : "sebas", now);
   }, [now, speaking]);
-  // Between friends, a longer talk gets its own quiet tune.
+  // Everybody has a tune. It waits a second, so a hello in passing doesn’t turn
+  // the street’s music round, and it knows how well the two of them do.
+  const close = Boolean(now?.seen?.includes("-chat-")) && bondWith(id, town.know()) >= 2;
   useEffect(() => {
-    if (!now) return;
-    shade(mood);
-    if (now.seen?.includes("-chat-") && bondWith(id, town.know()) >= 2)
-      moment("close");
+    if (!now || !themed(id) || town.fighting?.(id)) return;
+    const level = id === "cat" ? 2 : Math.min(2, bondWith(id, town.know()));
+    const wait = setTimeout(() => moment(`${id}${level}${close ? "~" : ""}`), close ? 0 : 1100);
+    return () => clearTimeout(wait);
+  }, [Boolean(now), close]);
+  useEffect(() => {
+    if (now) shade(mood);
   }, [now]);
   if (!now) return null;
   const { line, rest, seen, go } = now;
@@ -361,6 +373,7 @@ export function FolkTalk({ id, town, onClose, onGo }) {
       )}
       mood={mood}
       bond={me || who === "theresa" ? null : bondWith(who, know)}
+      level={who === "cat" ? levelOf("cat", bondWith("cat", know)) : null}
       pitch={lives[who].voice}
       onSpeech={setSpeaking}
       name={me ? "Sebas" : nameOf(who, know.flags)}
@@ -382,7 +395,7 @@ export function FolkTalk({ id, town, onClose, onGo }) {
       }
       onChoose={choose}
       onClose={() => {
-        if (now.seen && !cat && !town.cut) town.lastTalk = { id, hop: town.hop, at: town.time };
+        if (now.seen && !cat && !town.cut) town.lastTalk = { id, did: town.flags.has(`with-${id}`), hop: town.hop, at: town.time };
         return go && !rest.length ? onGo(go.id) : onClose();
       }}
     />
