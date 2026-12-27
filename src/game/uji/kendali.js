@@ -246,6 +246,8 @@ export function kendali(t, { snapshot }) {
     skipCut() {
       t.endCut();
       t.endTrip();
+      // Adegan yang dilewati saat gelap tidak sempat menyalakan lampunya lagi.
+      t.dim = 0;
     },
     thunder() {
       t.on.sound("thunder");

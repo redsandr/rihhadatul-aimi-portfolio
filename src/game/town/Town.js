@@ -2265,7 +2265,8 @@ export class Town {
         const s = this.scene;
         if (s.exitOpen && !s.exitOpen(s.state)) {
           this.me.y = y;
-          return this.pass({ lock: () => s.shut });
+          // Shut is shut, also when there's nobody here to say why.
+          return this.pass({ lock: () => s.shut || true });
         }
         if (this.stays(s.door)) return void (this.me.y = y);
         s.leave?.(this, s.state);
