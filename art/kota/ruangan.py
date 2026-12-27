@@ -110,6 +110,9 @@ def kopi():
     for j in range(-8, 9): k = round((68 - j * j) ** .5) if j * j < 68 else 0; s.rect(196 - k, 32 + j, 2 * k + 1, 1, "wood", 4) if k else None
     for j in range(-6, 7): k = round((40 - j * j) ** .5) if j * j < 40 else 0; s.rect(196 - k, 32 + j, 2 * k + 1, 1, "cream", 6) if k else None
     s.line(196, 32, 196, 28, "ink", 1); s.line(196, 32, 199, 34, "ink", 1)
+    # the back door, out to the lane: planks, a pane, and the hook for his apron
+    s.rect(541, 26, 28, 67, "wood", 2); s.rect(541, 26, 28, 1, "wood", 5); s.rect(544, 29, 22, 64, "green", 3); [s.rect(x, 29, 1, 64, "green", 2) for x in (551, 558)]; s.rect(544, 29, 1, 64, "green", 5)
+    s.rect(549, 35, 12, 15, "wood", 2); s.rect(550, 36, 10, 13, "sky", 3); s.line(552, 47, 558, 38, "sky", 5); s.rect(562, 62, 2, 5, "tin", 6); s.rect(546, 88, 18, 2, "green", 1); s.rect(543, 91, 24, 2, "stone", 4)
     mat(s, 410, 234, 96, 34, "red"); shell(s, 92); return s
 
 def arsip():

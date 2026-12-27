@@ -6,7 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent / "sebas"), str(HERE.parent / "letter")]
 import moods as MO
-from moods import LID, MOUTH, M, R
+from moods import LID, MOUTH, HOLD, R, WE
 from build import moved
 import build as BD
 from cahaya import light
@@ -17,7 +17,7 @@ HEAD, FREE = [1, 1, 0, 0], _F.mask
 def at(x, y): return 54 + (x - 54) * HEAD[0] + HEAD[2], 80 + (y - 80) * HEAD[1] + HEAD[3]
 def mask(pts): return FREE(pts if HEAD == [1, 1, 0, 0] else [at(*p[:2]) for p in pts])
 _F.mask = mask
-FEEL = list(M); P = {}; BARE = []; SKIN = []; DARKROOM = []
+FEEL = list(HOLD); P = {}; BARE = []; SKIN = []; DARKROOM = []
 def person(id, **k): P[id] = k
 def mix(a, b, k): x, y = rgb(a), rgb(b); return "#%02x%02x%02x" % tuple(round(p + (q - p) * k) for p, q in zip(x[:3], y[:3]))
 def arc(p, w): return mask(lock(p, w))
@@ -302,12 +302,13 @@ def cut(rows, name):
     """Very big eyes make their own feelings: the lids travel, the eye stays."""
     n = len(rows[0]); no = "." * n; top, eye = rows[:3], rows[3:]
     if name in ("open", "wide"): return rows
-    if name in ("plead", "tears"): return [no] + rows[:-2] + (["".join("W" if c in "wv" else c for c in rows[-2])] if name == "tears" else [rows[-2]])
+    if name == "tears": return [no] + rows[:-2] + ["".join("W" if c in "wv" else c for c in rows[-2])]
+    if name == "low": return [no] * 2 + rows[:3] + rows[5:]
     if name in ("soft", "weary", "cold"): return [no] + top + eye[1:-4] + ["".join("k" if c != "." else "." for c in eye[-3]), "".join("d" if c == "d" else "." for c in rows[-1])]
     if name in ("down", "aside", "half", "drowsy"): return [no] * 3 + top + eye[3 if name in ("down", "aside") else 4:]
     if name == "glare": return [no] * 2 + top + eye[2:]
 def features(o, id, k, mood, lid=0, talk=0):
-    e, bl, br, rest, mid, wide, red, *_ = M[mood]; sk, sd, sdd, sl = k["skin"]; dy = DROP[id]
+    e, bl, br, rest, mid, wide, red = WE.pose(id, mood); fx, fy, slim, mx = WE.build(id); sk, sd, sdd, sl = k["skin"]; dy = DROP[id]
     if red or k.get("blush"):
         for x, y, n in ((44, 60, 7), (70, 60, 5)):
             for j in range(min(1, red) + 1 if red else 1): rowsat(o, x + (j & 1), y + j, ["b" * (n - 2 * (j & 1))], {"b": mix(sk, "#cc5a4c", .5 if red else .28)})
@@ -321,7 +322,7 @@ def features(o, id, k, mood, lid=0, talk=0):
         for x, w in ((lx + 1, wl - 4), (rx + 1, wr - 3)): rowsat(o, x, h - 2, ["." + "f" * (w - 2) + ".", "f" + "." * (w - 1)], {"f": mix(sk, sdd, .45)})
     if k.get("oneeye"): rowsat(o, 43, 48, ["............", "............", "kk.......kk.", ".kkkkkkkkk..", "...kkkkk....", "....ddd....."], col)
     else: rowsat(o, lx, h, l, col)
-    rowsat(o, rx, h, r, col)
+    rowsat(o, rx + fx, h + fy, [q[:len(q) - slim] for q in r], col)
     if k.get("lash") and not own and name not in ("shut", "joy", "drowsy"): rowsat(o, lx - 2, h, ["k..", ".k."], col)
     for p, w in k.get("bags", []): o.put(arc(p, w), mix(sk, sdd, .4))
     drop = 1 if lid else 0
@@ -329,7 +330,7 @@ def features(o, id, k, mood, lid=0, talk=0):
     x, y, n = NOSE[k["nose"]]; [o.put(arc(p, w), mix(sk, sd, .75)) for p, w in k.get("bridge", [])]; rowsat(o, x, y + k.get("nosey", 0), n, {"n": mix(sd, sdd, .55)})
     x, y, rows = MOUTH[(rest, mid, wide)[talk]]
     if rest == "flat" and not talk: x, y, rows = k.get("rest", (55, 68, ["mmmmmmmm", "...ddd.."]))
-    rowsat(o, x + 3, y + dy, rows, {"m": k["dark"], "d": k["lips"], "o": "#4a1f2a", "t": "#efe0d2", "r": "#b45c58", "s": "#8a4a26"}); MO.extras(lambda a, b, c, d: rowsat(o, a + (3 if 50 < a < 70 else 0), b + (dy if b > 58 else 0), c, d), mood, (mix(sk, "#c8503f", .5), mix(sk, "#c23a30", .7), mix(sk, sl, .7), mix(sk, sd, .8)), talk)
+    rowsat(o, x + 3 + mx, y + dy, rows, {"m": k["dark"], "d": k["lips"], "o": "#4a1f2a", "t": "#efe0d2", "r": "#b45c58", "s": "#8a4a26"}); MO.extras(lambda a, b, c, d: rowsat(o, a + (3 if 50 < a < 70 else 0), b + (dy if b > 58 else 0), c, d), mood, (mix(sk, "#c8503f", .5), mix(sk, "#c23a30", .7), mix(sk, sl, .7), mix(sk, sd, .8)), talk, WE.tears(id))
 # ------------------------------------------------------------------------ hair
 def shade(k, pts, flat=False):
     h0, h1, h2, h3, h4 = k["hair"]; t = Pic(); t.shape(pts, h1, not flat); w = t.a[..., 3] > 0; ins = lambda q, c: t.put(mask(q) & w, c)
@@ -352,7 +353,7 @@ def bun(x, y, r, k):
 MAN = [(1, 101, 1), (3, 94), (12, 87), (25, 81), (35, 75), (58, 76), (68, 81), (80, 86), (89, 93), (92, 101, 1)]
 WOMAN = [(8, 101, 1), (10, 94), (18, 88), (30, 82), (39, 77), (57, 77), (66, 82), (76, 87), (84, 94), (87, 101, 1)]
 def bust(id, mood="calm", lid=0, talk=0):
-    F_SIZE[:] = [100, 100]; k = P[id]; dx, dy, sh = M[mood][7:]; hd = (dx, dy); sk, sd, sdd, sl = k["skin"]; out = Pic(); c0, c1, c2, c3 = k["coat"]
+    F_SIZE[:] = [100, 100]; k = P[id]; dx, dy, sh = HOLD[mood]; hd = (dx, dy); sk, sd, sdd, sl = k["skin"]; out = Pic(); c0, c1, c2, c3 = k["coat"]
     size = [*k.get("size", (1, 1, 0, 0))]; HEAD[:] = size; b = Pic()
     for p in k.get("back", []) if not BARE else []: b.shape(p, k["hair"][0])
     if k.get("back") and not BARE:
@@ -399,7 +400,7 @@ def sebas(mood="calm", lid=0, talk=0):
     """Him, drawn in art/sebas, under the same lamp."""
     im = MO.portrait(mood, lid, talk)
     if DARKROOM: return im
-    a = np.asarray(im).copy(); hd = M[mood][7:9]; FRINGE or FRINGE.append(BD.fringe()); on = lambda q: moved(q, *hd).a[..., 3] > 0; up = on(FRINGE[0]); j = Pic(); j.shape(BD.JAW, "#ffffff"); j.shape([(26, 47), (30, 45), (35, 48), (37, 57), (34, 61), (29, 57), (25.5, 52)], "#ffffff"); j.grow(K)
+    a = np.asarray(im).copy(); hd = HOLD[mood][:2]; FRINGE or FRINGE.append(BD.fringe()); on = lambda q: moved(q, *hd).a[..., 3] > 0; up = on(FRINGE[0]); j = Pic(); j.shape(BD.JAW, "#ffffff"); j.shape([(26, 47), (30, 45), (35, 48), (37, 57), (34, 61), (29, 57), (25.5, 52)], "#ffffff"); j.grow(K)
     face = on(j) & ~up; back = (a[..., :3] == rgb(BD.H0)[:3]).all(-1) & ~face & (YY > 36) & (YY < 80 + hd[1]) & (XX < 46)
     puff = (XX > 78) & (YY > 60) & (YY < 73) & (a[..., :3].min(-1) > 200); keep = a.copy(); a = light(a, up | back, face, [rgb(K)[:3]], [rgb("#201a26")[:3]], move=hd, neck=~face & (YY < 90) & ((a[..., :3] == rgb(BD.SD)[:3]).all(-1) | (a[..., :3] == rgb(BD.SDD)[:3]).all(-1))); a[puff] = keep[puff]
     return Image.fromarray(a, "RGBA")

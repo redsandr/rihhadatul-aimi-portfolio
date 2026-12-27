@@ -15,18 +15,20 @@ def raw(name, tone, dy, mx):
         rowsat(o, 68, 39, ["R...", "RR..", ".RR.", ".rR.", "..R.", "..R."], {"R": "#a32430", "r": "#d8606a"}); rowsat(o, 71, 45, ["R", "R", "r"], {"R": "#a32430", "r": m("#a32430", .6)})
         rowsat(o, 62 + mx, 68 + dy, ["RR", ".R", ".R", ".r"], {"R": "#a32430", "r": m("#a32430", .6)}); rowsat(o, 69, 59, ["bbbb.", ".bbbb", "..bb."], {"b": m("#7d3f5c", .42)})
     if name == "sauce":
-        c = {"s": m("#7c3d19", .72), "S": "#7c3d19", "h": "#b56a2c", "w": "#ecb068"}
-        rowsat(o, 43, 60, ["..sSs......", ".SShSSs....", "sShwhSSSs..", ".SSSSSSSSs.", "..sSSs.sSSs", "...s.....ss"], c); rowsat(o, 51 + mx, 70 + dy, [".sS.", "SShS", "SwhS", ".SSs", "..s."], c)
-        rowsat(o, 65 + mx, 69 + dy, ["sSs.", "ShSS", ".SSs", "..s."], c); rowsat(o, 57 + mx, 74 + dy, ["..s.", "sSSs", ".Sh.", ".s.."], c); rowsat(o, 66, 59, ["Ss", "hS"], c); rowsat(o, 71, 62, ["sSs", "SSs", ".s."], c)
+        # A few small specks by the mouth. Never a patch.
+        c = {"s": m("#7c3d19", .72), "S": "#7c3d19", "h": "#b56a2c"}
+        for x, y, r in ((52, 70, ["Ss", "sS"]), (49, 66, ["S"]), (54, 75, ["S"]), (66, 71, ["hS", ".s"]), (69, 67, ["s"]), (61, 77, ["s"])): rowsat(o, x + mx, y + dy, r, c)
     if name == "sweat": drop(o, 40, 48); drop(o, 42, 61, 0); drop(o, 74, 44); drop(o, 72, 63, 0); rowsat(o, 50, 62, ["w.", ".w"], {"w": sl}); rowsat(o, 47, 60, ["w..", ".w.", "..w"], {"w": m("#ffffff", .5)})
     if name == "wet": drop(o, 42, 57); drop(o, 49, 63, 0); drop(o, 71, 60); drop(o, 54 + mx, 72 + dy, 0); drop(o, 61 + mx, 74 + dy, 0); [rowsat(o, x, y, ["w", "w", "W", "w"], {"w": m("#cfe6f2", .7), "W": "#ffffff"}) for x, y in ((46, 58), (68, 62), (40, 62))]
     if name == "flour":
         c = {"f": m("#ffffff", .62), "F": "#fbf6ec"}
-        rowsat(o, 41, 58, ["...f.fff...f", ".f.fFFFff...", "..fFFFFFFf.f", "f.fFFFFFFff.", "..ffFFFFf.f.", ".f..ffff....", "....f..f.f.."], c); rowsat(o, 64, 60, ["fFf", "FFf", ".f."], c); rowsat(o, 56 + mx, 73 + dy, ["f.ff.", ".FFFf", "ffF.."], c); rowsat(o, 69, 59, [".fF.", "fFFf", ".fF.", "f..f"], c); rowsat(o, 56, 36, ["f.fff.f", ".fFFFf.", "f.ff..."], c)
+        for x, y, r in ((45, 60, ["F.", ".f"]), (49, 63, ["f"]), (43, 65, ["f"]), (51, 59, ["F"]), (64, 61, ["Ff"]), (70, 60, ["f"]), (72, 63, ["F"]), (57, 36, ["f..F"])): rowsat(o, x, y, r, c)
+        rowsat(o, 57 + mx, 74 + dy, ["f..", "..F"], c)
     if name == "plaster": rowsat(o, 43, 59, ["..ppp......", ".pPPPp.....", "qPPPPPpp...", ".qqPhhhPp..", "...qhHhPPp.", "...qPhhhPPp", "....qqPPPPp", "......qPPp.", ".......qq.."], {"p": "#e8d3b0", "P": "#f3e4c8", "h": "#d9b98c", "H": "#c49a6c", "q": "#a37a58"})
     if name == "mud":
-        c = {"g": m("#4f3d2c", .55), "G": "#59452f", "l": "#7d6446"}
-        rowsat(o, 42, 58, ["......gg....", "...gGGGGg...", ".gGGGlGGg...", "gGGGGGg..gg.", "..gGg...gGg.", ".g......g..."], c); rowsat(o, 68, 60, ["..gg", "gGGg", ".Gg."], c); rowsat(o, 55 + mx, 73 + dy, [".gGGg", "gGlg.", "..g.."], c); rowsat(o, 52, 36, ["...gggg", ".gGGGg.", "gGg...."], c)
+        c = {"g": m("#4f3d2c", .55), "G": "#59452f"}
+        for x, y, r in ((44, 60, ["GG", ".g"]), (48, 64, ["G"]), (43, 65, ["g"]), (70, 61, ["Gg"]), (72, 65, ["g"]), (54, 37, ["G.g"])): rowsat(o, x, y, r, c)
+        rowsat(o, 56 + mx, 75 + dy, ["G.", ".g"], c)
     if name == "flush":
         c = {"r": m("#c8503f", .45), "R": m("#c23a30", .62)}
         rowsat(o, 43, 59, ["..r.r.r.r..", ".r.r.r.r.r.", "r.r.r.r.r..", "..r.r.r...."], c); rowsat(o, 69, 59, ["r.r.r.", ".r.r.r", "r.r.r."], c); rowsat(o, 64, 60, [".rR.", "rRRr", ".rr."], c)
@@ -47,7 +49,7 @@ def layers(id):
     """All of them for one person, as they lie on the calm face."""
     seen = []; k = P.get(id)
     for m in FEEL:
-        dx, dy = M[m][7:9]
+        dx, dy = HOLD[m][:2]
         for step in ((0, 0), (0, 2)):
             if id == "sebas":
                 a = np.asarray(sebas(m, *step)); s = np.zeros((100, 100), bool)
@@ -64,7 +66,7 @@ def layers(id):
         HEAD[:] = size; o = raw(n, tone, dy, mx); HEAD[:] = [1, 1, 0, 0]; o.a[~ok] = 0; out.append(o.image())
     out.append(snow(sebas() if id == "sebas" else bust(id))); return out
 def shown(id, mood, *names):
-    im = sebas(mood) if id == "sebas" else bust(id, mood); dx, dy = M[mood][7:9]; L = layers(id)
+    im = sebas(mood) if id == "sebas" else bust(id, mood); dx, dy = HOLD[mood][:2]; L = layers(id)
     for n in names: q = Image.new("RGBA", (100, 100)); q.paste(L[NAMES.index(n)], (dx, dy)); im.alpha_composite(q)
     return im
 if __name__ == "__main__":
@@ -73,5 +75,5 @@ if __name__ == "__main__":
     for y, id in enumerate(who):
         L = layers(id)
         for x, m in enumerate(MO_):
-            c = sebas(m) if id == "sebas" else bust(id, m); q = Image.new("RGBA", (100, 100)); q.paste(L[x], M[m][7:9]); c.alpha_composite(q); im.alpha_composite(c.crop((9, 0, 93, 84)), (x * 84, y * 84))
+            c = sebas(m) if id == "sebas" else bust(id, m); q = Image.new("RGBA", (100, 100)); q.paste(L[x], HOLD[m][:2]); c.alpha_composite(q); im.alpha_composite(c.crop((9, 0, 93, 84)), (x * 84, y * 84))
     im.resize((im.width * 2, im.height * 2), 0).convert("RGB").save(HERE / f"iterations/{sys.argv[2]}.png")

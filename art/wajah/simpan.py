@@ -18,4 +18,4 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True); ids = sys.argv[1:] or ["sebas", *P]
     with Pool(6) as pool: q = pool.map(make, ids, chunksize=1)
     print(q, sum(k for _, k in q), "KB")
-    print("MOODS", FEEL); print("TILT", [list(M[m][7:9]) for m in FEEL]); print("ON", noda.NAMES)
+    print("MOODS", FEEL); print("TILT", [list(HOLD[m][:2]) for m in FEEL]); print("ON", noda.NAMES)

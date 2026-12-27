@@ -4,3 +4,5 @@ asset/
 .DS_Store
 *.log
 __pycache__/
+# only for looking at while drawing
+art/wajah/iterations/ref*.png

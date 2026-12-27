@@ -25,7 +25,9 @@ def counter(s, ember=0):
         s.rect(x - 1, CY - 11, 3, 3, "steel", 5)
     s.rect(x0, CY - 43, 110, 31, "red", 2); s.rect(x0, CY - 43, 110, 1, "red", 5); s.rect(x0, CY - 43, 2, 31, "red", 4); s.rect(x1 - 2, CY - 43, 2, 31, "red", 1)
     s.rect(x0 + 4, CY - 38, 102, 22, "cream", 4); s.rect(x0 + 5, CY - 37, 100, 20, "red", 3)
-    text(s, CX - 42, CY - 34, "SATE", "cream", 6, 2); text(s, CX + 18, CY - 36, "BANG", "cream", 5); text(s, CX + 21, CY - 26, "ZUL", "cream", 6)
+    n = sum(len(FONT[c][0]) + 1 for c in "SATE") - 1  # what he sells. His own name is on a board behind the rice, and that's another story
+    [text(s, CX - (n * 2 + 18) // 2 + k * 6 + 2 * sum(len(FONT[c][0]) + 1 for c in "SATE"[:k]), CY - 34, c, "cream", 6, 2) for k, c in enumerate("SATE")]
+    for dx in (-44, 41): s.rect(CX + dx, CY - 34, 1, 14, "cream", 4); [s.rect(CX + dx - 1, CY - 33 + i * 4, 3, 3, "rust", 5) for i in range(3)]
     s.rect(x0 - 3, CY - 47, 116, 4, "wood", 5); s.rect(x0 - 3, CY - 47, 116, 1, "wood", 6); s.rect(x0 - 3, CY - 43, 116, 1, "ink", 1); s.rect(x0, CY - 12, 110, 2, "ink", 1)
     # the grill, and what it is all about
     s.rect(x0 + 2, CY - 55, 50, 8, "ink", 3); s.rect(x0 + 2, CY - 55, 50, 1, "steel", 4); s.rect(x0 + 4, CY - 54, 46, 3, "glow", 1, True)
