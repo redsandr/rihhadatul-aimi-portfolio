@@ -196,7 +196,7 @@ Lima hal yang membedakan orang bahkan dari jauh: **berat badannya di mana**, **s
 
 ## Pak Karim, tukang pos, dan ayah Fikri
 
-- **Pak Karim:** pernah jadi sesuatu yang ditakuti semua orang, dan sekarang meminta maaf di setiap pintu. Berdiri dengan tangan di tas suratnya, membungkuk sebelum bicara, berjalan pelan dan berhenti di setiap pintu. Tidak pernah masuk tanpa diminta.
+- **Pak Karim:** tersesat di jalan yang dia lewati setiap hari, dan sekarang meminta maaf di setiap pintu karena suratnya terlambat. Berdiri dengan tangan di tas suratnya, membungkuk sebelum bicara, berjalan pelan dan berhenti di setiap pintu. Tidak pernah masuk tanpa diminta.
 - **Ayah Fikri:** keras kepala dan rindu. Dua tangan pada tongkat, badan sedikit berpaling, tapi kakinya tetap menghadap pintu. Tidak pernah bilang duluan.
 
 ## Orang di jalan
@@ -234,6 +234,15 @@ Semua tamu digambar sebagai penghormatan. Sifatnya mengikuti aslinya, gerakannya
 - **Diam:** menguleni. Kalau berhenti, dia melihat Sebas dan pura-pura melihat jendela.
 - **Senang:** pipinya dulu, baru mulutnya. **Takut:** bekerja lebih cepat. **Marah:** menunjuk kursi supaya Sebas duduk. **Sedih:** melipat kain yang sama dua kali.
 - **Tidak pernah:** memegang barang modern.
+- **Waktu pertama bertemu Sebas** (malam petir): dia tidak mengenalnya. Yang dia kenal Henry. Dia bertanya *Who are you?*, meminjamkan mantel wol dari gantungan di pintu, lalu melihat saku Sebas juga basah. Dia bertanya, dan tidak memaksa waktu jawabannya *It's fine.*
+- **Mulai mengenal:** baru sesudah Sebas kembali dan membantu mengangkat karung. Tiap kunjungan Sebas berdiri lebih dekat ke mejanya. Dia tidak pernah memuji berlebihan dan tidak pernah menyuruh Sebas mengirim surat.
+
+## Henry, pemuda di game kincir
+
+- **Peran:** tokoh yang dimainkan Sebas di TV. Theresa mengenalnya lebih dulu daripada Sebas.
+- **Inti:** ringan tangan. Kalau disuruh mengambil dua tong yang jauhnya sehari perjalanan, dia berangkat.
+- **Di game:** menuang karung di hari Selasa, lalu berjalan lewat gerbang di hari Kamis. Sesudah itu dia sedang di jalan, jadi Sebas tidak pernah bertemu dengannya.
+- **Batas:** bukan tamu di kota dan bukan saingan Sebas. Hidupnya dan hidup Theresa tetap berlanjut sesudah cerita ini.
 
 ## Sebastian, detektif
 
@@ -364,10 +373,10 @@ Musuh di game ini bukan monster acak. Masing-masing adalah **sesuatu yang Sebas 
 
 ## The rider, orang yang terlambat
 
-- **Rasa:** tak terbendung, lalu kasihan. **Asal:** tukang pos yang tidak pernah sampai.
+- **Rasa:** tak terbendung. **Asal:** pemburu dari dunia Ciri. Tidak ada orang di balik zirahnya, dan dia bukan Pak Karim.
 - **Kelakuan:** tidak marah. Dia hanya punya tugas dan tidak bisa berhenti. Dinginnya datang lebih dulu.
 - **Badan:** besi kosong yang duduk terlalu tegak. Pedangnya diseret, bukan diangkat.
-- **Ancang-ancang:** pedang ditarik ke belakang sampai ujungnya menggores tanah. **Istirahat:** bertumpu pada pedang, uap keluar dari helm. **Goyah:** satu tangan ke tas surat yang sudah tidak ada. **Kalah:** helmnya retak, dan ada wajah yang capek di dalamnya.
+- **Ancang-ancang:** pedang ditarik ke belakang sampai ujungnya menggores tanah. **Istirahat:** bertumpu pada pedang, uap keluar dari helm. **Goyah:** tanduknya tersangkut di batang pohon ek. **Kalah:** didorong mundur sampai lewat celahnya sendiri, dan celahnya menutup.
 
 # Lagu tiap orang
 

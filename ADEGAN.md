@@ -20,6 +20,18 @@ Tanda: **[ada]** sudah berjalan di game, **[rombak]** ada tetapi harus dibuat le
 
 ## Cutscene
 
+### Selasa dan Kamis (langsung di kamar dan kincir, `town/selasa/`, `town/kamis/`)
+
+Urutannya di bagian pertama `BEDAH.md`. Tidak ada film bergambar.
+
+| Adegan | Yang terjadi | Status |
+| --- | --- | --- |
+| Kincir di TV | Henry menuang karung, Theresa menggeser piring, game di-pause | [ada] |
+| Menunggu | Sebas keluar, pemain jadi Lyusha, petir, dia pulang basah | [ada] |
+| TV yang salah | Halaman kincir terlihat, padahal game di-pause di jalan | [ada] |
+| Pertemuan pertama | Theresa belum mengenalnya, mantel wol dipinjamkan | [ada] |
+| 2:16 | Hanya Lyusha yang melihat jam dan lampu yang meredup | [ada] |
+
 ### Rabu: Later (langsung di kamar, `src/game/town/rabu/`)
 
 | Adegan | Yang terjadi | Status |
@@ -34,8 +46,8 @@ Tanda: **[ada]** sudah berjalan di game, **[rombak]** ada tetapi harus dibuat le
 
 | No. | Adegan | Pemicu dan tandanya | Yang terjadi | Kembali ke permainan | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Thursday, 2:14 | Game baru dimulai | Hujan, satu jendela, surat masuk saku, jam jatuh kembali | Sebas duduk di kursinya, pemain memegang kendali | [rombak] |
-| 2 | Yang keluar dari layar | Lampu kamar berkedip dua kali | Empat layar menyala, cahaya hijau merambat lewat kabel ke lampu jalan | Kamera turun dari lampu jalan ke pintu Sebas | [baru] |
+| 1 | Thursday, 2:14 | Diganti hari Kamis yang dimainkan | Lihat tabel "Selasa dan Kamis" di atas | Pemain memegang Lyusha, lalu Sebas | [ada] |
+| 2 | Yang keluar dari layar | Diganti TV yang salah | Halaman kincir di layar, padahal game di-pause di jalan | Sebas menyentuh layar | [ada] |
 | 3 | Malam kesebelas | Pintu rumah dibuka | Kepala orang di jalan menoleh satu per satu, lalu pura-pura sibuk lagi | Sebas masih di ambang pintu | [rombak] |
 | 4 | Gerobak menyala | Mendekati sate pertama kali | Arang ditiup, bunga api naik, wajah tukang sate terlihat dari bawah | Asap lewat di depan kamera dan terbuka ke jalan | [baru] |
 | 5 | Pintu kincir | Konsol di kamar ditekan | Suara kincir masuk dulu, dinding kamar melebar jadi halaman | Sebas berdiri di gerbang | [baru] |
@@ -61,15 +73,15 @@ Tanda: **[ada]** sudah berjalan di game, **[rombak]** ada tetapi harus dibuat le
 | No. | Adegan | Pemicu dan tandanya | Yang terjadi | Kembali ke permainan | Status |
 | --- | --- | --- | --- | --- | --- |
 | 17 | Hutan yang diam | Masuk hutan bersama Ciri | Kodok berhenti, kunang-kunang padam dari jauh ke dekat, Ciri mengangkat tangan | Pemain berjalan, langkahnya terdengar sendiri | [ada] digabung ke nomor 18, tanpa bagian berjalan sendiri |
-| 18 | Penunggang es datang | Tanduk pertama jauh, tanduk kedua di belakang | Embun beku merambat ke akar pohon ek, tanduk rusa muncul lebih dulu dari badannya, tanah bergetar tiap langkah | Dia berhenti di depan mereka, percakapan, lalu bertarung | [ada] |
-| 19 | Not him | Sebas jatuh | Ciri berpindah ke depan pedang, melempar penunggang itu dengan semua tenaganya | Dia tidak bangun, pemain berlari ke arahnya | [ada] |
+| 18 | Penunggang es datang | Burung diam, udara jadi dingin | Celah robek di antara pohon dan penunggang keluar dari sana. Mereka berbalik, dan dia sudah berdiri di satu-satunya jalan | Pemain berlari ke tanah lapang di pohon ek, dia mengikuti pelan. Percakapan, lalu bertarung | [ada] |
+| 19 | Not him | Pemain sampai di celah dekat jalan, atau kalah tiga kali | Ciri berpindah ke depan pedang, melempar penunggang itu dengan semua tenaganya | Dia tidak bangun, Sebas menggendongnya ke kemah | [ada] |
 | 20 | Berjalan ke kemah | Percakapan luka selesai | Sebas menopang Ciri, jejak kaki mereka menyatu di salju | Api kemah menyala | [ada] |
 | 21 | Meminta pedang | Theresa tahu untuk siapa | Pedang di atas perapian, debunya ditiup | Pedang di tangan Sebas | [baru] |
-| 22 | Mengobati | Semua bahan lengkap | Pemain menekan kain, madu, getah. Tangan Sebas berhenti gemetar | Ciri tertidur | [rombak] |
+| 22 | Mengobati | Semua bahan lengkap, perawat sudah di kemah | Perawat membimbing, pemain mencuci luka, menekan yarrow, menuang madu, memerban. Tangan Sebas berhenti gemetar | Ciri tertidur | [ada] |
 | 23 | Sepuluh menit | Ciri tidur | Pintu hijau terbuka sendiri. Sebas melihatnya, dan tidak bilang apa-apa | Api ditambah satu kayu | [ada] |
-| 24 | Theresa dan sekop | Hanya kalau kalah di pertarungan terakhir | Lentera di antara pohon, satu pukulan | Mereka bangun di kemah | [ada] |
-| 25 | Es yang retak | Penunggang jatuh berlutut | Pedangnya lepas, zirah runtuh seperti es dari atap, ada tukang pos tua di dalamnya | Percakapan dengannya | [ada] |
-| 26 | Pamit pertama | Ciri menunjuk ke belakang Sebas | Pintu di samping tenda, pedang perak berpindah tangan, api tinggal satu bayangan | Sebas sendirian, pemain berjalan pulang | [rombak] |
+| 24 | Theresa dan sekop | Kalah di pertarungan terakhir: menolong. Menang: datang terlambat | Lentera di antara pohon, satu pukulan. Atau dia hanya berjalan di depan sambil membawa sekop | Mereka bangun di kemah, atau pulang bersama | [ada] |
+| 25 | Celah yang menutup | Penunggang goyah untuk terakhir kali | Ciri dan Sebas mendorongnya sampai lewat celah, lalu celahnya menutup. Pak Karim duduk di dekat jalan, bukan di dalam zirah | Percakapan dengan Pak Karim, lalu diantar pulang | [ada] |
+| 26 | Pamit pertama | Sebas mengaku pintunya pernah terbuka | Ciri marah, pedang perak ditawarkan lalu dikembalikan, dia menoleh sekali dan melangkah lewat pintunya | Sebas sendirian di dekat api, pemain berjalan pulang | [ada] |
 | 27 | Pulang tanpa dia | Berjalan dari persimpangan ke rumah | Tempat dia biasa berdiri kosong, langkah Sebas tetap menyisakan ruang di sampingnya | Pintu rumah | [baru] |
 
 ### Babak 4: orang-orang di jalan
@@ -167,7 +179,7 @@ Dipakai setiap kali ada pertarungan, termasuk gelombang kedua dan saat mengulang
 | 85 | Anjing pemburu, pertama kali | Napas Sebas terlihat, mata satu per satu, siluet di sela pohon, lolongan, langkah keluar | [ada] |
 | 86 | Anjing pemburu, gelombang berikutnya | Sunyi dua detik, Sebas sadar mereka sedang "bicara", lolongan, lalu datang dari mata yang sudah terlihat | [ada] |
 | 87 | Yang terbesar | Tanah bergetar tiap langkah sebelum dia terlihat | [ada] |
-| 88 | Penunggang dan anjingnya | Dia mengangkat satu jari, hutan membuka mata di depan, lalu di belakang. Ciri dan Sebas saling memunggungi | [ada] |
+| 88 | Penunggang dan anjingnya | Dia menghadang di pohon ek, hutan membuka mata di depan, lalu di belakang. Ciri tidak bisa melompat karena rusuknya. Di tengahnya terdengar suara minta tolong | [ada] |
 | 89 | Mengulang setelah kalah | Mata masih di sana, "Still here, then. So am I." | [ada] |
 | 90 | Sosok di ujung lorong | Dia sudah di belakang Sebas, Sebas tahu, belum berani menoleh. "One." | [ada] |
 | 91 | Pembawa lentera | Langkah berat, lentera diangkat ke wajah Sebas, "Pockets." | [ada] |
@@ -295,7 +307,7 @@ Setiap warga punya beberapa kegiatan yang bergantian menurut tempat, cuaca, dan 
 | Ashley | lompat kotak, menggoda, mengunjungi orang | duduk terbalik di kursi, menjentikkan jari |
 | Fran | mengintip, memberi makan bebek | melompati ubin, bersembunyi di balik lengan |
 | Cahara | memutar koin | bersandar, menghitung langkah keluar |
-| Penunggang es | berjalan berat, berlutut | menunjuk dengan pedang, memegang topi pos |
+| Penunggang es | berjalan berat, menyeret pedang | menunjuk dengan pedang, tanduknya tersangkut di pohon |
 | Tukang sate | mengipas, mengelap | mengetuk panggangan, menyeka dahi |
 | Nenek | merajut, menyapa, menari | menepuk bangku, bangun dengan tongkat |
 | Nelayan | melempar kail, memperbaiki jala | menyipit ke laut |
@@ -322,7 +334,7 @@ Semua sudah digambar per tulang dan punya kuda-kuda sendiri. Sisa pekerjaannya:
 | Tangan | satu jari keluar dulu sebagai peringatan |
 | Selisih (bos) | perubahan wujud tiap fase terlihat jelas |
 | Anjing pemburu | mengitari dulu, saling memberi tanda |
-| Penunggang | sisa zirah jatuh sepotong tiap fase |
+| Penunggang | makin sering berpura-pura menyerang, dan dua kali mengincar Ciri |
 
 ### Dunia
 

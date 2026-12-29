@@ -48,7 +48,7 @@ Tanda: [ ] belum, [~] sebagian, [x] selesai dan sudah dilihat di dalam game.
 
 ## C. Cutscene
 - [ ] Orang-orang menunggu Ciri di tempat sate
-- [ ] Memerban Ciri yang terluka (cutscene besar)
+- [x] Memerban Ciri yang terluka, dengan bimbingan perawat
 - [x] Film Kamis yang masih bergambar diganti adegan langsung, bersama hari Kamis
 
 ## D. Lagu dan suara
@@ -64,10 +64,11 @@ Tanda: [ ] belum, [~] sebagian, [x] selesai dan sudah dilihat di dalam game.
 - [ ] Bagian dalam rumah warga, hanya yang dipakai cerita
 
 ## F. Pertarungan (ditambah 2026-12-27)
-- [ ] **Ciri diam melawan musuh selain penunggang.** Sebabnya: `begin` di `fight.js` hanya memberi pasangan pada duel. Pertarungan kawanan (`pack`) dan kuburan (`grave`) dimulai tanpa Ciri. Yang ikut berjalan harus ikut bertarung, siapa pun musuhnya
-- [ ] **Guts tidak ikut bertarung** di luar kuburan, dengan sebab yang sama
-- [ ] **Mengajak Guts membuat Ciri pergi, dan sebaliknya.** Ruang uji dan game hanya punya satu tempat untuk teman seperjalanan (`t.pal`). Perlu dua tempat, atau aturan jelas kenapa hanya satu yang ikut
-- [ ] **Hampir semua serangan bisa ditahan.** Sekarang hanya hantu, tangan dari tanah, dan serangan dari belakang yang tembus. Serangan berat hanya memakan napas lebih banyak. Perlu dibagi: yang bisa ditahan, yang harus dihindari, dan yang harus dipatahkan lebih dulu, dan terlihat dari ancang-ancangnya
+- [x] **Ciri diam melawan musuh selain penunggang.** Yang ikut berjalan sekarang ikut bertarung, siapa pun musuhnya
+- [x] **Guts tidak ikut bertarung** di luar kuburan
+- [x] **Mengajak Guts membuat Ciri pergi, dan sebaliknya.** Dua orang bisa ikut sekaligus
+- [x] **Hampir semua serangan bisa ditahan.** Dibagi tiga: ditahan, dihindari, dipatahkan. Tandanya terlihat dari ancang-ancang
+- [x] **Tangkisan yang tepat waktu ke penunggang membuat satu error** dan kalimat Ciri hilang (29 Desember 2026)
 
 ## G. Cuaca dan pakaian (ditambah 2026-12-27)
 - [ ] **Hujan terlalu sebentar.** Sekarang gerimis sekitar 55 detik, hujan 65 detik, dan badai 55 detik (`SPELLS` di `sky.js`). Perlu lebih panjang supaya kebiasaan warga saat hujan sempat terlihat
@@ -79,3 +80,33 @@ Tanda: [ ] belum, [~] sebagian, [x] selesai dan sudah dilihat di dalam game.
   - Syal: hanya warga yang memakainya. Sebas tidak punya
   - Mantel: hanya dipakai di adegan yang memintanya
 - [ ] Perlu diputuskan: cara mendapat tiap pakaian (ditemukan, diberi, atau dipinjam; game ini tidak memakai uang selain yang sudah ada), tempat menyimpannya, cara memakai dan melepasnya, dan gunanya di cuaca mana
+
+## H. Cerita awal yang baru (29 Desember 2026)
+- [x] Selasa, Rabu, Kamis, prolog, malam pertama di kota, dan hutan mengikuti `tambahan cerita.md`
+- [ ] Sebas membaca "Keputusan kecil yang diambil Claude" di `BEDAH.md` dan menandai yang mau diganti
+- [x] Di layar kecil, kartu misi hilang selama adegan dan balon ucapan tidak lagi tertutup kartu
+- [x] Adegan penutup pertarungan makam, komputer dan HP
+- [x] Malam pertama di kota: motor mogok, Sebastian dan Ciri di warung (Sebas berdiri di antara mereka, tidak menutupi Ciri), dan melihat peta
+- [x] Kalimat "eleven nights" dan "Three nights now" dari orang yang baru kenal Sebas
+- [x] Import yang tidak terpakai di berkas cerita awal
+
+## I. Berikutnya
+- [ ] Celah cerita, gameplay, mekanik, dunia, eksplorasi, dan pace: 52 sudah dibetulkan, 11 belum. Daftarnya di `CELAH.md`, rencananya di `RENCANA.md`
+- [x] Sambungan antar misi, makan malam ramai, dan adegan surat. Rancangannya di `BEDAH.md`, bagian "Sambungan antar misi dan adegan kumpul"
+- [ ] Sesudah pamit pertama Ciri sampai dua cangkir. Rancangannya ada di `tambahan cerita.md`, di game masih versi lama
+- [ ] Kotak pos sampai epilog. Rancangannya sudah disetujui di `BEDAH.md`, belum dibangun
+
+## Bab baru (29 Desember 2026)
+- [x] Antrean di depan gerobak, dan makan dengan Ciri dipotong antrean
+- [x] Makan malam ramai: pemain meminjam dan menaruh kursi, semua datang satu per satu
+- [x] *Three tins*: piring Nenek, rantang untuk dokter, 302, dan kurir
+- [x] Bukit dengan Ciri, papan jalan yang diputar, dan jalan ke kincir yang memutar kembali
+- [x] Kemah: air, selimut, api, latihan ranting, dan plester perawat
+- [x] Perawat dibonceng sampai ujung jalan, juga kalau motornya masih mogok
+- [x] Dua klaim CV di jalur utama (arsip dan warung)
+- [x] Pemain otomatis untuk pertarungan, di ruang uji dan di `cek/tanding.mjs`, `cek/gelanggang.mjs`
+- [x] Makan malam ketiga: amplopnya jatuh waktu membayar, dibaca saat semua masih duduk, dan pemain sendiri yang menyimpannya lagi
+- [x] Lakban 302 lepas pada malam itu kalau kamarnya belum pernah didatangi
+- [x] Uji cepat adegan surat dan klaim CV: `cek/surat.mjs`, `cek/klaim.mjs`
+- [ ] *Lights out* (mati lampu)
+- [ ] *Far from home* (orang jauh)

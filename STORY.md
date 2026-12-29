@@ -12,7 +12,7 @@ Ini jawaban dari pemilik cerita. Jangan diubah tanpa bertanya.
 - **Isi surat:** lamaran kerja.
 - **Theresa:** saling suka, tapi tidak pernah diucapkan.
 - **Pengakuan Sebas:** *"It's quiet when you all go home."*
-- **Yang tahu duluan:** Theresa, sejak malam pertama.
+- **Yang tahu duluan:** Theresa, sejak malam pertama. Malam itu dia hanya melihat ada yang basah di saku Sebas. Isinya baru dia pahami pelan-pelan.
 - **Sebastian di warung:** telepon dari anaknya, sebelas detik.
 - **Pamit pertama Ciri:** dia meninggalkan pedang peraknya.
 - **Ciri kembali:** sepuluh tusuk, lomba makan, motor ke pantai, latihan pedang, matahari terbit di bukit, foto berdua, lalu pamit untuk terakhir kali.
@@ -21,7 +21,7 @@ Ini jawaban dari pemilik cerita. Jangan diubah tanpa bertanya.
 - **Setelah tamat:** kincirnya kosong, dengan meja untuk dua orang.
 - **Rasa ending:** sedih dan membekas.
 - **Panjang ending:** sekitar 50 menit, bisa dilewati, dan setiap warga punya momennya sendiri.
-- **Tiga hari sebelum prolog:** Selasa, Rabu, dan Kamis dimainkan. Selasa dan Rabu sudah bisa dimainkan. Rancangan dan keputusannya di `BEDAH.md`.
+- **Tiga hari sebelum prolog:** Selasa, Rabu, dan Kamis dimainkan, dan ketiganya sudah ada di game. Versi terbarunya di bagian pertama `BEDAH.md`.
 - **Asal tamu:** empat game di TV, dua di komputer (Sebastian; Andrew dan Ashley), dua buku di rak.
 - **Lyusha:** kucing sungguhan milik Sebas. Anak kucing putih, betina (*she*). Dia bisa diajak ikut atau disuruh pulang kapan saja.
 - **Yang mengerti perasaan Sebas di akhir:** Detektif Sebastian, sebelum semua orang berpisah.
@@ -40,7 +40,7 @@ Ini jawaban dari pemilik cerita. Jangan diubah tanpa bertanya.
 - **Gaya cutscene:** campuran dunia game dengan kamera bergerak dan gambar pixel close-up untuk momen besar.
 - **Orang nyata:** tidak ada. Semua warga fiksi.
 - **Apa yang Sebas tahu:** dia curiga sejak malam ketiga bahwa dia penyebabnya, tapi terus mengelak, juga ke pemain.
-- **Sebelas malam sebelumnya:** dia keluar sebentar ke kotak pos waktu jalanan sepi, dengan tudung jaket. Orang hanya melihat siluetnya.
+- **Malam-malam sebelum prolog:** dia keluar sebentar ke kotak pos waktu jalanan sepi, dengan tudung jaket. Orang hanya melihat siluetnya.
 - **Pemicu malam kesebelas:** Lyusha kabur lewat pintu, dan Sebas terpaksa bertanya ke orang-orang.
 - **Yang membuat suara Ashley mengecil:** tanggal di surat itu dicoret lalu ditulis lagi sebelas kali, dan tanggalnya selalu sama. Harinya Kamis terus.
 - **Kapan surat itu dibaca:** di warung sate, sebelum Ciri pergi. Ciri mendengarnya.
@@ -66,6 +66,8 @@ Ini jawaban dari pemilik cerita. Jangan diubah tanpa bertanya.
 - **Obrolan setelah ending:** semua warga punya obrolan kedua yang benar-benar baru, sebanyak obrolan sebelum ending. Konteks semua interaksi ikut berubah.
 - **Target perasaan:** pemain merasa sedih dan kesepian di ending. Tapi dari awal game tidak boleh ketahuan kalau ini cerita sedih. Pelan dulu, seperti RDR 2.
 
+- **Keputusan 29 Desember 2026** (kalender, penunggang dan tukang pos, surat Ashley, Selasa sampai Kamis) ada di `BEDAH.md`, dan menggantikan yang lama.
+
 ## Satu kalimat
 
 Sebas memeriksa pekerjaan semua orang, kecuali satu surat di sakunya sendiri. Selama surat itu belum dikirim, malamnya tidak mau selesai.
@@ -84,7 +86,7 @@ Pemain sengaja dibuat curiga lebih dulu daripada Sebas mengaku. Setiap kali ada 
 
 - Malam Kamis, Sebas selesai menulis CV: enam klaim dan satu surat lamaran. Konsol menyala menemaninya, dengan empat game dalam keadaan pause.
 - Jam 2:14 dia berdiri di depan kotak pos dengan surat di tangan. Petir menyambar antena. Kabel antena, konsol, dan lampu jalan ada di satu jalur listrik.
-- Konsol sedang pause, jadi kota ikut pause. Jam sampai 2:15, lalu jatuh lagi ke 2:14. Itu sudah terjadi sebelas malam.
+- Konsol sedang pause, jadi kota ikut pause. Jam maju sebentar, lalu jatuh lagi ke 2:14. Itu sudah terjadi sebelas malam.
 - Orang-orang dari game yang sedang pause bisa keluar lewat retakan. Itu sebabnya mereka ada di kota.
 - Semua orang mengira ini salah petir. Memang petir yang menyambungkan. Tapi yang belum menekan *lanjut* adalah Sebas. Setiap malam dia ke kotak pos, dan setiap malam dia pulang membawa suratnya.
 - Alasannya bukan malas, dan bukan takut ditolak. Kalau malam selesai, semua orang pulang dan rumahnya sepi lagi.
@@ -99,19 +101,20 @@ Pemain sengaja dibuat curiga lebih dulu daripada Sebas mengaku. Setiap kali ada 
 | Guts dan Dr. Tenma dari manga, bukan game. Kok bisa ikut? | Dua buku itu tergeletak terbuka dan tertelungkup di atas rak buku dekat meja, supaya halamannya tidak hilang. Itu juga bentuk pause. Selasa dan Rabu keduanya masih tertutup dengan pembatas, jadi Kamis malam baru "di-pause". Sebas menyebutnya keras-keras sebelum keluar: empat di TV, dua di komputer, dua buku di rak. Mereka pulang waktu Sebas menutup bukunya dengan pembatas halaman. |
 | Kenapa Theresa di kincir, bukan di kota? | Itu rumahnya. Dia baru keluar kalau diajak, dan kincirnya hanya bisa dimasuki lewat konsol. Selama Sebas membiarkan konsolnya menyala, dia bisa menyeberang. |
 | Lalu kenapa dia bisa sampai ke hutan? | Sebas bilang mau ke hutan dengan Ciri, dan konsolnya dia tinggal menyala. Theresa menunggu selama satu lilin, lalu mengambil sekop. Dia menanyakan gadis berambut putih, karena Sebas pernah menyebutnya. |
-| Kapan Sebas melihat pintu Ciri terbuka? | Malam waktu madunya bekerja. Ciri tidur sepuluh menit, Sebas menjaga api, dan cahaya itu muncul di samping tenda. Dia menambah kayu dan tidak bilang apa-apa. Itu yang dia akui waktu pamitan. |
+| Kapan Sebas melihat pintu Ciri terbuka? | Malam sesudah lukanya diperban. Ciri tidur sepuluh menit, Sebas menjaga api, dan cahaya itu muncul di samping tenda. Dia menambah kayu dan tidak bilang apa-apa. Itu yang dia akui waktu pamitan. |
 | Motornya mogok, kenapa Jumat pagi bisa dipakai? | Pengemudi ojek memberi bensin yang sudah dicampur oli. |
 | Siapa laki-laki bertudung di kotak pos? | Sebas. Jaket bertudungnya tergantung di dekat pintu rumahnya, dan basah. |
 | Lalu bangunan di timur persimpangan? | Kilang padi tua milik warga kota. Bukan milik Theresa. |
 | Kenapa tidak ada yang kenal Sebas? | Dia hanya keluar sebentar ke kotak pos waktu jalanan sepi, dengan tudung jaket. Orang mengenal jendelanya yang menyala dan siluetnya, tapi tidak tahu itu orang yang sama. |
-| Kenapa Theresa sudah tahu namanya? | Cuma ke dia Sebas berkunjung setiap malam. Dia duduk, bilang "sibuk", tidak makan, lalu pergi. |
+| Kenapa Theresa sudah tahu namanya? | Mereka berkenalan di malam petir. Waktu itu dia belum mengenal Sebas, hanya Henry. Sebelum malam kesebelas Sebas sudah beberapa kali berkunjung. |
+| Henry ke mana? | Pergi mengambil dua tong, perjalanan sehari. Dia tokoh yang dimainkan Sebas di game itu, dan dia tetap ada. |
 | Apa ingatan orang terhapus? | Tidak. Tidak ada yang direset. Hanya jamnya yang tidak mau maju. Orang sadar ada yang aneh, lalu berhenti bertanya. |
 | Kenapa Ciri tidak pulang saja? | Dia butuh malam yang bergerak untuk membuka pintu. Di hutan, di pinggir jangkauan listrik kota, malamnya paling tipis. |
-| Siapa penunggang es itu? | Dingin yang mengejar Ciri memungut orang yang "terlambat". Di balik baju zirahnya ada tukang pos kota ini. Itu sebabnya kotak pos selalu kosong. |
+| Siapa penunggang es itu? | Pemburu dari dunia Ciri, yang ikut masuk lewat retakan. Pak Karim, tukang pos kota ini, terjebak di jalurnya waktu berkeliling. Itu sebabnya kotak pos selalu kosong. Mereka dua orang (keputusan 29 Desember 2026). |
 | Kenapa orang minta tolong ke Sebas? | Mereka baru meminta setelah kenalan dan mengobrol. |
 | Kenapa Ciri bisa kembali? | Dia keluar sebelum malamnya selesai, dan dia berjanji mengambil pedangnya. |
 | Kenapa Ciri tidak bisa datang lagi setelah itu? | Retakannya menutup waktu matahari terbit penuh. Dia bisa membuka ribuan pintu, tapi tidak ada yang menuju malam ini lagi. |
-| Kenapa kincirnya kosong setelah tamat? | Game Theresa tidak lagi pause. Dia melanjutkan hidupnya ke pagi berikutnya, dan pagi itu tidak ada di kincir. |
+| Kenapa kincirnya kosong setelah tamat? | Theresa pulang ke dunianya dan hidupnya berlanjut di sana. Yang tertinggal hanya ruangan tempat mereka dulu bertemu. Jalannya sudah tertutup. |
 | Kenapa Theresa tidak menyuruh Sebas mengirim surat? | Kalau dia menyuruh, itu jadi keputusannya. Dia juga tidak ingin malamnya selesai. |
 
 ## Orang-orang dan hal yang mereka tunda
@@ -146,7 +149,7 @@ Muncul di *The man without a name*. Arsiparis mencurigainya, karena dia asing, s
 
 - **Yang ditunda:** berhenti mencari. Dia selalu punya satu orang lagi yang harus dikejar.
 - **Perannya di misteri:** dia membaca buku tamu itu seperti membaca pasien. "Eleven lines, one hand, very steady. Lonely, not dangerous. The twelfth is a different hand. It was shaking." Dia lalu melihat tangan Sebas, dan tidak bilang apa-apa.
-- **Setelah hutan:** dia yang memeriksa luka Sebas, sambil Theresa berdiri terlalu dekat dan bertanya terlalu banyak.
+- **Setelah hutan:** dia yang memeriksa luka Sebas, sambil Theresa berdiri terlalu dekat dan bertanya terlalu banyak. Luka Ciri diurus perawat di kemah.
 - **Bersama perawat:** mereka bertukar cerita tentang pasien yang tidak mereka lupakan. Dia satu-satunya orang yang mengerti kenapa perawat pulang dengan pelan.
 - **Momen besar:** seseorang pingsan di jalan waktu listrik padam. Itu si investor yang selalu yakin. Tenma menolong tanpa bertanya siapa dia, dan pemain memegang senternya.
 
@@ -245,7 +248,7 @@ Setiap warga berubah dalam tiga ketukan: **kenal**, **percaya**, dan **berani**.
 | Arsiparis | Menyuruh Sebas berbisik | Ketahuan mengisi buku tamunya sendiri | Menerima tamu sungguhan |
 | Penjaga kambing | Memarahi Sebas soal Eleven | Bercerita kenapa kambing itu lari. *Lonceng lama* | Pergi ke bukit sendiri |
 | Pengamat bintang | Menyebut bintang dengan nama lama | Menyimpan kesalahan Sebas di petanya. *Peta bintang* | Duduk di bangku yang sama |
-| Tukang pos | Penunggang yang ditakuti semua orang | Ingat nama kuda-kudanya. *Kartu ulang tahun yang terlambat* | Minta maaf di setiap pintu |
+| Tukang pos | Orang yang terjebak di jalur penunggang | Ingat nama kuda-kudanya. *Kartu ulang tahun yang terlambat* | Minta maaf di setiap pintu |
 
 ## Nama asli warga
 
@@ -452,14 +455,14 @@ Aturan ini berlaku untuk siapa pun, tidak hanya Theresa.
 
 ### Babak 1: Thursday, 2:14 (klaim 0 sampai 1)
 
-*Cutscene pembuka.* Hujan. Satu jendela menyala. Empat game berhenti di layar. Sebas melipat surat dan memasukkannya ke saku. Petir. Empat siluet menoleh ke arah yang sama. Jam berganti ke 2:15, lalu jatuh ke 2:14.
+Semuanya dimainkan, tanpa film pembuka. Urutan lengkapnya di bagian pertama `BEDAH.md`.
 
-> I paused the game, put on my coat, and went out to post a letter. Lightning hit the antenna. When I got home, it was still 2:14.
-> That was eleven nights ago.
+- **Selasa dan Rabu:** dua hari biasa. Pekerjaan, Lyusha, game yang di-pause, dan undangan Ilham yang tidak dibalas.
+- **Kamis:** surat masuk amplop, semua game di-pause, dan Sebas keluar jam 2:14. Pemain menunggu di kamar sebagai Lyusha. Petir, lalu dia pulang basah.
+- **Malam pertama sampai kesepuluh:** Sebas bertemu Theresa, bolak-balik ke kincir, dan keluar lagi membawa surat yang sama.
+- **Malam kesebelas:** Lyusha keluar lewat pintu yang tidak terkunci rapat. Sebas terpaksa bertanya ke orang-orang di jalannya, dan di situlah mereka berkenalan.
 
-Semua kalimat itu benar. Dia cuma tidak bilang suratnya jadi dikirim atau tidak.
-
-Dia keluar rumah dan akhirnya berkenalan dengan orang-orang di jalannya. Theresa adalah orang pertama yang bertanya: *Have you eaten?*
+Tidak pernah dikatakan suratnya jadi dikirim atau tidak. Pertanyaan *Have you eaten?* sudah terdengar di TV hari Selasa, dan kali ini menunggu jawabannya.
 
 ### Babak 2: Somebody at the mailbox (klaim 2 sampai 3)
 
@@ -477,7 +480,7 @@ Ciri mengajarkan bahwa pergi dan meninggalkan itu berbeda.
 3. **Kalah.** Pedang yang salah, kayu yang patah. Ciri menyuruhnya lari.
 4. **Sepuluh menit.** Madunya butuh sepuluh menit. Ciri tertidur dengan dua tangan terbuka. Sebas menjaga api. Sebuah pintu terbuka di samping tenda. Dia bisa membangunkannya. Dia menambah kayu. Waktu Ciri bangun, Sebas bilang malamnya sepi, dan Ciri tidak bertanya lagi.
 5. **Pertarungan berdua.** Kalau kalah, Theresa keluar dari pepohonan membawa sekop, memukul sang penunggang, dan Ciri menyeret Sebas ke kemah. *You told me: white hair.*
-6. **Pamit.** Di balik baju zirah ada tukang pos. Pintu Ciri terbuka. Dia tahu soal surat itu, karena dia hafal bentuk orang yang sedang menunda. Dia tidak menuduh.
+6. **Pamit.** Penunggang tersingkir, dan tukang pos yang terjebak di jalurnya diantar pulang. Pintu Ciri terbuka. Dia tahu soal surat itu, karena dia hafal bentuk orang yang sedang menunda. Dia tidak menuduh.
 
 > **Ciri:** People think leaving is the brave part. It isn't. I've left everywhere. The brave part is telling somebody first.
 > **Ciri:** Keep this for me. I'll be back for it.
@@ -501,7 +504,7 @@ Dia tidak menulis nama itu di berkas. Dia merobek halamannya dan memberikannya k
 
 > **Sebastian:** Somebody already knows, by the way. She bakes.
 
-- **Theresa sudah tahu.** Dia melihat surat itu sejak malam pertama. Ini adegan pengakuan, di meja kincir, setelah tarian.
+- **Theresa sudah tahu.** Dia melihat ada sesuatu di saku itu sejak malam pertama. Ini adegan pengakuan, di meja kincir, setelah tarian.
 
 > **Sebas:** If I post it, the night ends. And you all go home.
 > **Theresa:** Yes.
@@ -677,7 +680,7 @@ Pemain boleh bilang *one more night*. Tidak ada hukuman dan tidak ada progres ya
 
 ### Setelah ending
 
-Kota tetap bisa dijelajahi pada Jumat sore. Tamu yang misinya belum selesai tetap tinggal sampai selesai, supaya tidak ada misi yang hilang. Yang sudah selesai benar-benar pergi, dan meninggalkan benda kecil.
+Kota tetap bisa dijelajahi pada Jumat sore. Semua tamu sudah pulang sebelum celahnya menutup, juga yang misinya belum selesai. Cerita yang terlewat bisa dimainkan lagi lewat pemutaran ulang. Yang sudah selesai benar-benar pergi, dan meninggalkan benda kecil.
 
 ## Benang yang terus kembali
 
@@ -741,8 +744,8 @@ Belum diputuskan: apakah murungnya pelan-pelan reda, atau tetap begitu.
 
 | No. | Cutscene | Yang terlihat | Durasi |
 | --- | --- | --- | --- |
-| 1 | **Thursday, 2:14** | Hujan, satu jendela, empat game berhenti. Surat masuk saku. Petir. Jam naik ke 2:15, lalu jatuh. | 50 dtk |
-| 2 | **Yang keluar dari layar** | Empat siluet menoleh. Cahaya hijau merambat lewat kabel ke lampu jalan. | 25 dtk |
+| 1 | **Thursday, 2:14** | Dimainkan, bukan film: Sebas keluar, pemain menunggu sebagai Lyusha, petir, dia pulang basah. | dimainkan |
+| 2 | **Yang keluar dari layar** | Diganti TV yang menampilkan halaman kincir, padahal game-nya di-pause di jalan. | dimainkan |
 | 3 | **Malam kesebelas** | Sebas membuka pintu rumahnya. Semua orang di jalan menoleh, karena mereka baru melihat siapa yang tinggal di situ. | 20 dtk |
 | 4 | **Have you eaten?** | Theresa menaruh piring. Sebas bilang sibuk, lalu perutnya berbunyi. | 25 dtk |
 
@@ -755,8 +758,8 @@ Belum diputuskan: apakah murungnya pelan-pelan reda, atau tetap begitu.
 | 7 | **Penunggang es** | Embun beku merambat di jalan setapak. Suara kuda dulu, baru bentuknya. | 25 dtk |
 | 8 | **Kalah pertama** | Kayunya patah. Ciri mendorong Sebas dan menyuruhnya lari. | 25 dtk |
 | 9 | **Diselamatkan Theresa** | Hanya kalau pemain kalah. Sekop di antara pohon, satu pukulan. Ciri menyeret Sebas ke kemah. "You said she had white hair. It made it easier." | 45 dtk |
-| 10 | **Mengobati** (*main*) | Yarrow, madu, getah. Tangan Sebas berhenti gemetar. | 30 dtk |
-| 11 | **Wajah di balik besi** | Penunggang melepas helmnya. Tas posnya masih terisi. | 35 dtk |
+| 10 | **Mengobati** (*main*) | Perawat membimbing: cuci, kunyit, yarrow, madu, perban. Tangan Sebas berhenti gemetar. | 30 dtk |
+| 11 | **Orang di balik es** | Penunggang tersingkir. Di sisi jalan yang membeku ada Pak Karim, dan tas posnya masih terisi. | 35 dtk |
 | 12 | **Pamit pertama** | Ciri menaruh pedang peraknya di tangan Sebas. Cahaya hijau. Kemahnya tinggal satu orang. | 60 dtk |
 
 ### Kota
