@@ -5,7 +5,7 @@
 const has = (t, f) => t.flags.has(f);
 // From the story. Hurt until she is looked after, and a plaster until it's over.
 const STORY = {
-  ciri: [["hurt", (t) => has(t, "r4") && !has(t, "r5") && !has(t, "r5-tended")], ["plaster", (t) => (has(t, "r5") || has(t, "r5-tended")) && !has(t, "r6-won")]],
+  ciri: [["hurt", (t) => has(t, "r4") && !has(t, "r5") && !has(t, "r5-tended")], ["plaster", (t) => (has(t, "r5") || has(t, "r5-tended")) && !has(t, "r6")]],
 };
 const sore = (t, id) => (STORY[id] || []).some(([, when]) => when(t));
 // How long each of them stays, in seconds.

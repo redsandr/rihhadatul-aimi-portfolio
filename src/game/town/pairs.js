@@ -1,7 +1,6 @@
 // Two people who both trust Sebas find out that they like each other. Now and
 // then one of them is over at the other's place, instead of at their own.
 import { trusts } from "../bonds.js";
-import { helm } from "./wilds.js";
 
 // key: [who visits, who is visited, where, the visitor's spot, the host's spot]
 export const PAIRS = {
@@ -10,7 +9,7 @@ export const PAIRS = {
   cups: ["student", "barista", "warung", { x: 146, y: 168, face: "up" }],
   round: ["nurse", "guard", "street", { x: 284, y: 242, face: "left" }, { x: 250, y: 242, face: "right" }],
   water: ["driver", "fisher", "street", { x: 266, y: 414, face: "down" }],
-  post: ["rider", "archivist", "archive", { x: 262, y: 138, face: "left", mask: helm }, { x: 226, y: 136, face: "right" }],
+  post: ["rider", "archivist", "archive", { x: 262, y: 138, face: "left" }, { x: 226, y: 136, face: "right" }],
   goats: ["keeper", "stars", "hill", { x: 500, y: 264, face: "left" }],
 };
 export const friendOf = (id, flags) => {

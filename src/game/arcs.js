@@ -16,11 +16,9 @@ export const arcs = {
     key: [
       [
         but("sa-on", "sa-1"),
-        `[happy] He gave me more bread. I didn’t ask. I think I’m a regular.
-        > Ciri. How long have you been sitting here?
-        [curious] Since supper. You said I could sit.
-        > You can. It’s only... look behind you. Slowly.
-        (Four people were standing by the lamp post, holding money, and looking at the sword.)
+        `[happy] You were quick. Who were those for?
+        > Ciri. Look to your left. Slowly.
+        (Four people by the lamp post. Three of them are holding their supper. All of them are looking at the sword.)
         [surprised] What are they doing?
         ? They’d like to eat. They’re scared of you. => [sad] ... Oh.
         ? It’s the only table he has. => [surprised] The ONLY one? Why didn’t he say?
@@ -40,8 +38,8 @@ export const arcs = {
         sebastian: [surprised] ... That’s different. I’m a detective.
         [calm] And I’m a witcher. Now we’ve both said a word.
         cook: [scared] Bang. BANG. Do something. The broth’s going to split.
-        ? He’s with me. => [curious] Is he? He’s got your name, and he looks as if he’s carrying it for somebody.
-        ? She’s with me. => sebastian: [curious] Kid, is there anybody on this street who ISN’T with you?
+        ? He only looks angry. => [calm] He looks tired. I know that one. I’ve got it too.
+        ? She’s with me. => sebastian: [curious] And who are you with, kid?
         sebastian: [tired] I’ve seen what happens when somebody scared stands next to something sharp. That’s all. It isn’t about you.
         [calm] No. It never is.
         (Nobody moved. A stick fell into the coals.)
@@ -67,28 +65,25 @@ export const arcs = {
         [surprised] I do NOT.
         > Like a cart.
         [curious] Did anything happen?
-        ? No. It was quiet. => [calm] ... Quiet. Good. I like quiet.
+        ? No. It was quiet. => [calm] Quiet. Good. I like quiet.
         ? The fire nearly went out. => [warm] Nearly. That means somebody was watching it.
-        (There was a green line by the tent, thin as a thread. She was looking straight at it. Then she looked at me.)
-        [calm] Did you sleep?
-        > I had the fire.
-        [warm] Right. The fire.
-        (She didn’t ask again. I noticed that she didn’t ask again.)
-        + wt-up`,
+        (That was where I could have said it. I looked at the fire.)
+        + wt-up
+        [calm] Take that sword out a minute. I’m not getting up. I’ve got a twig.`,
         true,
       ],
     ],
     rest: [
       [but("sa-on", "sa"), "I’m getting up. I’m getting up! One more stick, and then I’m getting up."],
       [but("wt-1", "wt"), "(She’s asleep. Both hands open. I’ve never seen them open.)"],
-      [but("r5", "wt"), "Ten minutes, you said. Let the honey work. Sit down, you’re making the fire nervous."],
+      [but("r5", "wt"), "Ten minutes, she said. Sit down, you’re making the fire nervous."],
     ],
   },
   // -------------------------------------------------------------- Sebastian
   sebastian: {
     key: [
       [
-        and(has("w1-out"), no("sk-on"), no("w2"), (k) => k.done.size >= 2),
+        and(has("w1-out"), has("t6"), no("sk-on"), no("w2")),
         `[calm] Kid. You notice things for a living. Walk me through something.
         > Go on.
         [curious] Coffee place, I hear it. Archive, I hear it again. Eleven nights in a row, some guy in a hood stands at that mailbox. Doesn’t post anything. Goes away.
@@ -134,13 +129,13 @@ export const arcs = {
         `[shy] I’ve been thinking about something, and I’d like to say it while my hands are busy.
         > Say it.
         [calm] You come here every night, and you tell me about them. The cook who shouts. The old woman with the needles. The man who only says “hm”. I know that street better than I know my own fence.
-        [shy] And I’ve never seen it.
+        [shy] And I’ve run down it once. In the dark, with a shovel. I didn’t look at any of it.
         ? You could come with me. => [surprised] Could I? Just like that? What would I wear?
         ? Would you want to? => [curious] I’ve wanted to since the second night. You were describing a lamp post.
         > It isn’t much. It’s one street and it’s always the same time.
         [warm] Sebas. I live on a hill with a wheel.
-        [calm] You’d have to leave that box of yours switched on, wouldn’t you. The way you did for the girl with the white hair.
-        > ... You worked that out.
+        [calm] Leave that box of yours switched on, then. I’ll come the way I came with the shovel.
+        > You’ve never asked me what it is.
         [warm] I live in it, love. I’ve heard you put the kettle on.
         + t6-on
         [happy] Ask me when you’re ready to go. I’ll do my hair. No, I won’t. Yes, I will.`,
@@ -169,10 +164,10 @@ export const arcs = {
       [
         but("t6", "t7-on"),
         `[curious] That cook of yours. What does he put in the sauce?
-        > He won’t tell anybody. His own nephew doesn’t know.
-        [smug] Mm. And he had four slices of my rye, and he said, “What’s in it,” and I said, “Flour.”
-        > You didn’t tell him?
-        [laughing] I did! It’s flour, water, salt and four days! He thought I was being CRUEL!
+        > He won’t tell anybody. His own nephew doesn’t know. He asked me what’s in your rye.
+        [curious] And what did you say?
+        > Flour.
+        [laughing] It’s flour, water, salt and four DAYS! You’ve made me sound CRUEL!
         [calm] Take him this one. It’s the good one, from the back. And say: a loaf for a jar. He’ll understand. We’re the same kind of difficult.
         + t7-on
         ~ paper`,
@@ -212,23 +207,26 @@ export const arcs = {
         [angry] It was next to the door!
         [worried] He said “the forest”. He said “with Ciri”. He said it the way he says “I’ve eaten”. So I sat at my table for as long as I could stand it, which was about one candle.
         > How did you find us?
-        [calm] You left the box on, love. And then I asked for a girl with white hair. You said that once. White hair, and she stands as if there’s a wind. There’s only one of those.
-        ciri: [shy] ... Do I stand like that?
-        [calm] You do. Turn round, there’s a leaf in the cut.
-        ? You could have been hurt. => [angry] So could YOU! You’d never held a sword before Thursday!
+        [calm] You left the box on, love. And you told me the way yourself. North, one path, a big oak. So I followed the path until I heard shouting.
+        ciri: [surprised] And then you hit him.
+        [calm] And then I hit him. Turn round, there’s a leaf in that bandage.
+        ? You could have been hurt. => [angry] So could YOU! You’d never held a sword before tonight!
         ? You hit him with a shovel. => [shy] He had his back to me. I know. I’m not proud. I’m a BIT proud.
-        ciri: [laughing] He’s four hundred years old, and he went “oof”!
+        ciri: [laughing] He’s made of IRON, and he went “oof”!
         (She laughed. Then her hands started to shake, and she put them under her apron.)
         [sad] The last time I was too late, Sebas. I had a barrow and I was too late for all but one. So don’t you tell me I shouldn’t have come.
         > I wasn’t going to. I was going to say thank you.
         [warm] ... Well. Then say it, and eat this.
         ~ bite
         + th-saved
-        [calm] Finish it, the two of you. He’s limping now. And then you come home and let me see that arm in the light.`,
+        [calm] Now go home, the two of you. He’s limping, and he’s between you and the road. Mind his left side.`,
         true,
       ],
     ],
     chat: [
+      [and(has("th-late"), no("th-saved"), no("r6")), `[shy] I brought a shovel all that way, and nobody needed it.
+        > He needed somebody in front with a loud voice.
+        [warm] I did shout. Twice. At an owl.`],
       [and(has("th-saved"), no("r6")), `[calm] I cleaned the shovel. There was frost on it, and it wouldn’t melt.
         > Are you all right?
         [warm] I’ve hit a knight. Nobody at the well would believe me. I keep smiling at the hens.`],
@@ -252,16 +250,15 @@ export const arcs = {
     key: [
       [
         and(but("r1", "sa-on"), no("r2-on"), (k) => !k.vars?.fri),
-        `[shy] Bang. Come here. Closer. Don’t look at her.
-        > At who?
-        [scared] Your GUEST. Lovely girl. Eats like a dream. She’s been sitting there for three hours.
-        > You said the table had been waiting two years for somebody to sit.
-        [worried] One! I meant one, and then ANOTHER one! See the lamp post? That’s eleven portions, standing by a lamp post. They won’t come nearer. She’s got a SWORD, Bang!
+        `[shy] Closer. Don’t look round.
+        > At what?
+        [worried] The lamp post. You’re looking round.
+        > There’s a queue.
+        [scared] There’s a queue that isn’t MOVING! Three of these are PAID for! They won’t come and get them. She’s got a SWORD, Bang!
         ? Tell her. => [surprised] ME? Tell HER? What if she says “no” in the sword way?
-        ? She’d move if she knew. => [sad] I know she would. That’s why I can’t say it. She said the soup was sweet.
-        [shy] You do it. You say things so quietly that people think they had the idea.
+        ? She’d move if she knew. => [sad] I know she would. That’s why I can’t say it. She said it’s better than swans.
         + sa-on
-        [calm] And take her another stick, while you’re at it. So she doesn’t think it’s about the money.`,
+        [shy] Take them over for me? And then you tell her. You say things so quietly that people think they had the idea.`,
       ],
       [
         but("t7-on", "t7-jar"),
@@ -295,7 +292,7 @@ export const arcs = {
     chat: [
       [lately, `[curious] Where’s your lady, Bang? The bread one?
         > She’s at home. She’s got a mill to run.
-        [sad] I kept the good stool wiped. Three nights now. I’m not saying anything. I’m just saying it’s very clean.`],
+        [sad] I kept the good stool wiped. Every night since. I’m not saying anything. I’m just saying it’s very clean.`],
     ],
   },
   nenek: {
@@ -835,31 +832,20 @@ export const MET = ["cook", "nenek", "fisher", "nurse", "courier", "guard", "pho
 export const EVENING = 5;
 const met = (p) => MET.filter((id) => p.flags.has(id)).length;
 
-// Older saves went past some of these before they existed.
-export const seatQuest = {
-  id: "sa", title: "One table", from: "The satay cook", needs: "r1",
-  brief: "She likes the chair. The chair likes her. Everybody else is standing by the lamp post with their money out.",
-  steps: [
-    { ...ask("Ask the cook what’s wrong", "cook", "sa-on", "street"), done: either("sa-on", "r2-on") },
-    { ...ask("Tell Ciri about the queue", "ciri", "sa-1", "street"), done: either("sa-1", "r2-on") },
-    { ...ask("Somebody has seen the sword. Stand between them", "ciri", "sa", "street"), done: either("sa", "r2-on") },
-  ],
-};
 export const watchQuest = {
   id: "wt", title: "Ten minutes", from: "Ciri", needs: "r5",
-  brief: "The honey needs ten minutes, and she needs about ten years. I’ve got the fire.",
+  brief: "She’s bandaged, and she’s sleeping. She needs ten minutes. She needs about ten years. I’ve got the fire.",
   steps: [
     { text: "Sit down by the fire", at: { scene: "forest", x: 710, y: 256 }, done: either("wt-1", "r6-on") },
-    { text: "Keep the fire going while she sleeps", at: { scene: "forest", x: 664, y: 250 }, count: some(["wt-2", "wt-door"]), done: either("wt-door", "r6-on") },
-    { text: "There’s a light by the tent", at: { scene: "forest", x: 588, y: 236 }, done: either("wt-seen", "r6-on") },
-    { text: "Put another log on the fire", at: { scene: "forest", x: 664, y: 250 }, done: either("wt", "r6-on") },
+    { text: "Look after her and the fire while she sleeps", at: (p) => ({ scene: "forest", ...(p.flags.has("wt-3") ? { x: 664, y: 250 } : { x: 612, y: 280 }) }), count: some(["wt-3", "wt-2", "wt-door"]), done: either("wt-door", "r6-on") },
+    { text: "There’s a light by the tent", at: { scene: "forest", x: 588, y: 236 }, done: either("wt", "r6-on") },
     { ...ask("She’s waking up", "ciri", "wt-up", "forest"), done: either("wt-up", "r6-on") },
   ],
 };
 export const millQuests = [
   {
     id: "t6", title: "An evening off", from: "Theresa", needs: "t5",
-    brief: "She knows everybody on my street by name, and she’s never stood on it.",
+    brief: "She knows everybody on my street by name, and she’s only ever run down it in the dark.",
     steps: [
       { ...ask("Talk to Theresa", "theresa", "t6-on", "mill") },
       { text: "Knock on her door and ask her to come out", at: { scene: "mill", x: 285, y: 206 }, done: f("th-out") },
@@ -901,7 +887,7 @@ export const more = [
   },
   {
     id: "sk", title: "A man in a hood", from: "Sebastian",
-    open: (p) => p.flags.has("w1-out") && p.done.size >= 2,
+    open: (p) => p.flags.has("w1-out") && p.flags.has("t6"),
     brief: "Eleven nights, one mailbox, nothing posted. He’d like a second pair of eyes. He’s being very careful about whose.",
     steps: [
       { ...ask("Talk to Sebastian", "sebastian", "sk-on", "street"), done: either("sk-on", "w2") },
@@ -1040,7 +1026,7 @@ export const CONTEXT = {
     [has("r5"), "Flat on top. She slept here with both hands open."],
   ],
   "forest 726,200": [[gone, "Empty. Folded once, very badly, by somebody in a hurry not to cry."]],
-  "forest 436,366": [[has("r6"), "There’s frost in one crack that never melts. It’s quite pretty, now that nobody’s wearing it."]],
+  "forest 436,366": [[has("r6"), "There’s frost in one crack that never melts. It’s quite pretty, now that nobody’s standing in it."]],
   "flat 44,136": [[friday(5), "It’s switched off. I’ve never heard this room switched off."], [has("fm"), "Unplugged. There’s a calendar taped over it. Tuesdays to Saturdays are circled. So is every other day."]],
   "flat 66,236": [[has("case-flat"), "One mattress. The line of tape’s gone. There’s only a line where it was."]],
   "flat 288,222": [[friday(5), "Andrew’s chair. It’s facing away from the door."]],

@@ -783,7 +783,7 @@ const LETTERS = [
   ["I am returning a book. It is one hundred and four pages late.", 1, "Pages. He counted lateness in pages. I would have liked that man."],
   ["My love, I have counted forty boats, and none of them was you.", 2, "... Put that one down gently, please."],
   ["Sir, your wheel is squeaking again. We hear it in the next valley. Please do not fix it.", 3, "She will be pleased. She has never fixed it."],
-  ["He is walking again. He walked here himself, to post this.", 4, "That is the best letter I ever carried. And I carried it a hundred years too slowly."],
+  ["He is walking again. He walked here himself, to post this.", 4, "That is the best letter I ever carried. And I carried it much too slowly."],
   ["To the window that is always lit: who are you waiting for?", 5, "It says no name. But there is only one window. Is it not so?"],
 ];
 const PLACES = ["The satay stall", "The archive", "The bench by the sea", "The mill", "The night nurse", "My place"];

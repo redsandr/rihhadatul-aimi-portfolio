@@ -64,7 +64,7 @@ export function Board({ p, onTake }) {
             <li key={q.id} className={done ? "notice is-done" : "notice"}>
               <h3>{q.title}</h3>
               <Scare n={q.scare} />
-              <p>{q.brief}</p>
+              <p>{briefOf(q, p)}</p>
               <p className="notice-from">{q.from}</p>
               {done ? (
                 <strong className="ink-stamp">Closed</strong>
@@ -176,7 +176,7 @@ export function Missions({ p, track, only, paused, gone, onFollow, onLead, onSto
       .map((flag) => ["There’s no hurry with Theresa. ", whyHeld(flag, p.flags)])
       .filter(([, w]) => w)
       .slice(0, 1),
-    ...(p.flags.has("ciri-met") ? ["r2-on", ...(p.flags.has("r5") ? ["r6-on"] : [])] : [])
+    ...(p.flags.has("ciri-met") ? ["r2-on"] : [])
       .map((flag) => ["Ciri can wait a bit. ", whyHeld(flag, p.flags)])
       .filter(([, w]) => w)
       .slice(0, 1),
@@ -348,6 +348,8 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
   const box = useRef(null);
   const width = town.scenes.street.w;
   const mapped = p.flags.has("has-map");
+  // Nobody has ever got to the mill on foot: the dots go to the television.
+  const reach = (id) => (id === "mill" ? onLead({ scene: "mill" }) : onVisit(id));
   const pieces = ["m-1", "m-2", "m-3"].filter((id) => p.flags.has(id)).length;
   // Indoors, he is still somewhere on the big map.
   const spot = LAND[here] ? here : "street";
@@ -374,7 +376,7 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
                 key={id}
                 className={id === spot ? "is-here" : ""}
                 style={{ left: `${x / 6}%`, top: `${y / 4}%` }}
-                onClick={() => onVisit(id)}
+                onClick={() => reach(id)}
               >
                 {name}
                 {id === spot && <small>You</small>}
@@ -386,9 +388,7 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
         pieces > 0 && (
           <div className="go-list">
             {pieces === 3 ? (
-              <button type="button" onClick={() => onOpen("mapfix")}>
-                Put the old map back together
-              </button>
+              <p className="fine">All three pieces of the old map are in my pocket. Ciri will want to see them.</p>
             ) : (
               <p className="fine">
                 {pieces} of 3 pieces of the old map are in my pocket.
@@ -504,7 +504,7 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
                   <button
                     type="button"
                     className="is-visit"
-                    onClick={() => onVisit(id)}
+                    onClick={() => reach(id)}
                   >
                     Walk there
                   </button>
@@ -735,13 +735,15 @@ export function Console({ p, onVisit, onLoad }) {
         </ul>
       </div>
     );
+  const out = p.flags.has("ciri-met");
   return (
     <div>
       <p className="panel-place">The console, still on</p>
-      <h2 tabIndex={-1}>Some of them got out.</h2>
+      <h2 tabIndex={-1}>{out ? "Some of them got out." : "They’re all still in there."}</h2>
       <p className="panel-task">
-        I paused them all and went out to post a letter. Now there’s a woman with a
-        sword on my street, and I’d rather not explain that to the guard.
+        {out
+          ? "I paused them all and went out to post a letter. Now there’s a woman with a sword on my street, and I’d rather not explain that to the guard."
+          : "I paused them all and went out to post a letter. Nothing in here has stopped since."}
       </p>
       <ul className="discs">
         {DISCS.map(([id, title, text, scare]) => (
@@ -770,8 +772,8 @@ export function Console({ p, onVisit, onLoad }) {
         ))}
       </dl>
       <p className="limit credits">
-        This is fan work. Ashley and Andrew belong to Nemlei, Theresa to
-        Warhorse Studios, Ciri to CD Projekt Red and Andrzej Sapkowski,
+        This is fan work. Ashley and Andrew belong to Nemlei, Theresa and
+        Henry to Warhorse Studios, Ciri to CD Projekt Red and Andrzej Sapkowski,
         Sebastian Castellanos to Tango Gameworks and Bethesda, Fran and Mister
         Midnight to Killmonday Games, and Cahara to Miro Haverinen. The man
         with the big sword is Guts, from Kentaro Miura’s Berserk, and the doctor

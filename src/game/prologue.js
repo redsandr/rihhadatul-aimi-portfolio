@@ -14,7 +14,7 @@ const ASK = `> Excuse me. Have you seen a cat? White. Small. Disappointed.`;
 const SEEN = {
   cook: `[excited] White? Fast? It took ONE STICK and it looked me in the EYE!
     > That’s the one. I’ll pay for the stick.
-    [curious] Hang on. I know that order. Ten past two, extra sauce, hand out of a sleeve. That’s YOU?`,
+    [curious] Hang on. I know that sleeve. Two portions, extra sauce, one hand round the door. That’s YOU?`,
   barista: `[calm] A cat came in, looked at the chairs, and left. I respected it.
     > Which way?
     [calm] Out. That’s all I’ve got. It didn’t have coffee.`,
@@ -32,9 +32,9 @@ const SEEN = {
     [calm] By the red box. Same place as the other one.
     > The other cat?
     [calm] The man.`,
-  nenek: `[warm] A little white one? It’s sitting by the letterbox, nak, straight as a schoolteacher.
-    > Thank you. I’ve been up and down the whole street.
-    [curious] That’s where that poor man stands, too. Every night. With his hood up.`,
+  nenek: `[warm] A little white one? It sat with me for a bit, nak, straight as a schoolteacher. Then the wind turned, and it smelled fish.
+    > Fish?
+    [calm] The sea, nak. That’s what the sea is, to a cat.`,
   driver: `[excited] It asked me for a lift! It sat ON the bike! I said where to, and it got off again!
     > She does that.
     [happy] So do most of my customers!`,
@@ -50,15 +50,18 @@ const SEEN = {
 };
 // Two people who don’t live here either.
 const LOST = {
-  ciri: `${ASK}
-    [curious] White, and walks as if it paid for the road?
-    > That’s the one.
+  ciri: `> Excuse me. Have you... Sorry. You look like somebody I...
+    [curious] Like who?
+    > Nobody. It doesn’t matter. Have you seen a cat? White. Small. Disappointed.
     [happy] It looked at my sword and it yawned. I’ve met kings with less nerve. It went down towards the water.
+    > Thank you. I’m Sebas.
+    [warm] Ciri. Go on, it walks quicker than you do.
+    > ... Ciri.
     + pro-ciri`,
   sebastian: `${ASK}
     [worried] Kid, it’s two in the morning and there’s a cat loose, and you’re the one who looks scared.
     > She’s never been out on her own.
-    [tired] ... Neither have you, by the look of it. Red mailbox, on the sea side. She’s been staring at it for ten minutes.
+    [tired] ... Neither have you, by the look of it. She went past me a while ago, on the far side of the road. She wasn’t lost. She was looking for a good seat.
     + pro-sebastian`,
   theresa: `[warm] Have you eaten?
     ? Not yet. => [happy] There. That’s all I wanted to know.
@@ -77,7 +80,7 @@ const LOST = {
     [calm] You’ve a hot supper right in front of you.
     > ... It’s a cold pocket.
     [warm] All right. It’s a cold pocket.
-    (A bell rings, a long way off. It’s my own front door.)
+    > (A bell rings, a long way off. It’s my own front door.)
     > Mm. That’s my door. Nobody else lives there.
     [surprised] Then who’s opening it?
     + pro-eat`,
@@ -120,12 +123,13 @@ export const opening = {
     { text: "See who opened my front door", at: { scene: "home", x: 256, y: 300 }, done: past("pro-out") },
     { text: "Go out after Lyusha", at: { scene: "street", x: 544, y: 240 }, done: past("pro-seen") },
     {
-      text: "Ask two people if they’ve seen a cat",
+      // Nobody has to be asked. She can simply be found.
+      text: "Look for Lyusha. Somebody may have seen her",
       at: { hint: "pro" },
-      count: (p) => [Math.min(2, asked(p.flags)), 2],
       done: (p) => p.flags.has("pro") || asked(p.flags) >= 2,
     },
-    { text: "Look by the red mailbox", at: { scene: "street", x: 484, y: 408 }, done: past("pro") },
+    // Two people, two halves of it. The rest is looking.
+    { text: "She went down to the sea side. Look along the railing", at: { hint: "pro" }, done: past("pro") },
   ],
 };
 
@@ -135,22 +139,26 @@ export const FRIEND = "Ilham";
 
 // Two evenings before any of that. What the corner says on a normal Tuesday.
 const did = (id) => (p) => p.flags.has(id);
+const some = (...ids) => (p) => ids.some((id) => p.flags.has(id));
 const at = (x, y) => ({ scene: "tuesday", x, y });
 export const tuesday = {
   id: "tue",
   kind: "main",
   title: "Tuesday",
-  brief: "Work, a cat, and noodles.",
+  brief: "Somebody else’s receipts, a cat, and a free evening.",
   open: (p) => p.flags.has("tue") && !p.flags.has("tue-end"),
   steps: [
-    { text: "Feed Lyusha", at: at(280, 312), done: did("tue-bowl") },
-    { text: "Make yourself something as well", at: at(398, 330), done: (p) => p.flags.has("tue-cup") || p.flags.has("tue-box") },
-    { text: "Go through the shoebox on the desk", at: at(150, 148), done: did("tue-box") },
+    { text: "Somebody’s written to you. Look at the computer", at: at(380, 138), done: did("tue-msg") },
+    { text: "Go through the envelope on the desk", at: at(150, 148), done: did("tue-box") },
     { text: "Get the sixth receipt back", at: at(252, 244), done: did("tue-last") },
-    { text: "The evening’s yours. Lyusha’s waiting", at: at(286, 246), done: (p) => p.flags.has("tue-string") || p.flags.has("tue-tv") },
-    { text: "Look out of the window", at: at(314, 331), done: (p) => p.flags.has("tue-window") || p.flags.has("tue-tv") },
-    { text: "Play something", at: at(172, 302), done: did("tue-tv") },
-    { text: "Go to bed. Or check it again", at: at(424, 262), done: did("tue-end") },
+    { text: "Hold the receipts against the shop’s book", at: at(150, 148), done: did("tue-twice") },
+    { text: "Tell the shop what you found", at: at(380, 138), done: did("tue-sent") },
+    { text: "The evening’s yours. Play something", at: at(172, 302), done: did("tue-tv") },
+    { text: "Only a quick look at the computer", at: at(380, 138), done: did("tue-more") },
+    { text: "Feed Lyusha. She’s waited long enough", at: at(280, 312), done: did("tue-bowl") },
+    { text: "Make yourself something as well", at: at(398, 330), done: did("tue-cup") },
+    { text: "Eat it while it’s hot", at: at(178, 150), done: did("tue-ate") },
+    { text: "Go to bed, or back to the mill for a bit", at: at(424, 262), done: did("tue-end") },
   ],
 };
 const on3 = (x, y) => ({ scene: "wednesday", x, y });
@@ -177,18 +185,28 @@ export const thursday = {
   id: "thu",
   kind: "main",
   title: "Thursday",
-  brief: "One page, one letter, and a mailbox.",
+  brief: "One envelope, and a mailbox down the street.",
   open: (p) => p.flags.has("wed-end") && !p.flags.has("thu-end"),
   steps: [
+    { text: "Look up the advert again", at: on4(380, 138), done: some("thu-ad", "thu-cv") },
     { text: "Read the CV once more", at: on4(150, 148), done: did("thu-cv") },
-    { text: "Fold it up with the letter", at: on4(150, 148), done: did("thu-fold") },
+    { text: "Put it in an envelope, with the letter", at: on4(150, 148), done: did("thu-fold") },
+    { text: "Eat something before going out", at: on4(356, 279), done: some("thu-ate", "thu-pause") },
     { text: "Pause the games", at: on4(172, 302), done: did("thu-pause") },
-    { text: "Go out and post it", at: on4(240, 325), done: did("thu-out") },
+    { text: "Take the envelope to the mailbox", at: on4(150, 148), done: did("thu-out") },
     { text: "Wait for him", at: on4(300, 328), done: did("thu-storm") },
     { text: "He’s back", done: did("thu-home") },
-    { text: "Cross off Thursday", done: did("thu-g1") },
-    { text: "Lift the papers", done: did("thu-g2") },
-    { text: "Wait for him", at: on4(268, 316), done: did("thu-end") },
+    { text: "There’s something wrong with the television", at: on4(172, 302), done: did("thu-met") },
+    { text: "Get some sleep", done: did("thu-slept") },
+    { text: "Feed Lyusha", at: on4(280, 312), done: did("thu-fed") },
+    { text: "See what the phone says", at: on4(356, 279), done: did("thu-line") },
+    { text: "Switch the console off and on", at: on4(172, 302), done: did("thu-grain") },
+    { text: "Try the door again", done: did("thu-gone") },
+    { text: "Wait for him", at: on4(268, 316), done: did("thu-dim") },
+    { text: "Tell Theresa", done: did("thu-told") },
+    { text: "Another night at the mill", done: did("thu-f1") },
+    { text: "And another", done: did("thu-f2") },
+    { text: "The door", done: did("thu-end") },
   ],
 };
 // Which of the days before the eleventh night it is, if it still is one.

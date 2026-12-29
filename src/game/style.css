@@ -2607,6 +2607,24 @@ mark {
   transform-origin: left;
   transition: transform 0.18s ease-out;
 }
+.foe em {
+  padding: 3px 12px 4px;
+  background: var(--ink);
+  border: 2px solid var(--edge);
+  font: 400 1.1rem var(--display);
+  font-style: normal;
+  text-align: center;
+}
+.moves .sign {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  shape-rendering: crispEdges;
+}
+.moves .is-due {
+  outline: 3px solid #fff3dc;
+  outline-offset: 2px;
+}
 .moves {
   position: absolute;
   left: 0;
@@ -3318,6 +3336,11 @@ mark {
   line-height: 1.4;
 }
 @media (max-width: 799px), (max-height: 500px) {
+  /* While something is being played out, the bubbles need the room. */
+  .tracker.is-away.is-away {
+    opacity: 0;
+    pointer-events: none;
+  }
   .hud {
     z-index: 5;
     flex-direction: row;
@@ -3478,11 +3501,31 @@ mark {
     height: 40px;
   }
 }
+/* No mission line in a fight, so his name goes right under the buttons and
+   leaves the air over their heads for what they shout. */
+@media (max-width: 799px) {
+  .foe {
+    top: 62px;
+  }
+}
 /* Held sideways: little height, so a conversation or a panel gets all of it. */
 @media (max-height: 500px) and (min-width: 560px) {
+  .foe {
+    top: 10px;
+    right: 14px;
+    left: auto;
+    width: min(300px, 34vw);
+    transform: none;
+  }
+  /* The way out is in the left corner, and the hint keeps off it. */
+  .inside ~ .hud-center {
+    padding-left: 200px;
+  }
   .hud {
     right: auto;
-    width: min(430px, 100%);
+    width: fit-content;
+    min-width: min(430px, 100%);
+    max-width: 100%;
   }
   .tracker,
   .toast-zone {
@@ -3958,5 +4001,11 @@ kbd.is-wide {
   }
   .board-of {
     margin-top: 0.4rem;
+  }
+}
+/* A narrow window has no room for the key and the word. The word stays. */
+@media (max-width: 480px) {
+  .moves kbd {
+    display: none;
   }
 }

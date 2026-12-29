@@ -1,7 +1,10 @@
 // How far the night has come, counted in things that really happened. People
 // don't become friends inside one conversation: something has to go by first.
-export const BEATS = ["t1", "case-seb", "case-ciri", "r1", "sa", "t2", "w1", "sp1", "r2", "sp2", "r3", "t3", "r4", "r5", "t4", "wt", "sp3", "r6", "kn", "t5", "sp4", "t6", "sk", "t7", "sp5", "w2", "cf"];
+export const BEATS = ["t1", "buku", "case-ciri", "r1", "sa", "r2", "w1", "case-seb", "t2", "sp2", "tins", "r3", "t3", "r4", "r5", "t4", "wt", "r6", "kn", "t5", "sp4", "t6", "sk", "t7", "sp5", "w2", "cf"];
 export const beat = (flags) => BEATS.filter((f) => flags.has(f)).length;
+// The same thing in six parts, for whatever used to wait until so many of the
+// claims in his CV were checked. Either way of spending the night counts.
+export const late = (n) => (k) => Math.max(k.done.size, Math.floor(beat(k.flags) / 4)) >= n;
 // Doors he has gone through since the prologue. Standing about doesn’t count, and
 // neither does somebody else’s story.
 export const doors = (vars) => Number(vars?.paw?.doors) || 0;
@@ -35,8 +38,8 @@ const RUSH = [
   ["r4", "r4-met", "r4"],
   ["r5", "r4", "r5"],
   ["wt", "wt-1", "wt-up"],
-  ["r6", "r6-on", "r6"],
-  ["t1", "t1-late", "t1-sate"],
+  ["r6", "r6-on", "r6-home"],
+  ["r6", "r6-ask", "r6"],
 ];
 export const rushing = (flags) => {
   if (flags.has("posted")) return null;

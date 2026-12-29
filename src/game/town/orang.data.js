@@ -1121,5 +1121,40 @@ export const WHO = {
    "sole": "#3a251d",
    "toe": "#6b4532"
   }
+ },
+ "henry": {
+  "w": 34,
+  "h": 61,
+  "face": [
+   12,
+   13,
+   12,
+   12,
+   22,
+   1647
+  ],
+  "dy": 5,
+  "sat": true,
+  "k": 0.929,
+  "sit": 1.1,
+  "hip": 16,
+  "tall": 60,
+  "child": false,
+  "drawn": false,
+  "crown": 1,
+  "arm": {
+   "upper": "#ddd0b2",
+   "shade": "#b0a184",
+   "cuff": "#f3ead2",
+   "fore": "#b9ab8c",
+   "under": "#8d7f66",
+   "hand": "#e0ab87",
+   "rolled": true
+  },
+  "leg": {
+   "mid": "#5e4630",
+   "sole": "#1f1411",
+   "toe": "#4a2f25"
+  }
  }
 };

@@ -2,6 +2,7 @@
 // camp and both faces are the ones from the game.
 import { place, reel } from "./place.js";
 import { fetchFace, near } from "./town/muka.js";
+import { drift } from "./town/snow.js";
 import malam from "./art/adegan/malam.png";
 import lengan from "./art/adegan/lengan.png";
 import obat from "./art/adegan/obat.png";
@@ -50,6 +51,7 @@ const arm = (b, k, t, art) => {
   // It hurts most at the beginning, and she doesn't pull away.
   const wince = art.still || step > 1 ? 0 : f > 0.04 && f < 0.6 ? Math.round(Math.sin(t * 21) * 0.7) : 0;
   cell(g, "malam", 0, 0, 0);
+  drift(g, 0, 58, 320, 122, art.town.skies.town.cover, ["rgba(28,38,58,.86)", "rgba(74,72,88,.72)", "rgba(150,104,72,.62)"]);
   embers(g, t, art.still);
   const n = [Math.min(4, Math.round(f * 4)), f < 0.1 ? 4 : f < 0.6 ? 5 : 6, f < 0.08 ? 6 : 6 + Math.ceil(Math.min(1, f) * 3), 9 + Math.min(6, Math.round(f * 6)), 15][step];
   cell(g, "lengan", n, wince, breath);
@@ -102,6 +104,7 @@ const camp = (b, k, t, art) =>
     cast: [
       { id: "ciri", x: 618, y: 236, sit: true, mood: art.step ? "calm" : "tired" },
       { id: "sebas", x: 592, y: 240, face: "right" },
+      { id: "nurse", x: 650, y: 246, face: "left", mood: "calm" },
     ],
   }, t, art.voice);
 
@@ -110,6 +113,7 @@ export const tending = {
     title: "Honey", end: "Sit with her", skip: "Skip",
     shots: [
       ...reel(camp, `
+        nurse: [calm] Wash it first. All of it, not only the part you can look at.
         > It’s going to sting.
         ciri: [tired] Everything stings. Go on.`),
       ...reel(arm, `
@@ -125,21 +129,21 @@ export const tending = {
       ...reel(arm, `
         = 1
         ~ leaves
-        > Yarrow first.
+        (“The miller’s yarrow,” said the nurse. “Press. Harder than you want to.”)
         @hold Press the leaves down|2.2
         = 2
-        (Then the honey. It takes its time, and you have to let it.)
+        (Then honey, out of her own bag. It takes its time, and you have to let it.)
         @hold Let it run|3
         = 3
         ~ cloth
-        (Not too tight. Theresa showed me on a loaf of bread.)
+        (“Not too tight. You should get one finger under it.”)
         @tap Once more round|6
         = 4
         (My hands had stopped shaking. I don’t know when.)`),
       ...reel(faces, `
         = 2
         ciri: [warm] You’ve got careful hands. Most people patch me up like they’re closing a sack.
-        ? Theresa taught me. => ciri: [warm] Then I owe her a sack.
+        ? I had somebody telling me what to do. => ciri: [warm] So does everybody. They don’t all listen.
         ? I do small things slowly. It’s my whole job. => ciri: [calm] It suits you. It’d suit me, I think.`),
       ...reel(camp, `
         = 1

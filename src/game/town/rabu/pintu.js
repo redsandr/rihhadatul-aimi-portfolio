@@ -26,7 +26,7 @@ export function bag(b, x, y, time, still, swing = 0) {
 }
 
 const ASKS = [
-  { ask: "“Warung! Ten past two, on the dot! How many tonight?”", hint: "Tap for a finger. Then hold still.", kind: "count" },
+  { ask: "“Satay! Ten past nine, on the dot! How many tonight?”", hint: "Tap for a finger. Then hold still.", kind: "count" },
   { ask: "“Extra sauce?”", hint: "Tap to turn your thumb over. Then hold still.", kind: "thumb" },
   { ask: "“You all right in there, boss? You never say anything.”", hint: "Thumb up, or thumb down.", kind: "thumb" },
 ];
@@ -61,7 +61,7 @@ export function door(t, keep) {
     if (s.q === 0) (it.say = COUNT[s.n]), keep({ sate: s.n });
     if (s.q === 1) it.say = s.thumb > 0 ? "“Extra sauce! A man of principle!”" : "“No sauce? ... No. I don’t believe you. I’m putting it on the side.”";
     if (s.q === 2) {
-      it.say = s.thumb > 0 ? "“Good! That’s what it said yesterday, too.”" : "“... Down? Do I come IN?”";
+      it.say = s.thumb > 0 ? "“Good! That’s what it said last week, too.”" : "“... Down? Do I come IN?”";
       keep({ thumb: s.thumb });
     }
   };

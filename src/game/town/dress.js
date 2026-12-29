@@ -230,7 +230,7 @@ export function dressed(all, on) {
     const c = dress(plain, VIEW(name), on, { ...facts, free: name.startsWith("free ") });
     if (name.startsWith("free ")) lone.add(c);
     back.set(c, plain);
-    raw.set(name, c);
+    if (!all.ready || all.ready()) raw.set(name, c);
     return c;
   };
   return {
@@ -347,7 +347,7 @@ export function drape(c, on, [tx, ty] = [0, 0]) {
 // ------------------------------------------------------------ who, and when
 // What the story has done to somebody, for whoever draws them somewhere else.
 export function marks(flags, id) {
-  if (id !== "ciri" || !flags.has("r4") || flags.has("r6-won")) return null;
+  if (id !== "ciri" || !flags.has("r4") || flags.has("r6")) return null;
   return flags.has("r5") || flags.has("r5-tended") ? { plaster: 1 } : { hurt: 1 };
 }
 // What he wears because of where he is. A film set there says the same.
@@ -367,7 +367,8 @@ export function outfit(t, p, id) {
   if (id === "sebas") {
     // On the bike there is one under the seat. On foot there is only an umbrella, or nothing.
     if (out && t.jas) on.coat = "poncho";
-    Object.assign(on, DRESS[t.sceneId]);
+    // The cloak at the mill hangs on a peg until somebody gives it to him.
+    if (!t.scene.state?.own) Object.assign(on, DRESS[t.sceneId]);
     // On a night when the story has him go out and come back in it.
     if (t.scene.state?.coat) on.coat = t.scene.state.coat;
     if (t.scene.state?.wet) on.wet = 1;

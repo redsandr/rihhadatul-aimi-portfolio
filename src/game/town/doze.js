@@ -43,7 +43,9 @@ export function bedded(p, t) {
     const toes = Math.exp(-(((u - 0.05) / 0.06) ** 2)) * 3;
     return Math.round(15 - knees - belly - toes);
   };
-  for (let x = 5; x < 53; x++) {
+  // Kicked off, it only covers their feet.
+  const over = p.bare ? 24 : 53;
+  for (let x = 5; x < over; x++) {
     const y = line(x);
     r(x, y - 1, 1, 28 - y, INK);
     r(x, y, 1, 26 - y, WOOL[1]);
@@ -52,8 +54,8 @@ export function bedded(p, t) {
     if (x % 11 < 2) r(x, y + 1, 1, 24 - y, WOOL[3]);
   }
   r(4, 14, 1, 13, INK);
-  r(53, line(52), 1, 27 - line(52), INK);
-  r(50, line(51), 3, 25 - line(51), WOOL[3]);
+  r(over, line(over - 1), 1, 27 - line(over - 1), INK);
+  r(over - 3, line(over - 2), 3, 25 - line(over - 2), WOOL[3]);
   return p.bed;
 }
 

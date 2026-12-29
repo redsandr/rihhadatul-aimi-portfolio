@@ -1,5 +1,6 @@
-// Tuesday. Nothing is wrong yet. (Wednesday is in ../rabu.) He works at home, he feeds the cat, everything
-// adds up, and he goes to bed. It is his own room, two evenings before the
+// Tuesday. Nothing is wrong yet. (Wednesday is in ../rabu.) A shop is waiting
+// for him, he finds what they were looking for, and the evening is his. Then he
+// has a quick look at something for tomorrow, and it's half past nine. It is his own room, two evenings before the
 // lightning: the same furniture, without the mess of eleven nights.
 // All of it is played in the room, or from close by (bench.js). No films.
 import { Brush, sprite } from "../brush.js";
@@ -8,7 +9,8 @@ import { PAWS, deed, kitten, kittenFrame, live } from "../kitten.js";
 import { HELD, LOW, all, art, comes, drop, fall, free, hops, pads, petting, pose, spell, steam, tilt, walks, wander } from "./gerak.js";
 import { snores } from "../doze.js";
 import { nature } from "../nature.js";
-import { receipts } from "./kertas.js";
+import { asks, report, tomorrow } from "./kabar.js";
+import { matching, receipts } from "./kertas.js";
 import { under } from "./lyusha.js";
 import { checking, computer, watching } from "./malam.js";
 import { string } from "./tali.js";
@@ -25,7 +27,6 @@ const DESK = { x: 150, y: 148 };
 const PC = { x: 380, y: 137 };
 const BOWL = { x: 286, y: 320 };
 const RUG = { x: 296, y: 236 };
-const LAP = { x: 270, y: 226 };
 const BED = { x: 460, y: 292 };
 const TV = { x: 172, y: 300 };
 const PANE = { x: 315, y: 331 };
@@ -46,8 +47,12 @@ const LOOK = [
   [206, 332, "Look at the coat stand", "cloth", ["My coat. I haven’t been out since Sunday."]],
   [256, 326, "Look at the front door", "tap", ["I don’t need to go anywhere tonight.", "I should take the bin out. Tomorrow."]],
 ];
-const clock = (t) =>
-  on(t, "tue-tv") ? "Twenty past ten." : on(t, "tue-last") ? "Nearly nine. Nothing else to do tonight. Nice." : on(t, "tue-box") ? "Ten past eight. Still early." : "Seven o’clock exactly. That clock’s never been wrong.";
+const clock = (t) => {
+  if (on(t, "tue-ate")) return on(t, "tue-henry") ? "Ten to eleven." : "Ten past ten. Late enough.";
+  if (on(t, "tue-more")) return "Twenty-five past nine. Lyusha eats at eight.";
+  if (on(t, "tue-sent")) return "Not even half past seven. I’ve got the whole evening.";
+  return on(t, "tue-box") ? "Five past seven. Still early." : "Twenty to seven. That clock’s never been wrong.";
+};
 
 // ---------------------------------------------------------------------- her
 const cat = (t) => t.loose;
@@ -75,18 +80,26 @@ function* evening(t, s) {
   t.on.sound("page");
   yield 1.4;
   s.card = null;
+  // It's hers, she lives here: once round his ankles, and back to the rug.
   yield* walks(t, DESK.x + 26, DESK.y + 22, 64);
   c.dir = -1;
-  yield 0.5;
+  yield 0.4;
   yield meow(t, "Mrrp.");
   t.me.face = "down";
-  yield 0.5;
-  yield mumble(t, "It’s seven o’clock. You eat at seven. You’ve been saying so since six.");
-  yield meow(t, "MRRP.");
-  yield mumble(t, "All right. You first. Then me. Then work.");
+  yield 0.4;
+  yield mumble(t, "You eat at eight. It’s twenty to seven.");
+  t.on.sound("hello");
+  yield 0.6;
+  t.me.face = "right";
+  yield mumble(t, "And that’s for me. Somebody’s waiting for this envelope.");
   t.look = null;
-  yield* walks(t, BOWL.x + 22, BOWL.y - 12, 96);
   t.on.flag("tue-on");
+}
+function* reads(t) {
+  yield t.goes(t.me, PC.x, PC.y, 84);
+  t.me.face = "up";
+  yield* bench(t, asks(t));
+  t.on.flag("tue-msg");
 }
 // Held so that its foot is seven under his hand: that is also where it lands.
 const holding = (img) => (g, x, y) => g.drawImage(img, Math.round(x - img.width / 2), Math.round(y + 8 - img.height));
@@ -160,7 +173,7 @@ function* feed(t, s) {
   yield (dt) => ((a = Math.max(0, a - dt * 6)), a <= 0);
   me.act.paint = holding(art.open);
   yield pose(me, HELD, 0.45);
-  yield mumble(t, "Good evening to you too.");
+  yield mumble(t, "I know. I’m late. You first, then me.");
   yield t.goes(me, 332, 331, 80);
   me.face = "right";
   yield pose(me, { ...LOW, hand: [15, -26] }, 0.4);
@@ -169,6 +182,10 @@ function* feed(t, s) {
   t.on.sound("put");
   yield pose(me, HELD, 0.3);
   free(me);
+  // The door is right there, and so is the cupboard.
+  me.face = "left";
+  yield 0.4;
+  yield mumble(t, "I could go out for something. ... No, there’s noodles. And I’m warm.");
   t.on.flag("tue-bowl");
 }
 const POT = { x: 406, y: 294 };
@@ -244,7 +261,7 @@ function* noodles(t, s) {
   yield pose(me, { hand: [13, -24] }, 0.2);
   Object.assign(me.act, { paint: hot, far: null });
   yield pose(me, { ...HELD, other: null }, 0.3);
-  yield mumble(t, "Three minutes. I’ll just open the shoebox while it stands.");
+  yield mumble(t, "Three minutes. I can wait three minutes.");
   yield t.goes(me, DESK.x + 14, 137, 72);
   me.face = "up";
   yield pose(me, { back: [13, -40] }, 0.35);
@@ -260,12 +277,12 @@ function* desk(t) {
   yield t.goes(t.me, DESK.x, DESK.y, 84);
   t.me.face = "up";
   const how = yield* bench(t, receipts(t, tue(t).n || 0, (n) => note(t, { n })));
-  if (how !== "empty") return void t.think("It’s not going anywhere. It’s a shoebox.");
+  if (how !== "empty") return void t.think("It’s not going anywhere. But they’re waiting for it.");
   t.on.flag("tue-box");
   const c = cat(t);
   c.eats = 0;
   yield 0.5;
-  yield mumble(t, "Five. The list says six. Where’s the other one?");
+  yield mumble(t, "Five. They wrote “6 receipts” on the front. Where’s the other one?");
   yield* walks(t, 262, 236, 70);
   Object.assign(c, { dir: 1, still: 15 });
   t.on.sound("sheet");
@@ -300,7 +317,7 @@ function* last(t, s) {
     c.deed = null;
     t.on.sound("cloth");
     yield 0.6;
-    yield mumble(t, "She likes the box better. Of course she does.");
+    yield mumble(t, "She likes the envelope better. Of course she does.");
   } else if (how === "wait") {
     c.still = 1;
     deed(c, "stretch");
@@ -325,7 +342,7 @@ function* last(t, s) {
   me.act.paint = held;
   t.on.sound("sheet");
   yield pose(me, { ...HELD, hand: [11, -31], other: [8, -24] }, 0.5);
-  yield mumble(t, "Cat food, two tins. The paint man’s got a cat. He never said.");
+  yield mumble(t, "Eggs, two trays. She was keeping them warm.");
   yield t.goes(me, SLIP.x - 10, 137, 76);
   me.face = "up";
   yield pose(me, { back: [12, -40], other: null }, 0.4);
@@ -334,8 +351,22 @@ function* last(t, s) {
   me.act.paint = null;
   t.on.sound("paper");
   yield 0.35;
-  // And the stamp comes down on it.
-  yield pose(me, { back: [12, -50] }, 0.25);
+  yield pose(me, { back: [9, -22] }, 0.35);
+  free(me);
+  me.face = "down";
+  yield mumble(t, "That’s six. Now their book.");
+  t.on.flag("tue-last");
+}
+// The papers beside the book, and the one line that has no paper.
+function* twiceOver(t, s) {
+  const { me } = t;
+  yield t.goes(me, DESK.x, DESK.y, 84);
+  me.face = "up";
+  const how = yield* bench(t, matching(t));
+  if (how !== "found") return;
+  yield t.goes(me, SLIP.x - 10, 137, 60);
+  me.face = "up";
+  yield pose(me, { ...HELD, back: [12, -50], other: null }, 0.25);
   yield pose(me, { back: [12, -37] }, 0.09);
   s.slip = "inked";
   t.on.sound("ink");
@@ -343,9 +374,19 @@ function* last(t, s) {
   yield pose(me, { back: [9, -22] }, 0.35);
   free(me);
   me.face = "down";
-  yield mumble(t, "Six receipts. Everything adds up.");
-  yield mumble(t, "It’s not even nine. I’ve got the whole evening.");
-  t.on.flag("tue-last");
+  yield mumble(t, "Found it. Now I only have to tell them.");
+  t.on.flag("tue-twice");
+}
+function* sends(t) {
+  yield t.goes(t.me, PC.x, PC.y, 84);
+  t.me.face = "up";
+  t.on.sound("typing");
+  yield 0.9;
+  yield* bench(t, report(t));
+  t.me.face = "down";
+  yield 0.3;
+  yield mumble(t, "Done. And it’s not even half past seven. The rest of the evening’s mine.");
+  t.on.flag("tue-sent");
 }
 // Between two fingers, and bending a little at the end that nobody's holding.
 const held = (g, x, y, dir) => {
@@ -390,7 +431,7 @@ function* cold(t, s) {
   yield pose(me, { hand: [11, -36], other: [14, -25] }, 0.3);
   me.act.paint = fork(f);
   yield 0.2;
-  yield mumble(t, "Stone cold.");
+  yield mumble(t, "Three minutes. ... Hot. Careful.");
   for (let i = 0; i < 3; i++) {
     let k = 0;
     // Down, round, and up with more than he meant to.
@@ -406,7 +447,7 @@ function* cold(t, s) {
     f.a = 0.9;
     k = 0;
     yield (dt) => ((k += dt), (me.act.squash = Math.abs(Math.sin(k * 11)) * 0.8), k > (i === 1 ? 0.9 : 0.6));
-    if (i === 1) t.think("It’s fine. I’ve had worse.");
+    if (i === 1) t.think("An egg would’ve been nice. I had two trays of them on paper.");
   }
   // And the part you're not supposed to finish.
   let a = 0;
@@ -453,7 +494,7 @@ function* plays(t, s) {
   yield* walks(t, t.me.x + 20, t.me.y + 2, 60);
   Object.assign(c, { dir: -1, still: 15 });
   yield 0.6;
-  yield mumble(t, "And she’s done. She’ll sleep till morning now.");
+  yield mumble(t, "And she’s done. She won, I think.");
   t.on.flag("tue-string");
 }
 function* pane(t) {
@@ -528,13 +569,36 @@ function* playing(t) {
   if (how !== "paused") return;
   t.on.flag("tue-tv");
   yield 0.3;
+  yield* looks(t);
+}
+// The message says tomorrow. He says it as well, on the way over there.
+function* looks(t) {
+  const c = cat(t);
   yield t.goes(t.me, PC.x, PC.y, 92);
   t.me.face = "up";
-  t.on.sound("typing");
-  yield 1.2;
-  yield mumble(t, "“Got the shoebox totals, thank you! All correct? You’re sure?”");
+  yield* bench(t, tomorrow(t));
+  t.on.flag("tue-more");
+  yield 0.6;
+  yield mumble(t, "... I’m hungry. What time is it?");
+  c.still = 0.5;
+  c.quiet = true;
   t.me.face = "down";
-  yield mumble(t, "I was. Until just now.");
+  yield* comes(t, t.me.x - 26, t.me.y + 24);
+  c.dir = 1;
+  yield meow(t, "MRRP.");
+  yield mumble(t, "Twenty-five past nine. You eat at eight. Oh no. Sorry. Come on.");
+  c.quiet = false;
+}
+// Supper in there has been standing on the table since ten to eight.
+function* again(t) {
+  yield t.goes(t.me, TV.x, TV.y, 84);
+  t.me.face = "down";
+  t.on.sound("click");
+  yield 0.3;
+  if ((yield* bench(t, telly(t, true))) !== "ate") return;
+  t.on.flag("tue-henry");
+  yield 0.3;
+  yield mumble(t, "Good night, mill.");
 }
 function* check(t) {
   yield t.goes(t.me, DESK.x, DESK.y, 84);
@@ -556,7 +620,7 @@ function* sleep(t, s) {
   t.sit(438, 262, "left", null, 293);
   yield 1;
   const looked = tue(t).cek;
-  yield mumble(t, looked ? "I’ll answer him in the morning. “Yes, all correct.”" : "I haven’t checked it again. ... No. I’m going to sleep.");
+  yield mumble(t, on(t, "tue-henry") ? "A good day. One thing finished, and supper twice." : looked ? "It’s right. I know it’s right. Good night, book." : "The mill’s still on pause. It’ll keep. It always does.");
   t.on.sound("switch");
   s.play = "silence";
   s.on = false;
@@ -617,9 +681,9 @@ function* sleep(t, s) {
 }
 
 // -------------------------------------------------------------------- the room
-const boxImg = () => sprite(38, 20, (b) => b.r(1, 4, 36, 15, "#96433a").r(1, 4, 36, 2, "#bd5a48").r(3, 6, 32, 4, "#3b1f24").r(1, 15, 36, 4, "#7a332f").r(6, 11, 14, 4, "#e4d6b4"));
-const boxFront = () => sprite(38, 11, (b) => b.r(1, 1, 36, 10, "#96433a").r(1, 1, 36, 1, "#bd5a48").r(1, 7, 36, 3, "#7a332f").r(6, 3, 14, 4, "#e4d6b4"));
-const food = () => [1, 2, 3].map((n) => sprite(12, 7, (b) => {
+// Their envelope, empty, flat on the floor. That's all a cat needs.
+const boxImg = () => sprite(44, 17, (b) => b.r(3, 2, 38, 13, "#c79a5c").r(3, 2, 38, 1, "#e0b878").r(3, 13, 38, 2, "#a87c44").line(3, 3, 22, 9, "#a87c44", 1).line(40, 3, 22, 9, "#a87c44", 1).r(14, 11, 14, 1, "#5b3a32"));
+export const food = () => [1, 2, 3].map((n) => sprite(12, 7, (b) => {
   b.r(6 - n - 1, 5, n * 2 + 2, 1, "#6f4a33").r(6 - n, 4 - (n > 1), n * 2, 1 + (n > 1), "#8a5f42").r(6 - n + 1, 3 - (n > 1), 2, 1, "#b98a5a");
   if (n > 2) b.r(4, 1, 4, 2, "#8a5f42").r(5, 1, 2, 1, "#c99a68");
 }, null));
@@ -642,7 +706,7 @@ export const card = (text) => {
 
 export function tuesday(scenes, t) {
   const { home: room } = scenes;
-  const [crate, front, meal, paper, five] = [boxImg(), boxFront(), food(), slipImg(), sorted()];
+  const [crate, meal, paper, five] = [boxImg(), food(), slipImg(), sorted()];
   // The mess came later, with the eleven nights.
   const messy = (i) => [[214, 158], [184, 188], [428, 328], [150, 158], [350, 178]].some(([x, y]) => i.x === x && i.y === y);
   const lit = room.lights.map((l) => ({ ...l, ...(/^(120,150,210|140,220,200)/.test(l.color) ? {} : { key: "on" }) }));
@@ -652,7 +716,7 @@ export function tuesday(scenes, t) {
     gone: (s, q) => !when(q, s),
     act: (s, q) => (q.direct((r) => play(r, s)), [null, null]),
   });
-  const calm = (q) => on(q, "tue-last");
+  const calm = (q) => on(q, "tue-sent");
   const scene = {
     ...room,
     name: "tuesday",
@@ -666,7 +730,7 @@ export function tuesday(scenes, t) {
     shut: "I’m not going out. I’ve got everything I need in here.",
     state: { on: true, dusk: 0 },
     // An ordinary evening, with one witness sitting on the evidence.
-    tune: (s, q) => s.play ?? (on(q, "tue-box") && !on(q, "tue-last") ? "cat" : on(q, "tue-tv") ? "late" : "kettle"),
+    tune: (s, q) => s.play ?? (on(q, "tue-box") && !on(q, "tue-last") ? "cat" : on(q, "tue-more") ? "late" : "kettle"),
     bed: { sea: 0.35, crickets: 0.5, fan: 0.45 },
     mood: null, paint: null, action: null, puppet: null, leave: null, hour: null, forecast: null,
     items: [
@@ -676,21 +740,25 @@ export function tuesday(scenes, t) {
       { img: (s) => meal[Math.ceil(s.meal) - 1] || null, x: 280, y: 320, above: 1 },
       { img: (s) => (s.tin ? art.open : null), x: 347, y: 309, above: 16 },
       { img: (s, _, q) => (on(q, "tue-box") && !on(q, "tue-last") && !s.slip ? paper : null), x: 272, y: 239, above: -20 },
-      { img: (s, _, q) => (s.slip === "desk" ? five[1] : s.slip === "inked" || on(q, "tue-last") ? five[2] : on(q, "tue-box") ? five[0] : null), ...SLIP, above: 32 },
+      { img: (s, _, q) => (s.slip === "desk" ? five[1] : s.slip === "inked" || on(q, "tue-twice") ? five[2] : on(q, "tue-last") ? five[1] : on(q, "tue-box") ? five[0] : null), ...SLIP, above: 32 },
       { img: (s, _, q) => (s.box || tue(q).lap === "box" ? crate : null), x: 318, y: 237, above: -20 },
-      { img: (s, _, q) => (s.box || tue(q).lap === "box" ? front : null), x: 318, y: 237, above: 2 },
     ],
     props: [
-      thing("tue-bowl", 280, 318, [286, 300], (q) => on(q, "tue-on") && !on(q, "tue-bowl"), "Fill Lyusha’s bowl", feed),
-      thing("tue-cup", 398, 328, [398, 268], (q) => on(q, "tue-bowl") && !on(q, "tue-cup"), "Make noodles", noodles),
-      thing("tue-box", DESK.x, DESK.y, [150, 74], (q) => on(q, "tue-bowl") && !on(q, "tue-box"), (s, q) => (tue(q).n ? "Go on with the shoebox" : "Open the shoebox"), desk),
+      thing("tue-msg", PC.x, PC.y, [380, 62], (q) => on(q, "tue-on") && !on(q, "tue-msg"), "Read the message", reads),
+      thing("tue-box", DESK.x, DESK.y, [150, 74], (q) => on(q, "tue-msg") && !on(q, "tue-box"), (s, q) => (tue(q).n ? "Go on with the envelope" : "Open the envelope"), desk),
       thing("tue-last", 262, 240, [262, 200], (q) => on(q, "tue-box") && !on(q, "tue-last"), "Ask Lyusha for the receipt", last),
-      thing("tue-window", PANE.x, PANE.y, [310, 330], (q) => calm(q) && !on(q, "tue-window"), "Look out of the window", pane),
-      thing("tue-pc", PC.x, PC.y, [380, 62], (q) => on(q, "tue-bowl") && !on(q, "tue-pc"), "Look at the computer", screen),
+      thing("tue-twice", DESK.x, DESK.y, [150, 74], (q) => on(q, "tue-last") && !on(q, "tue-twice"), "Hold them against the shop’s book", twiceOver),
+      thing("tue-sent", PC.x, PC.y, [380, 62], (q) => on(q, "tue-twice") && !on(q, "tue-sent"), "Send the report", sends),
       thing("tue-tv", TV.x, TV.y + 4, [172, 272], (q) => calm(q) && !on(q, "tue-tv"), "Play something", playing),
-      thing("tue-cek", DESK.x, DESK.y, [150, 74], (q) => on(q, "tue-tv") && (tue(q).cek || 0) < 3, "Check the total again", check),
-      { ...thing("tue-eat", 178, 150, null, (q) => calm(q) && on(q, "tue-cup") && !on(q, "tue-ate"), "Eat the noodles", cold), quiet: true, reach: 20 },
-      thing("tue-bed", 426, 262, [460, 206], (q) => on(q, "tue-tv"), "Go to bed", sleep),
+      thing("tue-more", PC.x, PC.y, [380, 62], (q) => on(q, "tue-tv") && !on(q, "tue-more"), "Have a quick look", looks),
+      thing("tue-bowl", 280, 318, [286, 300], (q) => on(q, "tue-more") && !on(q, "tue-bowl"), "Fill Lyusha’s bowl", feed),
+      thing("tue-cup", 398, 328, [398, 268], (q) => on(q, "tue-more") && on(q, "tue-bowl") && !on(q, "tue-cup"), "Make noodles", noodles),
+      thing("tue-eat", 178, 150, [166, 74], (q) => on(q, "tue-cup") && on(q, "tue-more") && !on(q, "tue-ate"), "Eat the noodles", cold),
+      thing("tue-henry", TV.x, TV.y + 4, [172, 272], (q) => on(q, "tue-ate") && on(q, "tue-more") && !on(q, "tue-henry"), "Go back to the mill", again),
+      thing("tue-window", PANE.x, PANE.y, [310, 330], (q) => calm(q) && !on(q, "tue-window"), "Look out of the window", pane),
+      thing("tue-pc", PC.x, PC.y, [380, 62], (q) => calm(q) && (!on(q, "tue-tv") || on(q, "tue-more")) && !on(q, "tue-pc"), "Look what else is open", screen),
+      { ...thing("tue-cek", DESK.x - 30, DESK.y, null, (q) => calm(q) && (tue(q).cek || 0) < 3, "Check the total again", check), quiet: true, reach: 20 },
+      thing("tue-bed", 426, 262, [460, 206], (q) => on(q, "tue-ate") && on(q, "tue-more"), "Go to bed", sleep),
       {
         id: "tue-string", get x() { return t.loose?.x ?? -99; }, get y() { return (t.loose?.y ?? -99) + 4; }, reach: 32, first: true,
         get mark() { return [t.loose?.x ?? 0, (t.loose?.y ?? 0) - 24]; },
@@ -700,7 +768,7 @@ export function tuesday(scenes, t) {
       },
       {
         id: "tue-pet", get x() { return t.loose?.x ?? -99; }, get y() { return (t.loose?.y ?? -99) + 4; }, reach: 26, quiet: true, after: 30,
-        gone: (s, q) => !on(q, "tue-bowl") || (on(q, "tue-box") && !on(q, "tue-last")),
+        gone: (s, q) => !on(q, "tue-msg") || (on(q, "tue-box") && !on(q, "tue-last")),
         verb: "Pet Lyusha",
         act: (s, q) => (q.direct(petting), [null, null]),
       },
@@ -713,7 +781,7 @@ export function tuesday(scenes, t) {
       }),
     ],
     begin(q, s) {
-      Object.assign(s, { on: true, dusk: 0, card: null, play: null, ate: 0, box: 0, fire: 0, boil: 0, kettle: 0, rope: null, zz: false, bits: [], cup: on(q, "tue-cup") && !on(q, "tue-ate") ? 1 : 0, tin: on(q, "tue-bowl") ? 1 : 0, meal: on(q, "tue-bowl") && !on(q, "tue-box") ? 1 : 0 });
+      Object.assign(s, { on: true, dusk: 0, card: null, play: null, ate: 0, box: 0, fire: 0, boil: 0, kettle: 0, rope: null, zz: false, bits: [], cup: on(q, "tue-cup") && !on(q, "tue-ate") ? 1 : 0, tin: on(q, "tue-bowl") ? 1 : 0, meal: 0 });
       q.me.act = null;
       scene.ambient = room.ambient;
       q.loose = { ...kitten(), ...home(q), dir: -1, still: 8 };
@@ -746,7 +814,7 @@ export function tuesday(scenes, t) {
         if (!c.deed) deed(c, c.eats > 3 ? "eat" : "lips");
         return live(c, dt, 0);
       }
-      if (guards || q.cut || !on(q, "tue-bowl")) return (c.peer = null), (c.plan = null), live(c, dt, 0), !q.cut && !guards && nature(q, c, dt);
+      if (guards || q.cut || !on(q, "tue-on")) return (c.peer = null), (c.plan = null), live(c, dt, 0), !q.cut && !guards && nature(q, c, dt);
       if (!wander(q, c, dt)) nature(q, c, dt);
     },
     // What stands on the stove, and what is under it.
@@ -781,7 +849,7 @@ export function tuesday(scenes, t) {
       const [ox, oy] = q.origin;
       if (scene.state.zz) snores({ x: 466, y: 270, sit: true }, q).draw(g, ox, oy);
       // Steam, for as long as somebody could still have eaten it.
-      if (scene.state.cup && !on(q, "tue-box") && !q.reduced) steam(g, 176 - ox, 91 - oy, q.time);
+      if (scene.state.cup && !on(q, "tue-ate") && !q.reduced) steam(g, 176 - ox, 91 - oy, q.time);
       for (const p of scene.state.bits || []) (g.fillStyle = p.color), g.fillRect(Math.round(p.x - ox), Math.round(p.y - oy), p.w, p.w);
     },
     // The day's name, on top of the dark.

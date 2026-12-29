@@ -36,6 +36,7 @@ export function orang(id) {
   };
   return figure({
     page,
+    ready: () => Boolean(sheets[id]),
     face(under, mood, blink, talk, sit) {
       const m = Math.max(0, MOODS.indexOf(small(mood)));
       const i = m * 4 + blink * 2 + talk;

@@ -2,6 +2,7 @@
 // dari luar, di atas satu Town, jadi mesin gamenya sendiri tidak tahu apa-apa
 // tentang ini dan versi online tidak membawanya.
 import { WAVES, bout } from "../town/fight.js";
+import { regroup } from "../town/band.js";
 import { ERRANDS } from "../town/errands.js";
 import { ROAD } from "../town/road.js";
 import { startle } from "../town/nature.js";
@@ -10,7 +11,7 @@ const HOOKS = ["act", "duck", "pace", "puppet", "tick", "actors", "paint", "over
 
 export function kendali(t, { snapshot }) {
   if (t.box) return t.box;
-  const own = Object.fromEntries(["update", "hour", "blocked", "direct", "company", "enter"].map((k) => [k, t[k].bind(t)]));
+  const own = Object.fromEntries(["update", "hour", "blocked", "direct", "company", "enter", "fighting"].map((k) => [k, t[k].bind(t)]));
   const box = (t.box = {
     speed: 1,
     paused: false,
@@ -20,7 +21,7 @@ export function kendali(t, { snapshot }) {
     ghost: false,
     safe: false,
     weak: false,
-    pal: null,
+    pals: [],
     drop: null,
   });
 
@@ -76,12 +77,18 @@ export function kendali(t, { snapshot }) {
     const { forecast } = s;
     s.forecast = (...a) => box.weather || forecast?.apply(s, a);
   }
+  // Siapa pun yang sedang bertarung digambar oleh pertarungannya.
+  const fighting = (id) => Boolean(t.scene.state?.fight?.mates?.some((m) => m.id === id));
+  t.fighting = (id) => fighting(id) || own.fighting(id);
+  // Beberapa orang boleh ikut sekaligus.
+  t.extra = () => (box.pals.length ? box.pals.filter((id) => !fighting(id)) : null);
   t.company = () => {
-    if (!box.pal || t.mode !== "play") return own.company();
-    if (t.stage.some((p) => p.id === box.pal)) return null;
-    if (t.pal?.id !== box.pal) {
+    const first = box.pals.find((id) => !t.stage.some((p) => p.id === id));
+    if (!box.pals.length || t.mode !== "play") return own.company();
+    if (!first || fighting(first)) return null;
+    if (t.pal?.id !== first) {
       const at = t.free(t.me.x + 26, t.me.y + 4);
-      t.pal = { id: box.pal, sheet: sheetOf(box.pal), ...at, homeX: 7, face: "down", step: 0, wait: 0, pal: true, hailed: true, reach: 27 };
+      t.pal = { id: first, sheet: sheetOf(first), ...at, homeX: 7, face: "down", step: 0, wait: 0, pal: true, hailed: true, reach: 27 };
     }
     return t.pal;
   };
@@ -114,16 +121,16 @@ export function kendali(t, { snapshot }) {
     return t.actor(id, at.x, at.y, { frames, talk, homeX: homeX ?? 3, base: { ...at }, led: false, play: undefined, guest: true });
   };
   const send = (id) => {
-    if (box.pal === id) box.pal = null;
+    box.pals = box.pals.filter((x) => x !== id);
     t.stage = t.stage.filter((p) => p.id !== id);
     if (t.pal?.id === id) t.pal = null;
+    delete t.band?.[id];
     if (t.people().some((p) => p.id === id)) t.naps[id] = Infinity;
   };
   const walk = (id) => {
     delete t.naps[id];
     t.stage = t.stage.filter((p) => p.id !== id);
-    t.pal = null;
-    box.pal = id;
+    box.pals = [...box.pals.filter((x) => x !== id), id];
   };
 
   // ------------------------------------------------------------------- lawan
@@ -194,6 +201,7 @@ export function kendali(t, { snapshot }) {
       for (const k of HOOKS) delete scene[k];
       Object.assign(scene, was);
       s.fight = null;
+      regroup(t, f);
       t.vitals(null);
       t.me.act = null;
     };

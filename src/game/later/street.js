@@ -50,7 +50,7 @@ export const overheard = {
   ],
   crossroad: [
     [null, `keeper: [calm] He's got no coat.\nrider: [calm] I have two.\nkeeper: [calm] Then why are you standing there?`],
-    [null, `rider: [calm] In my time we would ring a bell for such a thing.\nkeeper: [calm] For what?\nrider: [sad] For a house with fewer people in it.`],
+    [null, `rider: [calm] Where I was a boy we would ring a bell for such a thing.\nkeeper: [calm] For what?\nrider: [sad] For a house with fewer people in it.`],
     [nights(1), `keeper: [calm] Eleven's asleep on your letter.\nrider: [warm] It is all right. It was to nobody.\nkeeper: [calm] Well. She's read it.`],
   ],
   hill: [

@@ -2,6 +2,7 @@
 // where the nearest awning is, they own an umbrella or they don't, and a
 // thunderstorm is a different matter from a drizzle.
 import { dry, ROOFS } from "./roofs.js";
+import { load } from "./bawaan.js";
 import { habit } from "./habits.js";
 import { canvas, INK } from "./brush.js";
 import { arc, elbow, fist, frame, limb } from "./hands.js";
@@ -227,6 +228,8 @@ export function grip(p, t, id = p.id) {
   p.grip = null;
   if (p.haul) return (p.grip = { kind: "haul" });
   const free = p.sheet?.arm && !p.sheet.small && !p.lying && !p.eat;
+  const thing = free && !p.sit && (p.load || (p === t.me && t.mode === "play" && load(t)));
+  if (thing) return (p.grip = { kind: thing.hangs ? "hang" : "load", img: thing });
   if (!free || !t.open) return (p.brolly = null);
   const wet = t.wx.rain >= 0.25;
   const roof = dry(t.sceneId, p.x, p.y);
@@ -258,7 +261,7 @@ export function grip(p, t, id = p.id) {
   if (!t.wetness) return (p.grip = p === shared ? null : habit(p, t));
   if (p.sit || p === shared) return null;
   if (id === "courier") return (p.grip = { kind: "parcel" });
-  if (id === "ciri" && p.trek && on(t, "r1-plates")) return (p.grip = { kind: "plate" });
+  if (id === "ciri" && p.trek && on(t, "r1-sit")) return (p.grip = { kind: "plate" });
   if (roof) return null;
   if (id === "sebastian" && p.trek) return (p.grip = { kind: "paper" });
   // No umbrella, and in a hurry: a hand is better than nothing.
@@ -462,6 +465,9 @@ const SET = {
   torch: { front: [-9, -25], side: [9, -26], back: [9, -27] },
   brolly: { front: [-6, -31], side: [6, -30], back: [8, -31] },
   parcel: { front: [-1, -26], side: [8, -26], back: [9, -27] },
+  load: { front: [-1, -24], side: [11, -25], back: [9, -26] },
+  // By its own handle, down at the knee.
+  hang: { front: [-10, -20], side: [5, -19], back: [10, -20] },
   plate: { front: [-3, -28], side: [12, -30], back: [10, -30] },
   paper: { front: [-7, -47], side: [4, -48], back: [7, -47] },
   cover: { front: [-5, -48], side: [2, -49], back: [6, -48] },
@@ -534,10 +540,16 @@ export function gripping(p, t, body, view, dir, { g, FX, FY, W, H }) {
         }
     };
   } else if (hold.kind === "parcel") extra = ([x, y]) => BOX(f, view === "side" ? x - 1 : view === "back" ? x + 40 : x + 2, y + 1);
+  else if (hold.kind === "load")
+    extra = ([x, y]) => {
+      const { img } = hold;
+      g.drawImage(img, Math.round(FX + (view === "side" ? dir : 1) * (x + (view === "front" ? 1 : view === "side" ? 3 : 0)) - img.width / 2), Math.round(FY + y + 4 - img.height));
+    };
+  else if (hold.kind === "hang") extra = ([x, y]) => g.drawImage(hold.img, Math.round(FX + (view === "side" ? dir : 1) * x - hold.img.width / 2), Math.round(FY + y - 1));
   else if (hold.kind === "plate") extra = ([x, y]) => PLATE(f, x + (view === "front" ? 1 : 3), y - 4);
   else if (hold.kind === "paper") extra = ([x, y]) => PAPER(f, view === "side" ? 1 : 0, y - 8);
   const arm = () => {
-    const under = hold.kind === "parcel";
+    const under = /parcel|load|hang/.test(hold.kind);
     const { hand } = elbow(from, to, view === "side" ? 0 : view === "back" ? 1 : -1);
     if (under) extra(hand);
     limb(f, p.sheet.arm, from, to, { hand: false, side: view === "side" ? 0 : view === "back" ? 1 : -1 });

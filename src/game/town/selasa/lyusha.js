@@ -127,7 +127,7 @@ export function under(t) {
     hint: "One corner is sticking out. Pull it, slowly. Watch her ears.",
     leave: "Leave her alone",
     left: "left",
-    options: () => (s.slaps || s.clock > 9 ? [["box", "Give her the empty box"]] : []),
+    options: () => (s.slaps || s.clock > 9 ? [["box", "Give her the empty envelope"]] : []),
     pick: () => (it.over = "box"),
     tick(dt, hand) {
       s.clock += dt;

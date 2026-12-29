@@ -4,9 +4,12 @@
 import { from as whence } from "./footfall.js";
 import { backs, calm, howls } from "./lyusha.js";
 import { smear } from "./looks.js";
-import { turned } from "./brush.js";
+import { dropping, drops, fallen } from "./fall.js";
 import { JOLT, KINDS, WARDS, going, knight, picture, spawn, warning } from "./foes.js";
 import { apart, assist, drawPartner, partner, skill, SLAB, spare, turnTo } from "./mates.js";
+import { answerTo, BUTTON, drawSign, headOver, signOf } from "./reads.js";
+import { helpers } from "./help.js";
+import { lesson } from "./lesson.js";
 import { sheets } from "./shots.js";
 import {
   age,
@@ -68,7 +71,7 @@ const level = (h) =>
 // Things that need more than a step to the side.
 const BIG = (h) => /difference|screen|alpha/.test(h.kind) && /tell|leap|slam|under|wind/.test(h.mode);
 
-export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
+export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown, next, aside }) {
   const keep = (p) => {
     const k = Math.hypot((p.x - cx) / 1.6, p.y - cy);
     if (k > size) {
@@ -188,8 +191,9 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       saveAt: 5,
       pinch: 7,
       spam: [],
-      ciri: /pack|grave/.test(kind) ? null : partner(cx - 60, cy + 30, kind === "duel" ? 2 : 1.4),
-      mates: [],
+      ciri: null,
+      // Whoever came along fights along, whatever it is they've walked into.
+      mates: helpers(t, { x: cx, y: cy }, /pack|grave/.test(kind) ? [] : ["ciri"], kind === "duel" ? 2 : 1.4),
       boss:
         /pack|grave/.test(kind)
           ? null
@@ -198,7 +202,8 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     t.stop();
     t.hush();
     t.keys.clear();
-    if (f.ciri) f.mates.push(f.ciri);
+    f.ciri = f.mates.find((m) => m.id === "ciri") || null;
+    if (kind === "duel") f.lesson = lesson({ cx, cy, size });
     if (WAVES[kind].length) summon(f, t, WAVES[kind][from]);
     if (kind !== "grave") t.on.sound("horn");
     if (f.steady) t.think(soothed ? "There’s cat hair on my sleeve. My hands aren’t shaking. Those two are related." : "Breathe. Hands on something real. Theresa was right about that.");
@@ -230,7 +235,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       impact(f.fx, me.x + f.dir * 14, me.y - 32, 1.5);
       if (KINDS[from.kind] && !KINDS[from.kind].poise) Object.assign(from, { mode: "pant", clock: 1.1, hit: 0.2, from: f.dir, kx: f.dir * 260 });
       gain(f, 16);
-      if (!f.proud) t.think("... I’m still up. Knees. They bend.");
+      if (!f.proud && !f.kit.timely) t.think("... I’m still up. Knees. They bend.");
       f.proud = true;
       return;
     }
@@ -281,10 +286,9 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       return t.think("That was Lyusha. Everything’s turned round to look at her. ... Up. Get up. She’s watching.");
     }
     f.over = true;
-    f.fell = 0;
+    // Backwards, away from whatever it was.
+    f.down = drops(t, f.dir);
     jolt(f, t, 0.2, 6);
-    dust(f.fx, me.x, me.y, 9);
-    t.on.sound("land");
     t.on.sound("lose");
     t.dare?.(-1);
     lose(t, f);
@@ -293,10 +297,10 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
   const holds = (f, t, from) => {
     const { me } = t;
     const side = from.x >= me.x ? 1 : -1;
-    // Nobody holds off mist, or cold, or what has him by the ankles.
-    if (from.r || /ghost|hands/.test(from.kind)) {
+    // Nobody holds off mist, or cold, or a wardrobe coming down.
+    if (answerTo(from, f) === "dodge") {
       f.guard = false;
-      if (!f.told) t.think("A sword doesn’t stop THAT. Out of the way, next time.");
+      if (!f.told) t.think(f.stick || f.bare ? "I can’t stop THAT with this. Out of the way, next time." : "A sword doesn’t stop THAT. Out of the way, next time.");
       f.told = true;
       return false;
     }
@@ -307,7 +311,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     const n = level(from);
     const at = [me.x + f.dir * (n === 0 ? 4 : 15), me.y - [50, 32, 20, 30][n]];
     f.level = n;
-    if (f.time - f.guardAt < TIMELY + (f.fails ? 0.05 : 0)) {
+    if (f.time - f.guardAt < TIMELY + (f.fails ? 0.05 : 0) + (f.kit.timely ? 0.07 : 0)) {
       // Exactly then.
       Object.assign(f, { turned: f.time + 0.38, stood: f.time + 0.5, breath: Math.min(f.lungs, f.breath + 1), slow: t.reduced ? 0 : 0.3 });
       t.on.sound("parry");
@@ -318,7 +322,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       if (from.shot) Object.assign(from.shot, { vx: -from.shot.vx * 1.7, vy: -from.shot.vy * 1.7, mine: true, life: 1.4 }), (from.shot.spared = true);
       else if (boss) stagger(f, t, 1.6), (f.parried = true);
       else if (kind) Object.assign(from, { mode: "pant", clock: big ? 1.15 : 1.5, hit: 0.2, from: f.dir, kx: f.dir * (big ? 60 : 210) });
-      if (!f.proud) t.think("... It went PAST me. I did that.");
+      if (!f.proud && !f.kit.timely) t.think("... It went PAST me. I did that.");
       f.proud = true;
       return true;
     }
@@ -369,7 +373,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     jolt(f, t, 0.05 + n * 0.02, 2 + n);
   };
   const stagger = (f, t, sec) => {
-    Object.assign(f.boss, { mode: "reel", clock: sec, shake: 0.3 });
+    Object.assign(f.boss, { mode: "reel", clock: f.boss.stuck ? Math.max(f.boss.clock, sec) : sec, shake: 0.3 });
     f.boss.aim = null;
   };
   const gain = (f, n) => (f.meter = Math.min(100, f.meter + n));
@@ -445,19 +449,34 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       r.y += r.aim[1] * 370 * dt;
       const swung = f.swing > 0.16 && dist(r, me) < 40;
       if (swung && !f.stick) {
-        // Met on the edge of the sword, at the right moment.
+        // Met on the edge of the sword, at the right moment. What hits him also
+        // takes his line away, so ask where he was going first.
+        const from = -Math.sign(r.aim[0]);
         stagger(f, t, 1.9);
         f.parried = true;
         gain(f, 28);
         jolt(f, t, 0.14, 5);
         f.slow = t.reduced ? 0 : 0.35;
         t.on.sound("clang");
-        scatter(f.fx, "spark", (r.x + me.x) / 2, r.y, 36, 18, -Math.sign(r.aim[0]), 1.5);
+        scatter(f.fx, "spark", (r.x + me.x) / 2, r.y, 36, 18, from, 1.5);
         impact(f.fx, (r.x + me.x) / 2, r.y - 34, 1.6);
         if (c) t.speak(c, ["You TURNED him!", "Like that! Again like that!"][(f.time | 0) % 2], "excited");
         return keep(r);
       }
       if (dist(r, me) < 22) wound(f, t, r);
+      // A tree doesn't get out of the way for anybody, and antlers are wide.
+      if (trunk && f.kind === "last" && Math.hypot(r.x - trunk.x, (r.y - trunk.y) * 1.2) < trunk.r) {
+        Object.assign(r, { mode: "reel", clock: 3.4, stuck: true, pinning: false, more: false, shake: 0.4, aim: null, face: trunk.x > r.x ? 1 : -1 });
+        Object.assign(f, { parried: true, trunks: (f.trunks || 0) + 1 });
+        jolt(f, t, 0.16, 8);
+        t.on.sound("thud");
+        t.on.sound("breaks", undefined, whence(t, r));
+        impact(f.fx, trunk.x, trunk.y - 50, 1.8, "#dff1ff");
+        scatter(f.fx, "soil", trunk.x, trunk.y, 40, 16, 0, 1.4);
+        gain(f, 22);
+        if (c) t.speak(c, ["He’s STUCK! In the TREE! Go, go!", "Again! He never learns!"][Math.min(1, f.trunks - 1)], "excited");
+        return keep(r);
+      }
       if (r.pinning && dist(r, c) < 26) {
         r.pinning = false;
         r.mode = "pin";
@@ -505,6 +524,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
         t.speak(c, "I’m all right! I’m... give me a moment!", "tired");
       }
     } else if (r.clock <= 0) {
+      if (r.stuck) t.on.sound("twig"), (r.stuck = false);
       r.mode = "stalk";
       r.clock = (f.kind === "duel" ? 0.5 : 0.75) + Math.random() * 0.7;
       f.parried = false;
@@ -926,7 +946,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
 
   const tick = (t, f, dt) => {
     f.fx = age(f.fx, dt);
-    if (f.over) return void (f.fell !== undefined && (f.fell += dt));
+    if (f.over) return void (f.down && dropping(t, t.me, f.down));
     const { me } = t;
     if (f.stop > 0) return void (f.stop -= dt);
     if (f.save) helping(f, t, dt);
@@ -987,7 +1007,11 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       const v = (f.safe ? 330 : 150) * (f.hop / HOP);
       shove(f.way[0] * v, f.way[1] * v);
     }
-    const foe = near([...f.foes, ...(f.boss ? [f.boss] : [])], me);
+    // What's coming, and which button that is.
+    const all = [...f.foes, ...(f.boss ? [f.boss] : [])];
+    for (const h of all) h.sign = (h !== f.boss || h.prey !== "ciri") && !(h.prey && h !== f.boss && h.prey !== me) ? signOf(h, f, me, KINDS[h.kind]?.guard) : null;
+    f.due = BUTTON[near(all.filter((h) => h.sign && dist(h, me) < 150), me)?.sign] || null;
+    const foe = near(all, me);
     if (!f.guard && !(f.swing > 0) && !(f.heavy > 0) && !(f.roll > 0) && !(f.hop > 0) && !(f.hurt > 0.85)) {
       if (foe && dist(foe, me) < 110) f.dir = foe.x >= me.x ? 1 : -1;
       else if (me.moving && /left|right/.test(me.face)) f.dir = me.face === "left" ? -1 : 1;
@@ -1076,7 +1100,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
             if (bite(f, t, h, (f.combo === 2 ? 2 : 1) + (f.focus > 0 ? 1 : 0), me)) gain(f, 12);
           }
         const r = f.boss;
-        if (r && !f.struck.has(r) && hits(r, 54) && r.mode !== "dash") {
+        if (r && !f.struck.has(r) && hits(r, 54) && r.mode !== "dash" && !r.away) {
           f.struck.add(r);
           // On his feet he puts the sword in the way, and that sounds different.
           if (r.mode === "stalk" && !f.bare) t.on.sound("clang");
@@ -1115,7 +1139,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
         }
         const r = f.boss;
         const seen = f.foes.filter((h) => h.up >= 1 && !KINDS[h.kind].thin?.(h) && !/sink|under/.test(h.mode) && (h.kind !== "hands" || h.mode === "grab"));
-        const open = r && !f.foes.length && (r.mode === "reel" || f.kind === "duel") && r.mode !== "dash";
+        const open = r && !f.foes.length && (f.lesson ? f.lesson.hers(r) : r.mode === "reel") && r.mode !== "dash";
         // Guts looks after whatever is closest to Sebas.
         const prey = f.held || near(seen, m.id === "guts" ? me : m) || (open ? r : null);
         if (skill(m, seen, t, dt, f.fx, (q, n) => bite(f, t, q, n, m) && gain(f, 3))) {
@@ -1128,8 +1152,8 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
           t.on.sound("clang");
           impact(f.fx, r.x, r.y - 40, 1);
           const k = (f.said = (f.said || 0) + 1);
-          if (k === 1) t.speak(m, "It just slides off! Stay BEHIND me!", "scared");
-          if (k === 3) t.speak(m, "Wrong sword. I brought the wrong sword.", "angry");
+          if (k === 1) t.speak(m, "It just slides off him! All of it!", "scared");
+          if (k === 4) t.speak(m, "Nothing! I might as well be DUSTING him!", "angry");
         });
         if (r?.mode === "reel" && m.cool > 0.5) m.cool = 0.12;
         keep(m);
@@ -1138,7 +1162,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       // While he breathes, the rest of it goes at a quarter of the speed.
       if (f.focus > 0) dt *= 0.32;
       hunt(f, t, dt);
-      if (f.boss && !f.over) ride(f, t, dt);
+      if (f.boss && !f.over && !f.lesson?.rides(f, t, dt)) ride(f, t, dt);
       f.boss && (f.boss.warded = Math.max(0, (f.boss.warded || 0) - dt));
     }
     flying(f, t, dt);
@@ -1190,6 +1214,12 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     // Twice, when it gets bad for him, he whistles.
     const r = f.boss;
     if (r && f.kind === "last") {
+      // The oak is the one thing here that's stronger than he is.
+      if (trunk && !f.foes.length && !f.trunks && !f.oak && c && !(c.down > 0 || c.pin > 0) && r.mode === "stalk" && (f.alone = (f.alone || 0) + dt) > 5) {
+        f.oak = true;
+        t.speak(c, "The OAK! Stand in front of it, and don’t be there when he comes!", "worried");
+      }
+      if (r.hp < 7) aside?.(t, f);
       const calls = r.hp < 8 ? (r.hp < 4 ? 2 : 1) : 0;
       if (calls > (r.called || 0) && r.hp > 0 && !f.duo) {
         r.called = calls;
@@ -1201,7 +1231,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
         return win(t, f);
       }
     }
-    if (f.kind === "duel" && f.time > 26) {
+    if (f.lesson?.tick(f, t, dt)) {
       f.over = true;
       thrown(t, f);
     }
@@ -1385,6 +1415,15 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       Object.assign(who, { swing: 0, brace: 0, parry: 0 });
       t.speak(who, who.id === "guts" ? ["Run at me.", "Up."][(f.time | 0) % 2] : CALLS[(f.time | 0) % 3], who.id === "guts" ? "calm" : "excited");
       t.on.sound("light");
+    } else if (kind === "patch" && f.hp < f.full && Number(t.vars.plaster) > 0) {
+      // On first, and then you carry on.
+      t.give("plaster", -1);
+      f.hp = Math.min(f.full, f.hp + 3);
+      f.rest = 0.7;
+      f.eating = f.time + 0.7;
+      smear(t, "sebas", "plaster");
+      t.on.sound("paper");
+      t.think("On first. Then carry on. She said it in that order.");
     } else if (kind === "eat" && f.hp < f.full) {
       const id = MEAL.find((k) => Number(t.vars[k]) > 0);
       if (!id) return;
@@ -1412,12 +1451,14 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
             calm: f.kind === "duel" ? null : Math.round(Math.min(1, 1 - (f.calmAt - f.time) / FOCUS) * 20) * 5,
             foe: f.boss ? "The rider" : KINDS[(f.foes.find((h) => KINDS[h.kind].poise) || f.foes[0])?.kind]?.name || "",
             bare: Boolean(f.bare),
+            due: f.due || null,
+            // The first time there's nothing to count down. There's only a way out.
+            aim: f.lesson?.aim || null,
             left: f.boss
-              ? f.kind === "duel"
-                ? 1
-                : Math.max(0, f.boss.hp / f.boss.full)
+              ? Math.max(0, f.boss.hp / f.boss.full)
               : ((h) => (h ? h.hp / h.full : f.foes.reduce((n, q) => n + q.hp, 0) / f.total || 0))(f.foes.find((h) => h.kind === "difference")),
             food: meals(t.vars),
+            plaster: f.hp < f.full ? Number(t.vars.plaster) || 0 : 0,
           }
         : null,
     );
@@ -1425,23 +1466,14 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
   // --------------------------------------------------------------- the picture
   const self = (f, t) => {
     const { me } = t;
-    if (f.fell > 0.16)
-      return {
-        img: (me.flat ||= turned(me.sheet.flat)),
-        x: me.x,
-        y: me.y + 6,
-        z: me.y,
-        shade: 44,
-      };
+    if (f.down) return fallen(me, t, f.down);
     if (f.won) f.wonAt ??= t.time;
     const since = f.won ? t.time - f.wonAt : 0;
     const act = f.won
       ? f.kit.feet
         ? { kind: "lower", k: Math.min(1, since / 1.8) }
         : since < 2.6 ? { kind: "spent" } : { kind: "lower", k: 1 }
-      : f.fell !== undefined
-        ? { kind: "hurt", k: 0 }
-        : f.roll > 0
+      : f.roll > 0
           ? { kind: "roll", k: 1 - f.roll / ROLL }
           : f.hop > 0
             ? { kind: "hop", k: 1 - f.hop / HOP, n: Math.sign(f.way[0] * f.dir) }
@@ -1494,7 +1526,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
     if (r && !r.gone) {
       const to = r.aim ? Math.sign(r.aim[0]) || 1 : r.face || 1;
       if (/stalk|wind|dash/.test(r.mode)) r.dir = to;
-      list.push(knight(r, t, r.warded > 0 && r.mode === "stalk" ? "ward" : r.mode === "reel" && r.hp < 3 ? "stagger" : r.mode));
+      list.push(knight(r, t, r.warded > 0 && r.mode === "stalk" ? "ward" : r.stuck ? "pin" : r.mode === "reel" && r.hp < 3 ? "stagger" : r.mode));
     }
     for (const m of f.mates)
       list.push(
@@ -1527,6 +1559,10 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
   const me0 = (t, f) => (f.dir > 0 ? t.me.sheet.sitRight : t.me.sheet.sitLeft);
   const sparks = (g, t, f) => {
     drawImpacts(g, f.fx, ...t.origin);
+    if (!f.over)
+      for (const h of [...f.foes, ...(f.boss ? [f.boss] : [])])
+        if (h.sign) drawSign(g, h.sign, h.x - t.origin[0], h.y - t.origin[1] - headOver(h, f) + (t.reduced ? 0 : Math.round(Math.sin(t.time * 9))));
+    f.lesson?.over(g, t, f);
     // The ring that closes. When the two of them are one, that's when.
     const s = f.save;
     if (!s || s.done) return;
@@ -1579,6 +1615,7 @@ export function bout({ at: [cx, cy], size = 98, win, lose, thrown, next }) {
       g.globalAlpha = 0.75;
       for (let i = 0; i <= 1; i += 0.045) g.fillRect(Math.round(lerp(a.x, b.x, i) - ox) - 1, Math.round(lerp(a.y, b.y, i) - oy), 4, 2);
     }
+    f.lesson?.paint(f, t, (x, y, w, color, alpha, gap) => loop(g, x - ox, y - oy, w, color, alpha, gap));
     if (f.focus > 0) loop(g, t.me.x - ox, t.me.y - oy, 20 + f.focus * 12, "#ffcf70", 0.7, 2);
     const r = f.boss;
     if (r?.mode === "wind" && r.aim)

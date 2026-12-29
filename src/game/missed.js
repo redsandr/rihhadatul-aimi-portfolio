@@ -44,7 +44,7 @@ export const missed = {
     [warm] That isn’t what I asked.
     > It’s the part I can do.
     [calm] ... All right. Then do that part. And drink some water before it.`]],
-  student: [[after("knock"), `[curious] Bang. Is it normal to miss people you’ve known for eleven nights?
+  student: [[after("knock"), `[curious] Bang. Is it normal to miss people you’ve only just met?
     > What does the literature say?
     [sad] That the sample’s too small.
     [calm] ... I don’t think it’s too small.`], [slept, `[curious] How’s it going, Bang?
@@ -60,7 +60,7 @@ export const missed = {
     [calm] You didn’t come in, before them.
     > ... No.
     [warm] So it’s already not like before. Sit down. It’s only a chair.`]],
-  photographer: [[after("knock"), `[calm] I’ve developed the last roll. Eleven nights. Thirty-six frames.
+  photographer: [[after("knock"), `[calm] I’ve developed the last roll. Thirty-six frames.
     > Are they any good?
     [sad] They’re all looking the same way, and it isn’t at me.
     > What are they looking at?
@@ -80,8 +80,8 @@ export const missed = {
     > It was a campfire.
     [sad] Oh. ... It’s gone out.
     [calm] I haven’t rubbed it off. You don’t, you know. You write down when you last saw it.`]],
-  rider: [[after("r6"), `[sad] I looked for her for longer than I can count. And I never once brought her anything.
-    > She’d have liked a letter.
-    [calm] I wrote one. This morning. It’s only got “Sorry about the weather” in it.
-    [shy] There’s nowhere to take it. I’m carrying it anyway. That’s the job.`]],
+  rider: [[after("r6"), `[sad] I still have her gloves. Your friend’s. I meant to give them back.
+    > She’d have forgotten them on purpose.
+    [calm] I wrote her a letter. This morning. It says, “Thank you for the gloves.” That is all it says.
+    [shy] There is nowhere to take it. I am carrying it anyway. That is the job.`]],
 };

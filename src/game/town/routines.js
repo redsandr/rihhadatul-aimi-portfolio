@@ -32,7 +32,7 @@ const person = (reach, who) => (t, p, home) =>
 const JOBS = [
   // --------------------------------------- shared, by whoever they suit: see manner.js
   { shared: true, id: "sit", find: (t, p, home) => { const s = besides(t, p.id, 240, home); return s && { ...s, seat: true }; }, sec: [14, 30], say: ["[tired] Two minutes. My feet are filing a complaint.", "[calm] ... That’s better."] },
-  { shared: true, id: "read", find: thing(/^Read/), stand: facing, way: ["think", "point"], sec: [6, 11], say: ["[curious] Huh. They’ve changed the prices.", "[calm] I read this every night. It’s never about me."] },
+  { shared: true, id: "read", find: thing(/^Read/), stand: facing, way: ["think", "point"], sec: [6, 11], say: ["[curious] Huh. They’ve changed the prices.", "[calm] I’ve read this twice. It’s never about me."] },
   { shared: true, id: "lean", find: thing(/^Lean/), stand: beside, way: ["lean"], sec: [8, 15] },
   { shared: true, id: "bush", find: thing(/bush|crate|bucket/i), stand: beside, way: ["peek"], sec: [4, 7], say: ["[curious] ... Did something just move in there?", "[surprised] Oh! Hello. ... It’s gone."] },
   { shared: true, id: "visit", find: person(330), stand: (q, home) => beside(q, home, 27), sec: [12, 24], talk: true, turn: true },

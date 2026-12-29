@@ -32,7 +32,7 @@ export const holding = (img) => (g, x, y) => g.drawImage(img, Math.round(x - img
 // asked about a cat.
 const FACE = `[happy] Evening! What can I get you?
   > Two portions. Extra sauce.
-  [curious] Two portions, extra sauce. Ten past two.
+  [curious] Two portions, extra sauce.
   (He looks at my sleeve, and then at me.)
   [excited] It’s YOU! You’re the hand behind the door!
   > That’s me. I’m Sebas.
@@ -68,13 +68,13 @@ const calm = (t) =>
 const errand = (t) => Boolean(nextTalk("cook", t.know())?.key);
 // Said out loud once, when somebody's close enough to hear it. Never again.
 export function calls(t) {
-  if (on(t, "zul-call") || t.held || t.cut || t.bike.on || !calm(t) || state(t).n) return;
+  if (on(t, "zul-call") || (on(t, "t1-sate") && !on(t, "t1")) || t.held || t.cut || t.bike.on || !calm(t) || state(t).n) return;
   if (far(t.me, GRILL) > 175) return;
   const cook = t.people().find((p) => p.id === "cook");
   if (!cook || cook.trek || !t.onScreen(cook) || t.bubbles.length || errand(t)) return;
   t.on.flag("zul-call");
   cook.hailed = true;
-  t.cry(cook, [isMet("cook", t.flags) ? "[happy] Bang Sebas! Yours is nearly done!" : "[happy] Satay! Still hot! Last ones before I turn the coals!"]);
+  t.cry(cook, [isMet("cook", t.flags) ? "[happy] Bang Sebas! There’s a stool free!" : "[happy] Satay! Still hot! Last ones before I turn the coals!"]);
 }
 // Talking to him: the first time, and once more when he comes back.
 export function offer(t, id) {

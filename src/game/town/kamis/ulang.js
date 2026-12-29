@@ -1,12 +1,14 @@
-// The same evening, twice more, and nobody says so. A calendar that forgets
-// what he told it, and an invitation that never gets any closer.
+// Two things that ought to know what day it is. A calendar that has been crossed
+// off and doesn't care, and an invitation that never gets any closer.
 import { hand as fingers } from "../../tangan.js";
 import { claims } from "../../content.js";
 import { FRIEND } from "../../prologue.js";
 import { canvas } from "../brush.js";
 import { H, W } from "../bench.js";
-import { LINE, PH, PW, TONE, clamp, ease, face, inside, own, photo, says } from "../rabu/layar.js";
+import { LINE, PH, PW, SENT, TONE, clamp, ease, face, inside, own, photo, says } from "../rabu/layar.js";
 
+// The line he drew the first time. It's still there the second time.
+let drawn = null;
 const RED = "#a8352a";
 const LOOK = { skin: "night", cloth: "night", bare: true };
 
@@ -20,7 +22,7 @@ const [CX, CY, CW, CH] = [26, 62, 24, 25];
 const cell = (i) => [CX + (i % 7) * CW, CY + Math.floor(i / 7) * CH];
 
 export function calendar(t, { again = false } = {}) {
-  const s = { stage: "look", c: 0, tip: { x: 150, y: 146 }, line: [], done: false };
+  const s = { stage: "look", c: 0, tip: { x: 150, y: 146 }, line: again ? drawn || [cell(TODAY).map((v, i) => v + [5, CH - 6][i]), cell(TODAY).map((v, i) => v + [CW - 4, 5][i])] : [], done: again };
   const [tx, ty] = cell(TODAY);
   const it = {
     from: { x: 150, y: 146 },
@@ -28,7 +30,7 @@ export function calendar(t, { again = false } = {}) {
     peek: s,
     say: again ? "" : "Today was Thursday. That much I know.",
     hint: again ? "" : "Hold, and cross today off.",
-    options: () => (s.stage === "done" && s.c > 1.4 ? [["ok", again ? "Leave it" : "Good night"]] : []),
+    options: () => (s.stage === "done" && s.c > 1.4 ? [["ok", again ? "Leave it" : "Put the pencil back"]] : []),
     pick: () => (it.over = "done"),
     tick(dt, hand) {
       s.c += dt;
@@ -37,9 +39,9 @@ export function calendar(t, { again = false } = {}) {
       s.tip.x += (hand.x - s.tip.x) * k;
       s.tip.y += (hand.y - s.tip.y) * k;
       if (again) {
-        // The square is as clean as it was the first time.
-        if (s.stage === "look" && s.c > 1.8) (s.stage = "asks"), (s.c = 0), (it.say = "I crossed that off.");
-        else if (s.stage === "asks" && s.c > 3) (s.stage = "done"), (s.c = 0), (it.say = "I stood here, and I crossed it off.");
+        // The line's where he left it. So is the day.
+        if (s.stage === "look" && s.c > 1.8) (s.stage = "asks"), (s.c = 0), (it.say = "There it is. Crossed off.");
+        else if (s.stage === "asks" && s.c > 3) (s.stage = "done"), (s.c = 0), (it.say = "And it’s still today.");
         return;
       }
       if (s.stage !== "look") return;
@@ -58,6 +60,7 @@ export function calendar(t, { again = false } = {}) {
         const long = Math.hypot(a[0] - z[0], a[1] - z[1]);
         if (long > 10 && through > 4) {
           Object.assign(s, { stage: "done", c: 0, done: true });
+          drawn = [a, z];
           t.on.sound("stamp");
           it.hint = "";
           it.say = "So tomorrow’s Friday. It has to be.";
@@ -96,21 +99,21 @@ const ends = (l) => [...l[0], ...l.at(-1)];
 const stroke = (b, x, y, x2, y2) => b.line(x, y, x2, y2, RED, 2);
 
 // ----------------------------------------------------------- under all that paper
-// Another evening's worth of CVs lies on the phone. The phone has been waiting
-// underneath, and what it says about Saturday hasn't changed.
+// Everything he wrote on tonight lies on the phone. What it says underneath
+// hasn't changed, and it can't be made to say anything newer.
 const [FW, FH, FX, FY] = [116, 148, 90, 6];
 
 export function pile(t) {
-  const s = { stage: "lift", c: 0, x: 0, held: null, turn: 0, back: 0 };
+  const s = { stage: "lift", c: 0, x: 0, held: null, turn: 0, back: 0, pull: 0, spin: 0 };
   const go = (stage) => Object.assign(s, { stage, c: 0, held: null });
   const it = {
     from: { x: 120, y: 110 },
     peek: s,
     say: "",
     hint: "Drag the papers aside.",
-    options: () => (s.stage === "read" && s.c > 4.6 ? [["ok", "Put them back"]] : []),
+    options: () => (s.stage === "none" && s.c > 2.6 ? [["ok", "Put them back"]] : []),
     pick() {
-      if (s.stage === "read") go("shut"), (it.say = ""), t.on.sound("slip");
+      if (s.stage === "none") go("shut"), (it.say = ""), t.on.sound("slip");
     },
     tick(dt, hand) {
       s.c += dt;
@@ -127,8 +130,22 @@ export function pile(t) {
         if (s.flip) s.turn = Math.min(1, s.turn + dt * 1.5);
         if (s.turn >= 1) go("read");
       } else if (s.stage === "read") {
-        if (s.c > 1.6 && !s.one) (s.one = true), (it.say = "In two days.");
-        if (s.c > 4.4 && !s.two) (s.two = true), (it.say = "... It was in two days yesterday.");
+        if (s.c > 1.6 && !s.one) (s.one = true), (it.say = "Saturday. In two days.");
+        if (s.c > 4.4 && !s.two) (s.two = true), (it.say = "... It was in two days yesterday."), (it.hint = "Pull the page down, to load it again.");
+        if (s.two) {
+          if (edge && inside(hand, FX, FY, FW, FH)) s.held = hand.y;
+          const want = s.held !== null ? clamp((hand.y - s.held) * 0.6, 0, 30) : 0;
+          s.pull += clamp(want - s.pull, -dt * 150, dt * 150);
+          // Far enough, and let go: that's how it's done.
+          if (s.pull > 22) s.ready = true;
+          if (s.ready && !hand.down) go("load"), (s.pull = 22), (it.hint = ""), (it.say = ""), t.on.sound("tap");
+        }
+      } else if (s.stage === "load") {
+        s.spin += dt * (t.reduced ? 1 : 5);
+        if (s.c > 2.8) go("none"), t.on.sound("tap");
+      } else if (s.stage === "none") {
+        s.pull = Math.max(0, s.pull - dt * 90);
+        if (s.c > 0.9 && !s.three) (s.three = true), (it.say = "So I can’t even tell them I’ll be late.");
       } else if (s.stage === "shut") {
         s.turn = Math.max(0, s.turn - dt * 1.5);
         if (s.turn <= 0) {
@@ -155,7 +172,7 @@ export function pile(t) {
       if (k > 0) {
         const u = w / FW;
         b.r(x, FY, w, FH, "#1d1a26").r(x, FY, w, 1, "#3a3546").r(x + 10 * u, FY + 8, 20 * u, 24, "#120f19").r(x + 14 * u, FY + 12, 8 * u, 7, "#2b3a52").r(x + 14 * u, FY + 21, 8 * u, 7, "#2b3a52");
-      } else g.drawImage(screen(), 0, 0, FW, FH, x, FY, w, FH);
+      } else g.drawImage(live(), 0, 0, FW, FH, x, FY, w, FH);
       if (s.stage === "turn" && s.flip) fingers(b, "tips", x + w + 5, 92, LOOK);
       papers(b, Math.round(s.x));
     },
@@ -174,6 +191,23 @@ export function pile(t) {
     });
     b.r(x + 14, 139, 6, 6, LINE).r(x + 15, 140, 4, 4, "#f1e7cf");
   }
+  // What's under the bar slides down, and comes back with nothing in it.
+  let glass;
+  function live() {
+    const still = screen();
+    if (!s.pull && s.stage !== "none") return still;
+    glass ||= canvas(FW, FH);
+    const b = own({}, glass.getContext("2d"));
+    const d = Math.round(s.pull);
+    b.r(0, 0, FW, FH, TONE.back).g.drawImage(still, 0, 17, FW, FH - 17, 0, 17 + d, FW, FH - 17);
+    b.g.drawImage(still, 0, 0, FW, 17, 0, 0, FW, 17);
+    if (d > 8) for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.283;
+      b.r(FW / 2 + Math.cos(a) * 5, 17 + d / 2 + Math.sin(a) * 5, 2, 2, Math.floor(s.spin * 2) % 8 === i ? "#fff6e0" : TONE.theirs);
+    }
+    if (s.stage === "none") b.r(8, FH - 24, FW - 16, 17, LINE).r(9, FH - 23, FW - 18, 15, "#3a3546").text("No connection", FW / 2, FH - 23, 13, "#f3e9cf");
+    return glass;
+  }
   let sheet;
   function screen() {
     if (sheet) return sheet;
@@ -183,7 +217,7 @@ export function pile(t) {
     face(b, FRIEND, 5, 3);
     b.text(FRIEND, 19, 1, 13, "#f3e9cf", "left").text("02:14", FW - 18, 1, 13, "#fff6e0");
     b.r(11, 21, PW + 2, PH + 2, TONE.theirs).img(photo(), 12, 22);
-    says(b, "It’s yours. You coming?", 4, 83);
+    says(b, SENT[4], 4, 83);
     // The phone's own idea of being helpful.
     b.r(3, 107, FW - 6, 35, LINE).r(4, 108, FW - 8, 33, "#f4efe2").r(4, 108, 4, 33, "#e29a4a");
     b.text("Saturday", 13, 109, 13, TONE.ink, "left").text("in two days", 13, 123, 13, "#8f7f68", "left");

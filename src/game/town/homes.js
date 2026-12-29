@@ -4,6 +4,7 @@
 // only ever decided at a door, and never about anybody he can still see.
 import { isMet } from "../bonds.js";
 import { doors, rushing } from "../pace.js";
+import { open } from "../rantang.js";
 import { nextTalk } from "../talk.js";
 import { PAIRS } from "./pairs.js";
 import { sprite } from "./brush.js";
@@ -29,7 +30,8 @@ export const HOMES = {
 const STAY = { a: [3, 6], b: [1, 2], c: [2, 3] };
 const span = ([a, z]) => a + Math.floor(Math.random() * (z - a + 1));
 const state = (t) => t.vars.homes || {};
-export const homeOf = (t, id) => state(t)[id]?.at || "a";
+// She has gone up without her plate, and she's waiting to see who brings it.
+export const homeOf = (t, id) => (id === "nenek" && open(t.flags) ? "c" : state(t)[id]?.at || "a");
 export const isAway = (t, id) => homeOf(t, id) !== "a";
 
 // Nothing of this while the story needs the street the way it is.

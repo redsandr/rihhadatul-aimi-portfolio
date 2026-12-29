@@ -23,7 +23,7 @@ const lazy = (n, get) => {
 // page(name) gives a drawing. face(under, mood, blink, talk, sit) puts a
 // feeling on one that looks at us, and may leave it as it is.
 export function figure(all) {
-  const { page, face, bare, asleep, drawn, ...facts } = all;
+  const { page, face, bare, asleep, drawn, ready, ...facts } = all;
   // The same person in something else. A few at a time are kept.
   const closet = new Map();
   facts.wear = (key, on) => {
@@ -39,7 +39,8 @@ export function figure(all) {
     if (made.has(name)) return made.get(name);
     if (made.size > 260) made.delete(made.keys().next().value);
     const img = make();
-    made.set(name, img);
+    // A sheet that hasn't come in yet gives an empty page. Not one to keep.
+    if (!ready || ready()) made.set(name, img);
     return img;
   };
   const mirror = (name) => once(`< ${name}`, () => flip(page(name)));

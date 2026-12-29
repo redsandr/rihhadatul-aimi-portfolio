@@ -68,7 +68,7 @@ export const loss = {
       > Did you?
       [tired] Eleven thousand a day. And I fainted on a lady. Have the biscuit.`],
     [null, `[curious] Would you do it again? Knowing?
-      > The eleven nights?
+      > All of it?
       [calm] You'd buy at the top. You'd know it was the top.
       > ... Yes.
       [warm] Then it isn't a loss. I'm sorry. I looked it up. It's just what it cost.`],

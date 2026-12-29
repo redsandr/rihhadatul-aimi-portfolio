@@ -49,4 +49,9 @@ if __name__ == "__main__":
     if len(ids) == len(A):
         names = max((g[2] for g in got), key=len); assert all(names[:len(g[2])] == g[2] for g in got)
         (HERE.parents[1] / "src/game/town/orang.data.js").write_text("// Made by art/warga/simpan.py: run it again instead of editing this.\nexport const COLS = %d;\nexport const PAGES = %s;\nexport const WHO = %s;\n" % (COLS, json.dumps(names), json.dumps({g[0]: g[1] for g in got}, indent=1)), encoding="utf-8")
+    elif ids:
+        # Only some of them: they go into what is there already.
+        path = HERE.parents[1] / "src/game/town/orang.data.js"; text = path.read_text(encoding="utf-8"); at = text.index("export const WHO = ") + 19; who = json.loads(text[at:].rstrip().rstrip(";")); names = json.loads(text[text.index("PAGES = ") + 8:text.index(";", text.index("PAGES = "))])
+        for g in got: assert names[:len(g[2])] == g[2]; who[g[0]] = g[1]
+        path.write_text(text[:at] + json.dumps(who, indent=1) + ";\n", encoding="utf-8")
     print([(g[0], g[1]["w"], g[1]["h"], g[1]["k"], g[1]["sit"], g[1]["hip"], g[1]["sat"]) for g in got])

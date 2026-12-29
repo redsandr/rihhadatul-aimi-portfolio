@@ -54,7 +54,7 @@ function home(scene) {
   lay(scene, papers(8, 3, 40, 18), 350, 178);
   // How he lives, by how many people have made him eat something: first like
   // this, then with a second cushion out, then with one again.
-  const lived = (t) => ["r1", "sp1", "t2", "sp2", "r3", "t3", "sp3", "r6", "gm", "fr"].filter((f) => t.flags.has(f)).length;
+  const lived = (t) => ["r1", "buku", "t2", "sp2", "r3", "t3", "sp3", "r6", "gm", "fr"].filter((f) => t.flags.has(f)).length;
   const alone = (t) => (Number(t.vars.fri) || 0) > 4;
   const when = (img, x, y, ok, above = -600) => scene.items.push({ img: (_, __, t) => (ok(t) ? img : null), x, y, above });
   const cup = (b, x, y) => b.r(x, y, 9, 9, "#d9d2c0").r(x, y, 9, 2, "#f2ead8").r(x, y + 3, 9, 3, "#a8352a").r(x + 1, y + 8, 7, 1, "#8f8778").r(x + 6, y - 5, 1, 6, "#c9a45a").r(x + 8, y - 4, 1, 5, "#c9a45a");

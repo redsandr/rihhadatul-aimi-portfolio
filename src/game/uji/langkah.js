@@ -4,6 +4,7 @@
 import { claims } from "../content.js";
 import { AFTER, held } from "../order.js";
 import { BEATS } from "../pace.js";
+import { VERSION } from "../progress.js";
 import { thursday, tuesday, wednesday } from "../prologue.js";
 import { isDone, quests } from "../quests.js";
 import { folk } from "../talk.js";
@@ -57,7 +58,7 @@ function satisfy(p, fn, give, own) {
     }
     // Kalau satu saja cukup, satu saja: yang pertama. Yang kemudian biasanya jalan pintas.
     // Akhir misi lain cuma dipakai kalau memang tidak ada yang lain.
-    const plain = miss.filter(([, id]) => !byId[id] || id === own);
+    const plain = miss.filter(([, id]) => !byId[id] || id === own || MEALS.has(id));
     const one = [...plain, ...(plain.length ? [] : miss)].find(([kind, id]) => {
       Set.prototype.add.call(p[kind], id);
       const ok = ask(p, fn).yes;
@@ -68,6 +69,8 @@ function satisfy(p, fn, give, own) {
   }
   return false;
 }
+// Makan malam yang memang bagian dari jalan utama, bukan jalan pintas.
+const MEALS = new Set(["sp3"]);
 // Tanda mana diselesaikan oleh langkah misi yang mana.
 let owners = null;
 const marks = (q, i) => {
@@ -91,14 +94,26 @@ const owner = (flag) => {
 
 // Yang juga terjadi di jalan, tapi tidak ditanyakan oleh misi mana pun.
 const ALSO = {
-  "tue-end": ["tue", "in-tuesday", "tue-on", "tue-ate", "tue-pc"],
+  "tue-end": ["tue", "in-tuesday", "tue-pc"],
+  "tue-msg": ["tue-on"],
   "wed-end": ["tue-end", "wed-on", "wed-dark"],
   "wed-invite": ["wed-on"],
   "wed-order": ["wed-dark"],
-  "thu-cv": ["thu-on"],
+  "thu-ad": ["thu-on"],
   "thu-end": ["wed-end"],
   pro: ["pro-on", "s-cat", "cat-name", "named", "in-home", "in-street"],
   "case-ciri": ["ciri-met"],
+  // Yang tidak lagi jadi langkah sendiri, tapi tetap terjadi di jalan.
+  "t1-on": ["t1-sate"],
+  "t1-sit": ["t1-bread"],
+  "w1-go": ["seb-met"],
+  w1: ["w1-out"],
+  sa: ["sa-here"],
+  "r1-broth": ["r1-bowl"],
+  "sp2-put": ["sp2-chair"],
+  sp2: ["sp2-put", "sp2-back", "tr-plate"],
+  // Surat itu dibacakan pada makan malam yang sama.
+  sp3: ["sp3-on", "tape-off", "al"],
 };
 const ASKED = ["met-cook", "met-guard"];
 function builder(from) {
@@ -128,8 +143,6 @@ function builder(from) {
     if (q.id === "thu") return give("flags", "wed-end");
     give("flags", "thu-end");
     give("flags", q.id === "pro" ? "pro-on" : "pro");
-    // Yang ditanya di jalan dihitung, bukan dicatat satu-satu.
-    if (q.id === "pro") for (const f of ASKED) give("flags", f);
     if (q.id === "fri") return finale();
     if (q.needs) upTo(byId[q.needs]);
     for (let n = 0; n < 8; n++) {
@@ -153,7 +166,11 @@ function builder(from) {
     if (busy.has(tag)) return;
     busy.add(tag);
     before(q);
-    for (const s of q.steps.slice(0, n)) if (!satisfy(p, s.done, give, q.id)) holes.push(`${q.title}: ${s.text}`);
+    for (const s of q.steps.slice(0, n)) {
+      // Yang ditanya di jalan dihitung, bukan dicatat satu-satu.
+      if (q.id === "pro" && s.at?.hint) for (const f of ASKED) give("flags", f);
+      if (!satisfy(p, s.done, give, q.id)) holes.push(`${q.title}: ${s.text}`);
+    }
     busy.delete(tag);
   }
   return { p, holes, trace, upTo, before, give };
@@ -185,7 +202,7 @@ export function stateAt(id, n = 0) {
   spoken(b.p.flags);
   const done = [...b.p.done];
   return {
-    state: { done, solved: done, receipts: [...b.p.receipts], flags: [...b.p.flags], track: /^(tue|wed|thu)$/.test(id) ? "main" : id, vars: b.p.vars },
+    state: { v: VERSION, done, solved: done, receipts: [...b.p.receipts], flags: [...b.p.flags], track: /^(tue|wed|thu)$/.test(id) ? "main" : id, vars: b.p.vars },
     holes: b.holes,
     trace: b.trace,
   };

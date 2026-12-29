@@ -1,30 +1,36 @@
-// The shoebox. Somebody who sells paint keeps his whole year in it, and every
+// The corner shop's envelope: what they paid for this month's stock. Every
 // receipt in there wants something else: to be smoothed out, to be held against
 // the light, to find its other half, to be peeled off its neighbour. The sixth
-// one isn't in the box.
+// one isn't in the envelope. Then they go beside the shop's own book, which has
+// one of them in it twice.
 import { Brush, random } from "../brush.js";
 import { H, W } from "../bench.js";
+import { letters } from "../rabu/huruf.js";
 
 const PAPER = ["#8f7f68", "#c9b894", "#e4d6b4", "#f3e9cf"];
 const INK = "#4a3b3a";
 // What is on them. The page he checks it all against adds up the same six.
+export const SHOP = "Toko Makmur";
 export const SLIPS = [
-  { id: "brush", shop: "TOKO CAT", item: "Kuas x4", price: 48 },
-  { id: "fuel", shop: "SPBU", item: "Solar", price: 150 },
-  { id: "stamp", shop: "POS", item: "Meterai x10", price: 100 },
-  { id: "coffee", shop: "WARUNG", item: "Kopi", price: 8 },
-  { id: "bread", shop: "WARUNG", item: "Roti", price: 15 },
-  { id: "tin", shop: "PET SHOP", item: "Cat food x2", price: 36 },
+  { no: 116, shop: "GROSIR", item: "Beras x4", price: 280 },
+  { no: 118, shop: "AGEN", item: "Minyak x6", price: 108 },
+  { no: 117, shop: "PASAR", item: "Gula x10", price: 150 },
+  { no: 119, shop: "GROSIR", item: "Kopi x12", price: 24 },
+  { no: 120, shop: "GROSIR", item: "Teh x6", price: 18 },
+  { no: 121, shop: "PASAR", item: "Telur x2", price: 56 },
 ];
 export const money = (n) => `${n}.000`;
 export const total = SLIPS.reduce((sum, s) => sum + s.price, 0);
+// The one that had faded is the one somebody wrote down again, to be sure.
+export const twice = SLIPS[1];
+export const booked = total + twice.price;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (k) => k * k * (3 - 2 * k);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 const [PW, PH] = [80, 88];
 // One receipt, printed as hard as `ink` says: 0 is gone, 1 is new.
-export function slip({ shop, item, price }, ink = 1, tint = PAPER) {
+export function slip({ no, shop, item, price }, ink = 1, tint = PAPER) {
   const b = new Brush(PW, PH);
   b.r(0, 0, PW, PH - 3, tint[2]).r(0, 0, PW, 1, tint[3]).r(0, 0, 1, PH - 3, tint[3]).r(PW - 2, 0, 2, PH - 3, tint[1]);
   for (let x = 0; x < PW; x += 6) b.r(x, PH - 3, 4, 1, tint[2]).r(x + 1, PH - 2, 2, 1, tint[2]);
@@ -37,7 +43,9 @@ export function slip({ shop, item, price }, ink = 1, tint = PAPER) {
   b.r(8, 25, PW - 16, 1, soft);
   if (item) b.text(item, PW / 2, 32, 14, dark);
   b.text(money(price), PW / 2, 52, 16, dark);
-  b.r(8, 72, PW - 16, 1, soft).r(8, 76, 26, 1, soft).r(8, 79, 18, 1, soft);
+  b.r(8, 70, PW - 16, 1, soft);
+  if (no) b.text(`No. ${no}`, PW / 2, 70, 13, dark);
+  else b.r(8, 76, 26, 1, soft).r(8, 79, 18, 1, soft);
   return b.c;
 }
 // The desk from above, with the lamp in one corner and the box in the other.
@@ -69,8 +77,9 @@ const HEAD = ["#23413f", "#33605a", "#4f8a7c", "#7fb3a0"];
 const lamp = (b) => b.line(0, 6, 22, 18, "#1d1724", 5).line(0, 7, 22, 19, "#5f6679", 3).ell(30, 22, 17, 13, "#1d1724").ell(30, 21, 16, 12, HEAD[1]).ell(27, 18, 11, 7, HEAD[2]).ell(24, 15, 5, 3, HEAD[3]).r(38, 32, 8, 2, "#ffe9ae");
 const box = (b, left) => {
   const [x, y] = [BOX.x - 28, BOX.y - 18];
-  b.r(x - 1, y - 1, 60, 42, "#1d1724").r(x, y, 58, 40, "#96433a").r(x, y, 58, 2, "#bd5a48").r(x + 3, y + 4, 52, 27, "#3b1f24").r(x, y + 32, 58, 8, "#7a332f").r(x + 6, y + 34, 22, 4, "#e4d6b4");
-  for (let i = 0; i < left; i++) b.r(x + 7 + i * 8, y + 7 + (i % 2) * 4, 18, 18, PAPER[1 + (i % 3)]).r(x + 9 + i * 8, y + 11 + (i % 2) * 4, 10, 1, "#a8937a").r(x + 9 + i * 8, y + 14 + (i % 2) * 4, 7, 1, "#a8937a");
+  for (let i = 0; i < left; i++) b.r(x + 6 + i * 10, y - 8 + (i % 2) * 4, 19, 20, "#1d1724").r(x + 7 + i * 10, y - 7 + (i % 2) * 4, 17, 18, PAPER[1 + (i % 3)]).r(x + 9 + i * 10, y - 4 + (i % 2) * 4, 10, 1, "#a8937a");
+  b.r(x - 1, y - 1, 60, 42, "#1d1724").r(x, y, 58, 40, "#c79a5c").r(x, y, 58, 2, "#e0b878").r(x, y + 34, 58, 6, "#a87c44");
+  b.line(x, y + 2, x + 29, y + 17, "#a87c44", 1).line(x + 57, y + 2, x + 29, y + 17, "#a87c44", 1).text("MAKMUR", x + 29, y + 20, 13, "#5b3a32");
 };
 const spike = (b, n) => {
   const { x, y } = SPIKE;
@@ -292,10 +301,10 @@ function stuck(t) {
 }
 
 const STEPS = [
-  [crumple, [0], "Brushes. He screwed this one right up."],
-  [faded, [1], "Diesel. You can only read it against the light."],
-  [torn, [2], "Ten duty stamps. Torn in half, and he kept both halves."],
-  [stuck, [3, 4], "Coffee and bread. So he had breakfast."],
+  [crumple, [0], "Rice, four sacks. This one’s been in somebody’s back pocket."],
+  [faded, [1], "Cooking oil, number 118. You can only read it against the light."],
+  [torn, [2], "Sugar. Torn in half, and they kept both halves."],
+  [stuck, [3, 4], "Coffee and tea. Stuck together with coffee."],
 ];
 // `from`: how many of the four he had already been through.
 export function receipts(t, from, on) {
@@ -304,7 +313,7 @@ export function receipts(t, from, on) {
   const count = () => STEPS.slice(0, at).reduce((n, [, ids]) => n + ids.length, 0);
   const it = {
     from: { x: MID.x, y: MID.y + 20 },
-    say: from ? "Where was I." : "A whole year in one box. It smells of paint.",
+    say: from ? "Where was I." : "One month of stock. It smells of rice and soap.",
     hint: "",
     leave: "Leave it for a minute",
     tick(dt, hand) {
@@ -371,5 +380,103 @@ export function receipts(t, from, on) {
       lamp(b);
     },
   };
+  return it;
+}
+
+// ------------------------------------------------- their book and their papers
+// One receipt at a time next to the page. It has a number, and so has every
+// line. The line that is left over at the end has a number he has seen before.
+const LINES = [116, 117, 118, 119, 118, 120, 121];
+const PAGE = { x: 94, y: 12, w: 104, h: 136 };
+const rowY = (i) => PAGE.y + 20 + i * 13;
+export function matching(t) {
+  const s = { n: 0, ticks: [], c: 0, stage: "match", cut: 0, sum: booked, wrong: 0, in: 0 };
+  const papers = SLIPS.map((x) => slip(x));
+  const left = () => LINES.findIndex((_, i) => !s.ticks.includes(i));
+  const it = {
+    from: { x: 60, y: 120 },
+    say: "Every receipt has a number. So does every line in their book.",
+    hint: "Find this one in the book, and tap its line.",
+    leave: "Later",
+    left: "later",
+    options: () => (s.stage === "ask" && s.c > 0.5 ? [["cut", "Cross out the second line"], ...(s.wrong < 0 ? [] : [["slip", "Write a receipt for it"]])] : s.stage === "done" && s.c > 1.2 ? [["shut", "Close the book"]] : []),
+    pick(id) {
+      if (id === "shut") return void (it.over = "found");
+      if (id === "slip") {
+        // Once, and it isn't on offer again.
+        s.wrong = -1;
+        t.on.sound("tap");
+        it.say = "No. Nobody bought it twice. The paper’s right, it’s the book that isn’t.";
+        return;
+      }
+      Object.assign(s, { stage: "cut", c: 0 });
+      it.say = "";
+      t.on.sound("typing");
+    },
+    tick(dt, hand) {
+      s.c += dt;
+      s.in = Math.min(1, s.in + dt * 4);
+      if (s.stage === "cut") {
+        s.cut = Math.min(1, s.cut + dt * 1.8);
+        if (s.cut >= 1) s.sum = Math.max(total, s.sum - dt * 90);
+        if (s.sum > total) return;
+        Object.assign(s, { stage: "done", c: 0 });
+        t.on.sound("good");
+        it.say = `${money(total)}. Now the book says what the papers say.`;
+        return;
+      }
+      if (!/match|extra/.test(s.stage) || !hand.down || hand.was || s.in < 0.6) return;
+      const i = LINES.findIndex((_, k) => hand.x > PAGE.x - 6 && hand.x < PAGE.x + PAGE.w + 6 && Math.abs(hand.y - rowY(k) - 6) < 7);
+      if (i < 0) return;
+      if (s.stage === "extra") {
+        if (i !== left()) return void ((it.say = "That one’s got its receipt."), t.on.sound("tap"));
+        Object.assign(s, { stage: "ask", c: 0 });
+        it.say = `${twice.no} again. The same number, the same oil. It faded, so somebody wrote it down twice.`;
+        it.hint = "";
+        it.leave = "";
+        return void t.on.sound("tap");
+      }
+      const want = SLIPS[s.n].no;
+      if (s.ticks.includes(i)) return void (it.say = "That line’s already got one.");
+      if (LINES[i] !== want) return void ((it.say = `That’s ${LINES[i]}. I’m holding ${want}.`), t.on.sound("tap"));
+      s.ticks.push(i);
+      s.n += 1;
+      s.in = 0;
+      t.on.sound("ink");
+      it.say = "";
+      it.hint = s.n < 2 ? "And the next one." : "";
+      if (s.n < SLIPS.length) return;
+      Object.assign(s, { stage: "extra", c: 0 });
+      it.say = "That’s all six of them. The book has seven lines.";
+      it.hint = "One line has no receipt. Tap it.";
+    },
+    draw(g, hand) {
+      const b = it.b || (it.b = Object.assign(new Brush(1, 1), { g, w: W, h: H }));
+      b.g = g;
+      b.text = (...a) => letters(b, ...a);
+      b.img(desk(), 0, 0);
+      const { x, y, w, h } = PAGE;
+      b.r(x - 4, y - 5, w + 9, h + 9, "#1d1724").r(x - 3, y - 4, w + 7, h + 7, "#2f5148").r(x, y - 1, w + 2, h + 2, "#b99a76").r(x, y - 1, w, h, "#f1e6cb").r(x + 22, y - 1, 1, h, "#dba79a");
+      b.text(SHOP, x + w / 2 + 6, y + 2, 13, "#8f765f");
+      LINES.forEach((no, i) => {
+        const o = SLIPS.find((q) => q.no === no);
+        const ly = rowY(i);
+        if (/match|extra/.test(s.stage) && hand && Math.abs(hand.y - ly - 6) < 7 && hand.x > x - 6) b.r(x, ly, w, 13, "#e4d5ae");
+        if (/ask|cut|done/.test(s.stage) && i === left()) b.r(x, ly, w, 13, "#f3cf9a");
+        b.r(x, ly + 13, w, 1, "#d9c9a6").text(String(no), x + 11, ly - 1, 13, "#4a3b3a").text(o.item, x + 26, ly - 1, 13, "#4a3b3a", "left").text(String(o.price), x + w - 18, ly - 1, 13, "#4a3b3a");
+        if (s.ticks.includes(i)) b.line(x + w - 6, ly + 6, x + w - 4, ly + 9, "#33605a").line(x + w - 4, ly + 9, x + w, ly + 3, "#33605a");
+        if (s.cut && i === left()) b.r(x + 2, ly + 6, Math.round((w - 4) * s.cut), 2, "#a8352a");
+      });
+      b.r(x + 24, y + 116, w - 24, 1, "#4a3b3a").text("Total", x + 27, y + 117, 14, "#4a3b3a", "left").text(money(Math.round(s.sum)), x + w - 28, y + 117, 14, s.stage === "done" ? "#33605a" : "#4a3b3a");
+      // What he has been through lies on the left, and this one on top of it.
+      for (let i = 0; i < s.n; i++) b.r(7 + (i % 2) * 2, 124 - i * 2, 82, 22, "#1d1724").r(8 + (i % 2) * 2, 125 - i * 2, 80, 20, PAPER[1 + (i % 3)]);
+      if (s.n < SLIPS.length) {
+        const k = t.reduced ? 1 : ease(s.in);
+        const [px, py] = [9, Math.round(30 + (1 - k) * 70)];
+        b.r(px - 1, py - 1, PW + 1, PH - 1, "#1d1724").img(papers[s.n], px, py);
+      }
+    },
+  };
+  it.peek = s;
   return it;
 }

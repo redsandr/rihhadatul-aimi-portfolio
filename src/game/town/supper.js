@@ -2,6 +2,7 @@
 // and then shorter.
 import { laid, SONG } from "../supper.js";
 import { isMet } from "../bonds.js";
+import { pays, reads, sits, SPOTS } from "./surat.js";
 
 const on = (t, f) => t.flags.has(f);
 const all = (walks) => {
@@ -17,8 +18,6 @@ const MINE = [930, 388];
 // Round the grill and along the kerb. The first ones to come get a seat.
 const SEATS = [[836, 414, 1], [800, 436, 1], [870, 440, 1], [908, 440, 1], [966, 420, 1], [762, 444, 1], [1040, 408], [672, 424], [1022, 442, 1], [644, 408], [1066, 428]];
 const CAST = {
-  sp1: ["ciri", "courier", "guard"],
-  sp2: ["ciri", "nenek", "sebastian", "student", "courier", "nurse", "guard"],
   sp3: ["ciri", "nenek", "sebastian", "fisher", "courier", "nurse", "student", "ashley", "andrew", "guts", "barista"],
   sp4: ["nenek", "courier", "guard", "nurse", "fisher", "sebastian"],
   sp5: ["theresa", "nenek", "sebastian", "ashley", "fran", "andrew", "fisher", "courier", "guts", "tenma", "nurse", "student"],
@@ -26,9 +25,9 @@ const CAST = {
 };
 // They have to have got as far as this street first.
 const HERE = { ashley: "case-flat", andrew: "case-flat", fran: "fr", guts: "guts-fed", tenma: "tenma-met", sebastian: "seb-met" };
-const comes = (t, id, must) => must.includes(id) || (HERE[id] ? on(t, HERE[id]) : isMet(id, t.flags));
+const comes = (t, id, must) => must.includes(id) || (HERE[id] ? on(t, HERE[id]) || (/^(ashley|andrew)$/.test(id) && on(t, "tape-off")) : isMet(id, t.flags));
 // Anybody with something to say in the talk has to be sitting there.
-const SAYS = { sp1: ["ciri", "courier", "guard"], sp2: ["ciri", "nenek", "sebastian", "student", "nurse"], sp3: ["ciri", "nenek", "sebastian", "fisher"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "ashley"], sp6: ["nenek", "courier", "fisher"] };
+const SAYS = { sp3: ["ciri", "nurse", "nenek", "sebastian", "fisher", "ashley", "andrew", "student", "courier"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "ashley"], sp6: ["nenek", "courier", "fisher"] };
 
 // Four lines of eight. It's in G, and it doesn't hurry.
 const TUNE = [
@@ -65,8 +64,6 @@ const DOORS = { ashley: [1400, 240], andrew: [1400, 240], student: [928, 240], b
 const STALL = { x: 880, y: 370 };
 const CHAIR = { x: MINE[0], y: MINE[1] + 18 };
 const SHOUT = {
-  sp1: "Bang Sebas! BANG SEBAS! I’ve grilled too much! Somebody has to sit down!",
-  sp2: "MOVE UP, everybody! There’s a crate! Bang Sebas, there’s a CRATE!",
   sp3: "Bang Sebas! We’ve run out of CHAIRS! Come and stand in the way!",
   sp4: "Bang Sebas. ... I’ve got it warm. If you’re passing.",
   sp5: "EVERYBODY’S here, Bang Sebas! I counted! I counted TWICE!",
@@ -78,7 +75,7 @@ const guestsOf = (t, id) => {
   const pal = t.company()?.id;
   return [...new Set(pal ? [...CAST[id], pal] : CAST[id])]
     .filter((who) => who === pal || comes(t, who, SAYS[id]))
-    .map((who) => [who, who === "ciri" || (who === "theresa" && !on(t, "ciri-met")) ? [...HERS, 1] : SEATS[n++]])
+    .map((who) => [who, id === "sp3" && SPOTS[who] ? SPOTS[who] : who === "ciri" || (who === "theresa" && !on(t, "ciri-met")) ? [...HERS, 1] : SEATS[n++]])
     .filter(([, spot]) => spot);
 };
 const settles = (t, p, [x, y, sits]) => {
@@ -97,7 +94,8 @@ export function gathering(t, dt) {
   const f = t.feast;
   if (f && (f.hop !== t.hop || t.mode !== "play")) off(t);
   if (t.sceneId !== "street" || t.mode !== "play" || t.cut || t.pending) return;
-  const id = laid(t.know())?.id;
+  const laidNow = laid(t.know())?.id;
+  const id = CAST[laidNow] && laidNow;
   if (f && (f.id !== id || t.trip)) return off(t);
   if (!f) {
     if (!id || t.trip || Math.abs(t.me.x - STALL.x) > 640) return;
@@ -171,6 +169,7 @@ export function supper(id) {
     t.look = { x: 862, y: 392 };
     t.on.sound("sit");
     t.on.flag(`${id}-on`);
+    if (id === "sp3") yield* sits(t, { cook, ...crowd });
     yield id === "sp6" || id === "sp4" ? 2.4 : 0.9;
     yield t.hears("cook");
     yield () => !t.held;
@@ -178,8 +177,11 @@ export function supper(id) {
       // An empty chair needs a while. The next one isn’t laid until he’s been away.
       t.set("fed", 0);
       yield 0.6;
+      if (id === "sp3") yield* pays(t, { cook, ...crowd });
       yield* SINGS[id](t, cook, crowd);
       yield 1;
+      // That one doesn't end with the song.
+      if (id === "sp3") return void (yield* reads(t, { cook, ...crowd }));
     }
     // They get up one at a time, and each of them walks home.
     t.look = null;
@@ -194,23 +196,26 @@ export function supper(id) {
     t.stand();
   };
 }
-const SINGS = {
-  *sp1(t, cook, { ciri, guard }) {
-    yield* sing(t, cook, "cook");
+// The first time, everybody comes on their own: see ramai.js. The song is this one.
+export function* SINGS_SP2(t, cook, { ciri, nenek }) {
+  yield* sing(t, cook, "cook");
+  yield 0.6;
+  yield t.says(ciri, "I’ve got one for that! I’ve got one NOW! Do the start again!", "excited");
+  yield* sing(t, cook, "cook", [0]);
+  yield* sing(t, ciri, "ciri");
+  yield 0.6;
+  yield t.says(nenek, "“Tide” doesn’t go with a garden, child.", "calm");
+  yield t.says(ciri, "It does if you’re LATE!", "laughing");
+  yield t.says(t.me, "I hummed. Nobody noticed. I noticed.");
+  if (t.catHere && !t.catHome) {
     yield 0.8;
-    yield t.says(guard, "... That was very good. I’ll have to put it in the log.", "shy");
-    yield t.says(ciri, "Is there a second verse?", "curious");
-    yield t.says(cook, "She never got to it. There was always a customer.", "warm");
-  },
-  *sp2(t, cook, { ciri, nenek }) {
-    yield t.says(ciri, "I’ve got one! I made it up in the forest! Do the start!", "excited");
-    yield* sing(t, cook, "cook", [2, 3]);
-    yield* sing(t, ciri, "ciri");
+    yield t.says(cook, "Who’s had the last stick?", "surprised");
     yield 0.6;
-    yield t.says(nenek, "“Tide” doesn’t go with a garden, child.", "calm");
-    yield t.says(ciri, "It does if you’re LATE!", "laughing");
-    yield t.says(t.me, "I hummed. Nobody noticed. I noticed.");
-  },
+    t.show(t.stray, "note");
+    yield t.says(ciri, "She’s not even hiding it.", "laughing");
+  }
+}
+const SINGS = {
   *sp3(t, cook, { ciri }) {
     yield* sing(t, cook, "cook", [0, 1, 2, 3]);
     yield* sing(t, ciri, "ciri", [0, 1, 2]);

@@ -375,14 +375,14 @@ function* singer(t, w) {
 
 // ------------------------------------------------------- when, and how often
 const free = (t) => !partOf(t);
-const HURRY = [["r3-on", "r4"], ["r6-on", "r6"], ["owl-on", "owl"], ["pk-on", "pk"]];
+const HURRY = [["r3-on", "r4"], ["r6-on", "r6-home"], ["r6-ask", "r6"], ["owl-on", "owl"], ["pk-on", "pk"]];
 const busy = (t) => HURRY.some(([a, z]) => on(t, a) && !on(t, z));
 export const ROAD = [
   { id: "cart", at: "crossroad", play: stuck, when: (t) => free(t) && beat(t.flags) >= 3, missed: "way-cart-no" },
   { id: "ducks", at: "crossroad", play: ducks, when: (t) => free(t) && beat(t.flags) >= 5 },
   { id: "letter", at: "crossroad", play: letter, when: (t) => free(t) && beat(t.flags) >= 7, missed: "way-letter-no" },
   { id: "echo", at: "forest", play: echo, when: (t) => free(t) && beat(t.flags) >= 8 && !t.company() },
-  { id: "singer", at: "hill", play: singer, when: (t) => free(t) && on(t, "sp1") },
+  { id: "singer", at: "hill", play: singer, when: (t) => free(t) && on(t, "sp2") },
   { id: "back", at: "street", play: back, when: (t) => free(t) && (on(t, "way-cart") || on(t, "way-cart-no")) },
   { id: "bus", at: "crossroad", play: stop, stays: true, when: (t) => free(t) && beat(t.flags) >= 11 },
   { id: "mango", at: "street", play: mango, when: (t) => free(t) && (on(t, "way-letter-true") || on(t, "way-letter-soft")) },

@@ -27,41 +27,36 @@ function Note({ note }) {
 }
 
 // --- Books ---------------------------------------------------------------
+// Two weeks of a satay stall, the way the bank tells it and the way he does.
 const bankRows = [
-  { id: "b1", day: "02 Nov", name: "Client payment", amount: 12500000 },
-  { id: "b2", day: "05 Nov", name: "Office rent", amount: -4000000 },
-  { id: "b3", day: "09 Nov", name: "Courier", amount: -185000 },
-  { id: "b4", day: "12 Nov", name: "Client payment", amount: 8750000 },
+  { id: "b1", day: "02 Nov", name: "Sales, week 1", amount: 2500000 },
+  { id: "b2", day: "05 Nov", name: "Beef", amount: -1400000 },
+  { id: "b3", day: "09 Nov", name: "Charcoal", amount: -185000 },
+  { id: "b4", day: "12 Nov", name: "Sales, week 2", amount: 2870000 },
   { id: "b5", day: "14 Nov", name: "Bank fee", amount: -6500, find: "fee" },
 ];
 const ledgerRows = [
-  { id: "l1", day: "02 Nov", name: "Client payment", amount: 12500000 },
-  { id: "l2", day: "05 Nov", name: "Office rent", amount: -4000000 },
-  { id: "l3", day: "09 Nov", name: "Courier", amount: -185000, find: "copy" },
-  { id: "l4", day: "09 Nov", name: "Courier", amount: -185000, find: "copy" },
-  {
-    id: "l5",
-    day: "12 Nov",
-    name: "Client payment",
-    amount: 7850000,
-    find: "digits",
-  },
+  { id: "l1", day: "02 Nov", name: "Sales, week 1", amount: 2500000 },
+  { id: "l2", day: "05 Nov", name: "Beef", amount: -1400000 },
+  { id: "l3", day: "09 Nov", name: "Charcoal", amount: -185000, find: "copy" },
+  { id: "l4", day: "09 Nov", name: "Charcoal", amount: -185000, find: "copy" },
+  { id: "l5", day: "12 Nov", name: "Sales, week 2", amount: 2780000, find: "digits", fixed: 2870000 },
 ];
 const finds = {
   copy: {
     delta: 185000,
-    text: "Recorded twice. One courier entry is reversed.",
+    text: "Written down twice. One bag of charcoal is reversed.",
   },
   digits: {
-    delta: 900000,
-    text: "Two digits were swapped: 7,850,000 should be 8,750,000. A gap that divides by nine is the usual clue.",
+    delta: 90000,
+    text: "Two digits were swapped: 2,780,000 should be 2,870,000. A gap that divides by nine is the usual clue.",
   },
   fee: {
     delta: -6500,
-    text: "The bank charged a fee nobody wrote down. Now it’s in the ledger.",
+    text: "The bank charged a fee nobody wrote down. Now it’s in the book.",
   },
 };
-const startGap = 1078500;
+const startGap = 268500;
 
 function useCount(target) {
   const [value, setValue] = useState(target);
@@ -75,7 +70,7 @@ function useCount(target) {
     const start = performance.now();
     let frame;
     const tick = (now) => {
-      const t = Math.min(1, (now - start) / 500);
+      const t = Math.max(0, Math.min(1, (now - start) / 500));
       shown.current = Math.round(from + (target - from) * (1 - (1 - t) ** 3));
       setValue(shown.current);
       if (t < 1) frame = requestAnimationFrame(tick);
@@ -114,7 +109,7 @@ export function LedgerPuzzle({ onSolve }) {
       {rows.map((row) => {
         const fixed = row.find && found.includes(row.find);
         const struck = fixed && row.id === "l4";
-        const amount = fixed && row.id === "l5" ? 8750000 : row.amount;
+        const amount = (fixed && row.fixed) || row.amount;
         const mark = fixed && row.id !== "l3";
         return (
           <button
@@ -131,7 +126,7 @@ export function LedgerPuzzle({ onSolve }) {
           </button>
         );
       })}
-      {title === "Ledger" && found.includes("fee") && (
+      {title === "His book" && found.includes("fee") && (
         <div className="book-row is-found is-new">
           <span>
             Bank fee <small>14 Nov</small>
@@ -150,7 +145,7 @@ export function LedgerPuzzle({ onSolve }) {
       </p>
       <div className="books">
         {list("Bank", bankRows)}
-        {list("Ledger", ledgerRows)}
+        {list("His book", ledgerRows)}
       </div>
       <Note note={note} />
     </div>

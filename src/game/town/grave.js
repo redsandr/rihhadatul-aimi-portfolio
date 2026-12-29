@@ -3,13 +3,13 @@ import { odd, place } from "./kota.js";
 import { random, RAMP, sprite } from "./brush.js";
 import { bout } from "./fight.js";
 import { picture } from "./foes.js";
+import { regroup } from "./band.js";
 import { partner } from "./mates.js";
 
 const { steel } = RAMP;
 const on = (t, f) => t.flags.has(f);
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
 const lit = (x, y, r, color, power = 1) => ({ x, y, r, color, power, flicker: 0 });
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const LAIR = { x: 470, y: 226 };
 const FIELD = { x: 560, y: 322 };
 
@@ -55,6 +55,8 @@ const deadTree = (seed) =>
 // ------------------------------------------------------------- the small plays
 const beside = (f, id) => f.mates.find((m) => m.id === id);
 const joins = (f, id, p) => {
+  const here = beside(f, id);
+  if (here) return Object.assign(here, { x: p.x, y: p.y });
   const m = partner(p.x, p.y, undefined, { id });
   f.mates.push(m);
   if (id === "ciri") f.ciri = m;
@@ -62,7 +64,6 @@ const joins = (f, id, p) => {
 };
 // He pulls it out. The ground notices, and so does the man by the fire.
 function* drawn(t, s, ring) {
-  const girl = t.company();
   t.me.face = "left";
   yield 1.5;
   t.on.sound("low");
@@ -71,7 +72,6 @@ function* drawn(t, s, ring) {
   const f = (s.fight = ring.start(t, "grave", s.fails));
   f.dir = -1;
   s.phase = "fight";
-  if (girl) joins(f, "ciri", girl);
   yield (dt) => ring.rise(f, dt, t);
   if (f.ciri) {
     yield t.says(f.ciri, "They’re coming out of the GROUND, Sebas!", "scared");
@@ -79,7 +79,7 @@ function* drawn(t, s, ring) {
   } else yield t.says(t.me, "They only move when I’m not looking. I’d have preferred the other way round.");
   // He was sitting there the whole time.
   const old = t.people().find((p) => p.id === "guts");
-  if (!t.friday) {
+  if (!t.friday && !beside(f, "guts")) {
     const p = t.actor("guts", old?.x ?? 70, old?.y ?? 470, { sit: old ? "front" : null, vanish: true });
     t.look = { x: Math.max(200, p.x), y: p.y };
     yield 0.9;
@@ -163,7 +163,7 @@ function* folds(t, s) {
   }
   // Everybody goes on from where they're standing.
   for (const m of f.mates) t.hand(m.id, m.x, m.y);
-  if (f.ciri && t.pal?.id === "ciri") Object.assign(t.pal, { x: f.ciri.x, y: f.ciri.y, way: null });
+  regroup(t, f);
   Object.assign(s, { fight: null, phase: "won" });
   t.vitals(null);
 }

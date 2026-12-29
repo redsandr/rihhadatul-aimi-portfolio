@@ -10,7 +10,13 @@ import { leftovers } from "./left.js";
 import { bedroom } from "./nights.js";
 import { atBed } from "./bed.js";
 import { hurtByOak, tends, toCamp } from "./rider.js";
+import { leavesPlaster, plaster } from "./kemah.js";
+import { learns, twig } from "./ranting.js";
+import { leaves } from "./hutan.js";
+import { aloud, lettered } from "./surat.js";
 import { offer } from "./piring.js";
+import { begins } from "./awal.js";
+import { tinned } from "./rantang.js";
 import { inPassing } from "./visitors.js";
 
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
@@ -23,8 +29,9 @@ const GUESTS = new Set(["theresa", "ciri", "sebastian", "andrew", "ashley", "fra
 export const absent = (t, id) => {
   const part = partOf(t);
   if (t.night?.dream) return true;
-  // She only falls out of the console once somebody has left it running.
-  if (id === "ciri" && !on(t, "ciri-met") && !on(t, "t1")) return true;
+  // She had been standing there for a while when the cat got out, and before
+  // that night nobody had seen her.
+  if (id === "ciri" && !on(t, "ciri-met") && !on(t, "pro-on") && !on(t, "pro")) return true;
   if (id === "ciri" && (part ? part !== 2 && part !== 3 : on(t, "r6"))) return true;
   // He can’t be sitting on her floor and standing in the archive.
   if (id === "tenma" && on(t, "fr-doc") && !on(t, "fr")) return t.sceneId !== "ward";
@@ -115,8 +122,11 @@ const once = (id, flag, after) =>
 // Things that start by themselves once he is standing in the right place.
 const CUES = [
   { at: "forest", when: hurtByOak, play: toCamp },
-  { at: "forest", when: (t) => on(t, "r5-tend") && !on(t, "r5-tended") && !on(t, "r5") && !t.scene.state.fight, play: tends },
-  { at: "forest", when: (t) => on(t, "r6-told") && !on(t, "r6"), play: once("leave", "r6") },
+  { at: "forest", when: (t) => on(t, "r5-tend") && on(t, "r5-water") && !on(t, "r5-tended") && !on(t, "r5") && !t.scene.state.fight, play: tends },
+  { at: "forest", when: leavesPlaster, play: plaster },
+  { at: "forest", when: learns, play: twig },
+  { at: "forest", when: (t) => on(t, "r6-told") && !on(t, "r6"), play: leaves },
+  { at: "street", when: (t) => lettered(t) && !partOf(t), play: aloud },
   { at: "home", when: (t) => on(t, "r6") && !on(t, "kn") && !partOf(t), play: once("knocks", "kn", (t) => t.dare(1)) },
   { at: "street", when: (t) => partOf(t) === 1, play: function* (t) { yield* shows(t, "ten", () => onward(t, 2, "street", [BIKE_START[0] + 70, BIKE_START[1] + 40])); } },
   { at: "home", when: (t) => partOf(t) === 5, play: herself },
@@ -139,12 +149,13 @@ export function occasion(t, id) {
   if (part) return null;
   const game = gameWith(t, id);
   if (game) return game;
+  const start = tinned(t, id) || begins(t, id);
+  if (start) return start;
   const care = inPassing(t, id);
   if (care) return care;
   const food = offer(t, id);
   if (food) return food;
-  if (/^(ashley|andrew)$/.test(id) && t.sceneId === "street" && on(t, "ciri-met") && !on(t, "r6") && !on(t, "al")) return once("aloud", "al");
-  if (id === "sebastian" && t.sceneId === "street" && on(t, "sk") && t.done.size >= 3 && !on(t, "w2")) return once("eleven", "w2");
+  if (id === "sebastian" && t.sceneId === "street" && on(t, "sk") && on(t, "t7") && !on(t, "w2")) return once("eleven", "w2");
   if (id === "theresa" && on(t, "w2") && on(t, "t7") && on(t, "sp5") && !on(t, "cf")) return once("quiet", "cf");
   if (id === "guts" && on(t, "gm") && t.sceneId === "street" && !on(t, "gu")) return once("vigil", "gu", (q) => q.dare(1));
   if (id === "tenma" && on(t, "tk") && t.sceneId === "street" && !on(t, "tn")) return once("torch", "tn", (q) => q.dare(1));

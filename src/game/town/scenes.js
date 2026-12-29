@@ -7,6 +7,7 @@ import * as make from "./props.js";
 import { buildArt, buildGallery } from "./art.js";
 import { outlook, place, thing, tree } from "./kota.js";
 import { art as things } from "./selasa/gerak.js";
+import { HERS, onWall } from "../antre.js";
 import { grave } from "./grave.js";
 import { lane } from "./lane.js";
 import { flat, inside } from "./under.js";
@@ -14,6 +15,8 @@ import { dungeon, litter, mill, tv, ward } from "./worlds.js";
 import { employ } from "./jobs.js";
 import { crossroad, forest, hill, scatter } from "./wilds.js";
 
+// The eleventh night, from her table to the mailbox.
+const first = (t) => t.flags.has("pro-on") && !t.flags.has("pro");
 const { steel, red, olive, teal } = RAMP;
 const WARM = "255,184,104";
 const PALE = "255,214,150";
@@ -179,7 +182,7 @@ export function buildScenes(media) {
         when: (t) => {
           const has = (id) => t.flags.has(id);
           return (
-            !has("r1-on") || (has("r2-on") && !has("r2"))
+            !has("ciri-met") || (has("case-ciri") && !has("r1-on")) || (has("r2-on") && !has("r2"))
           );
         },
       },
@@ -194,11 +197,13 @@ export function buildScenes(media) {
         reach: 44,
         eat: fed ? "sate" : null,
         when: (t) =>
-          t.flags.has("r1-on") &&
-          !t.flags.has("r2-on") &&
-          t.flags.has("r1-plates") === fed &&
+          // Before the map, and again once she's back out of the wood.
+          ((t.flags.has("r1-on") && !t.flags.has("r2-on")) || (t.flags.has("r2") && !t.flags.has("prep-go") && !t.flags.has("r4-met")) || (t.flags.has("r6-home") && !t.flags.has("r6-ask"))) &&
+          !(onWall(t.flags) && !street.state.porch) &&
+          (["r1", "r1-broth"].some((f) => t.flags.has(f)) && !t.flags.has("r2")) === fed &&
           Boolean(street.state.porch) === porch,
       })),
+      { id: "ciri", x: HERS[0], y: HERS[1], sit: "front", reach: 44, when: (t) => onWall(t.flags) && !street.state.porch },
       { id: "sebastian", x: 1330, y: 312, face: "down" },
       {
         id: "andrew",
@@ -426,7 +431,9 @@ export function buildScenes(media) {
         y: 306,
         reach: 28,
         mark: [172, 272],
-        verb: "Look at the console",
+        // Until the cat has got out there's only one thing on it he wants.
+        verb: (s, t) => (first(t) ? "Go in to Theresa" : "Look at the console"),
+        leads: (t) => first(t) && !t.flags.has("pro-eat") && "mill",
         open: "console",
       },
       {

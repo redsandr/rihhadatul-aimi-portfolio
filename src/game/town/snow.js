@@ -37,11 +37,13 @@ const ground = () => {
   });
   return tiles;
 };
-let sheet = null;
+// One for the town and one for a film over it, or they would take turns.
+const sheets = new WeakMap();
 export function lying(view, t, cover) {
   if (cover < 0.02) return;
   const [from, to] = reach(t);
-  if (sheet?.width !== t.w || sheet.height !== t.h) sheet = canvas(t.w, t.h);
+  let sheet = sheets.get(view.canvas);
+  if (sheet?.width !== t.w || sheet.height !== t.h) sheets.set(view.canvas, (sheet = canvas(t.w, t.h)));
   const g = sheet.getContext("2d");
   g.clearRect(0, 0, t.w, t.h);
   const [ox, oy] = t.origin;
@@ -76,6 +78,27 @@ export function lying(view, t, cover) {
   g.globalAlpha = 1;
   view.globalAlpha = 1;
   view.drawImage(sheet, 0, 0);
+}
+// The same patches close to the camera: on the ground under a hand, say.
+export function drift(g, x, y, w, h, cover, light, zoom = 2) {
+  if (cover < 0.05) return;
+  const tile = ground()[Math.min(STEPS - 1, Math.floor(cover * STEPS))];
+  const c = canvas(Math.ceil(w / zoom), Math.ceil(h / zoom));
+  const d = c.getContext("2d");
+  for (let i = -30; i < c.width; i += TILE) for (let j = -20; j < c.height; j += TILE) d.drawImage(tile, i, j);
+  // Lit by whatever is burning there, and by nothing else.
+  d.globalCompositeOperation = "source-atop";
+  const f = d.createLinearGradient(0, 0, 0, c.height);
+  light.forEach((col, i) => f.addColorStop(i / (light.length - 1), col));
+  d.fillStyle = f;
+  d.fillRect(0, 0, c.width, c.height);
+  // It lies in heaps, so the far side of it is never a straight line.
+  for (let i = 0; i < c.width; i++) {
+    const cut = 5 + Math.sin(i * 0.052) * 3 + Math.sin(i * 0.17 + 1) * 1.6 + (((i >> 1) * 37) % 3) * 0.7;
+    d.clearRect(i, 0, 1, Math.max(0, Math.round(cut)));
+  }
+  g.imageSmoothingEnabled = false;
+  g.drawImage(c, x, y, c.width * zoom, c.height * zoom);
 }
 // Everybody, not only him. New snow fills them in again.
 export function treads(t, dt, cover, snow) {

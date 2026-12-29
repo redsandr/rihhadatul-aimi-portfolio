@@ -186,13 +186,3 @@ export function flip(c) {
   g.drawImage(c, 0, 0);
   return out;
 }
-
-// The same drawing, lying down.
-export function turned(img) {
-  const c = canvas(img.height, img.width);
-  const g = c.getContext("2d");
-  g.translate(img.height, 0);
-  g.rotate(Math.PI / 2);
-  g.drawImage(img, 0, 0);
-  return c;
-}

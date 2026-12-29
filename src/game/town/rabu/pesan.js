@@ -32,18 +32,18 @@ export function invite(t) {
     hint: "Open it.",
     peek: s,
     press: null,
-    options: () => (s.stage === "desk" && s.c > 1.2 ? [["open", "Open the message"]] : s.stage === "read" ? [["reply", "Reply"], ["later", "Later"]] : []),
+    options: () => (s.stage === "desk" && s.c > 1.2 ? [["open", "Open the message"]] : s.stage === "read" ? [["reply", "Write a reply"], ["later", "Later"]] : []),
     pick(id) {
       if (id === "open") open();
       if (id === "reply") {
         go("draft");
-        it.say = "“Yes.” Easy.";
+        it.say = "Yes. I want to. I only have to look up the train.";
         it.hint = "Tap, or press any letter, to type.";
         it.press = type;
       }
       if (id === "later") {
         go("shut");
-        it.say = "After this one. I want to write it properly.";
+        it.say = "After this one. I’ll look up the train first, and write it properly.";
         it.hint = "";
       }
     },
@@ -60,8 +60,9 @@ export function invite(t) {
           s.n++;
           t.on.sound(s.n === 1 ? "hello" : "line");
           if (s.n === 2) t.on.sound("rows");
-          if (s.n === 2) it.say = `${FRIEND}! From two cities over.`;
+          if (s.n === 2) it.say = `${FRIEND}! We used to play until it got light. Then they moved two cities over.`;
           if (s.n === 4) it.say = "They saved me the wobbly chair. They remembered.";
+          if (s.n === 5) it.say = "“Stay over.” Like we used to.";
         }
         if (s.n > 1) s.load = Math.min(1, s.load + dt / 1.8);
         if (s.c > 8.2 && !s.seen) (s.seen = "Seen 14:06"), t.on.sound("seen");
@@ -124,7 +125,7 @@ const DESK = 82;
 const MONTHS = [["JUL", "385"], ["SEP", "298"], ["AUG", "512"], ["JUN", "410"]];
 const TASKS = [
   { who: "Tyre shop", ask: ["How much was", "August?"], kind: "month", want: ["AUG"], reply: "512.", hint: "The answer’s on the desk. Tap it.", nope: "That’s not August." },
-  { who: "Paint shop", ask: ["Which of these hasn’t", "paid me yet?"], kind: "paid", want: [1], reply: "Number 7.", hint: "Tap the one without a stamp.", nope: "That one’s paid. It says so, in red." },
+  { who: "Corner shop", ask: ["Which of these hasn’t", "paid me yet?"], kind: "paid", want: [1], reply: "Number 7.", hint: "Tap the one without a stamp.", nope: "That one’s paid. It says so, in red." },
   { who: "Print shop", ask: ["Three boxes, or", "eight? Can’t read it"], kind: "coffee", reply: "3. That’s coffee.", hint: "Rub the stain off.", nope: "" },
   { who: "Tyre shop Jr", ask: ["Dad says July AND", "August. Together!"], kind: "month", want: ["JUL", "AUG"], reply: "897.", hint: "Two of them, this time.", nope: "Not that one. July and August." },
   { who: "Landlord", ask: ["Sign for the water", "bill please. Today!"], kind: "stamp", reply: "Signed.", hint: "Drag the stamp onto the line.", nope: "" },
@@ -132,7 +133,9 @@ const TASKS = [
 const FAST = ["seconds. I’m quick at this.", "seconds. They’ll think I never leave.", "seconds. Next.", "seconds. He’s nine, and he’s already in sales.", "seconds. Done. That’s everybody."];
 const NAG = ["One second. Paying ones first.", "That’s a Y. It’s a start.", "Just “yes” looks rude. I’ll write something.", "It’s in drafts. It won’t get lost."];
 
-export function inbox(t, at, letters, save) {
+// With `rest` there's a gap after the third one, and he may do something else.
+export const GAP = 3;
+export function inbox(t, at, letters, save, rest) {
   const s = { n: at, c: 0, stage: "in", held: null, sel: [], rub: 0, stamp: { x: 176, y: 132 }, down: 0, fly: 0, took: 0, slow: 0, letters, scroll: 0, nag: 0, wrong: 0, sum: [] };
   let rows = [FRIEND, ...TASKS.slice(0, at).map((x) => x.who)].reverse().map((who, i) => ({ who, y: i }));
   const task = () => TASKS[s.n];
@@ -188,7 +191,8 @@ export function inbox(t, at, letters, save) {
         if ((s.wait = (s.wait || 0) + dt) > 2.4) {
           s.wait = 0;
           s.n++;
-          if (task()) arrive();
+          if (rest && s.n === GAP) it.over = "rest";
+          else if (task()) arrive();
           else {
             Object.assign(s, { stage: "lost", c: 0 });
             it.leave = "";
@@ -370,8 +374,17 @@ const table = (b) => {
 // It says it's a draft from the first line on, and nothing in here claims to send
 // it. What there is to see is how carefully he does it. The one button that does
 // say Send is on his phone, at a quarter past two.
-const DRAFTS = ["Yes!", "Yes, I’d love to come.", "I’ll be there. What can I bring?"];
-export const PLAN = DRAFTS[2];
+const DRAFTS = ["Yes! I’ll be there!", "Yes, if work’s quiet."];
+// How sure he sounds in the end is up to whoever is typing. How much he wants to
+// go isn't.
+const TONES = { want: "I want to come. Let me check work.", try: "I’ll try. I’ll let you know." };
+export const PLAN = TONES.want;
+// What he finds wrong with it, and when he says so. Each draft is a bit more
+// careful than the last one, and he remembers why.
+const DOUBTS = [
+  { mark: [5, 18], lines: [[0.9, "“I’ll be there.” I said that last time. Then work came up, and I cancelled."], [4.9, "They wrote, “Aw, and I had everything ready.” They weren’t even angry."]], done: 8.6 },
+  { mark: [5, 20], lines: [[0.9, "“If work’s quiet.” Work’s never quiet. They know that."]], done: 4.2 },
+];
 const KEYS = ["1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const PITCH = 17;
 const keyAt = (ch) => {
@@ -382,8 +395,8 @@ const keyAt = (ch) => {
 };
 const ENTER = { x: 181, y: 100, w: 25, h: 38 };
 const JUNK = "gggggggjjkgggggg";
-export function reply(t, begun, save) {
-  const s = { stage: "type", i: 0, n: begun, text: "Yes".slice(0, begun), c: 0, mark: null, cat: 1, pull: 0, paw: 0, junk: 0, beat: 0, keys: {}, hands: [{ x: 40, y: 104 }, { x: 128, y: 104 }], turn: 0, held: false };
+export function reply(t, begun, save, train) {
+  const s = { stage: "type", i: 0, plan: PLAN, n: begun, text: "Yes".slice(0, begun), c: 0, mark: null, cat: 1, pull: 0, paw: 0, junk: 0, beat: 0, keys: {}, hands: [{ x: 40, y: 104 }, { x: 128, y: 104 }], turn: 0, held: false };
   const go = (stage) => Object.assign(s, { stage, c: 0 });
   const hit = (ch) => {
     const k = keyAt(ch);
@@ -395,9 +408,10 @@ export function reply(t, begun, save) {
   };
   const type = (code) => {
     if (code === "Enter" && s.stage === "last") return it.pick("save");
+    if (code === "Enter" && s.stage === "tone") return it.pick("want");
     if (s.stage === "erase") return rub();
     if (s.stage !== "type") return;
-    const want = DRAFTS[s.i];
+    const want = DRAFTS[s.i] || s.plan;
     // Long ones go faster. He knows how the sentence ends.
     for (let i = 0; i < (s.i ? 3 : 1) && s.n < want.length; i++) s.n++;
     s.text = want.slice(0, s.n);
@@ -405,10 +419,10 @@ export function reply(t, begun, save) {
     if (s.n >= want.length) (it.hint = ""), go("read");
   };
   const rub = () => {
-    if (s.stage !== "erase" || s.text === PLAN) return;
+    if (s.stage !== "erase" || s.text === s.plan) return;
     s.text = s.text.slice(0, -1);
     t.on.sound("key");
-    if (s.text === PLAN) {
+    if (s.text === s.plan) {
       go("last");
       it.say = "Clean. Exactly as it was.";
       it.hint = "";
@@ -426,19 +440,25 @@ export function reply(t, begun, save) {
     from: { x: 110, y: 150 },
     bare: true,
     peek: s,
-    say: begun ? "I’d already started it. All right, a draft first." : "Right. Just a draft. I don’t have to send it.",
+    say: train ? `There’s a train at ${train}. Right. A draft first.` : begun ? "I’d already started it. All right, a draft first." : "Right. Just a draft. I don’t have to send it.",
     hint: "Type. Tap anywhere, or use any letter.",
     leave: "Later",
     left: "later",
     press: type,
-    options: () => (s.stage === "last" ? [["save", "Save the draft"], ["again", "Read it once more"]] : s.stage === "cat" && s.c > 2.2 ? [["lift", "Pick her up"]] : []),
+    options: () => (s.stage === "tone" ? [["want", "Say that you want to"], ["try", "Say that you’ll try"]] : s.stage === "last" ? [["save", "Save the draft"], ["again", "Read it once more"]] : s.stage === "cat" && s.c > 2.2 ? [["lift", "Pick her up"]] : []),
     pick(id) {
       if (id === "lift" && s.stage === "cat") off("lifted");
+      if (TONES[id] && s.stage === "tone") {
+        s.plan = TONES[id];
+        it.say = "";
+        it.hint = "Type.";
+        go("type");
+      }
       if (!/save|again/.test(id) || s.stage !== "last") return;
       it.leave = "";
       go(id === "save" ? "kept" : "promise");
-      it.say = id === "save" ? "There. It keeps. I’ll send it when I know for sure about Saturday." : "“I’ll be there.” ... That’s a promise, though.";
-      if (id === "save") t.on.sound("mouse"), save({ text: PLAN });
+      it.say = id === "save" ? "There. It keeps. I’ll send it when I know for sure about Saturday." : s.plan === PLAN ? "“I want to come.” ... Well, that part’s true." : "“I’ll try.” ... I know what I mean when I say that. So do they.";
+      if (id === "save") t.on.sound("mouse"), save({ text: s.plan });
     },
     tick(dt, hand) {
       s.c += dt;
@@ -473,9 +493,9 @@ export function reply(t, begun, save) {
         }
       } else if (s.stage === "erase" && hand.down && (s.junk -= dt) < 0) (s.junk = 0.085), rub();
       else if (s.stage === "promise") {
-        s.mark = s.c > 0.5 ? [0, 14] : null;
-        if (s.c > 2.9 && s.c - dt <= 2.9) it.say = "What if the tyres run late on Saturday? I’ll keep it till I know for sure.";
-        if (s.c > 6.6 && s.c - dt <= 6.6) (s.mark = null), t.on.sound("mouse"), save({ text: PLAN });
+        s.mark = s.c > 0.5 ? [0, s.plan.indexOf(".") + 1] : null;
+        if (s.c > 2.9 && s.c - dt <= 2.9) it.say = "But what if the tyres run late on Saturday? I’ll keep it till I know for sure.";
+        if (s.c > 6.6 && s.c - dt <= 6.6) (s.mark = null), t.on.sound("mouse"), save({ text: s.plan });
         if (s.c > 6.6) s.mark = null;
         if (s.c > 8.8) it.over = "draft";
       }
@@ -500,24 +520,12 @@ export function reply(t, begun, save) {
     },
   };
   // He reads it again. Something in it is always slightly wrong.
-  function doubt() {
-    const word = s.i ? [9, 13] : [0, 4];
-    if (s.i && s.swap) {
-      s.mark = s.c < 2.6 ? [9, 13] : [0, 22];
-      if (s.c > 2.6 && s.c < 2.7) it.say = "“Like.” I sound like I’m writing to a dentist.";
-      if (s.c > 4.6) back();
-      return;
-    }
-    if (s.c < 0.9) return void (s.mark = [0, Math.round((s.c / 0.9) * s.text.length)]);
-    s.mark = word;
-    if (s.c < 1) it.say = s.i ? "“Love.” In writing. On a Wednesday." : "Too short. It looks like I’m shouting.";
-    if (s.c < 3) return;
-    if (!s.i) return back();
-    // One word out, one word in. It's worse.
-    s.swap = true;
-    s.text = "Yes, I’d like to come.";
-    t.on.sound("typing");
-    s.c = 1;
+  function doubt(dt) {
+    const { mark, lines, done } = DOUBTS[s.i];
+    const at = (sec) => s.c > sec && s.c - dt <= sec;
+    s.mark = s.c < 0.9 ? [0, Math.round((s.c / 0.9) * s.text.length)] : mark;
+    for (const [sec, line] of lines) if (at(sec)) it.say = line;
+    if (s.c > done) back();
   }
   function back() {
     s.mark = null;
@@ -528,10 +536,15 @@ export function reply(t, begun, save) {
     if (s.text) return;
     s.i++;
     s.n = 0;
-    s.swap = false;
-    go("type");
-    it.say = "Again. From the top.";
-    it.hint = "Type.";
+    if (DRAFTS[s.i]) {
+      go("type");
+      it.say = "Again. From the top.";
+      it.hint = "Type.";
+    } else {
+      go("tone");
+      it.say = "What do I want to say, then?";
+      it.hint = "";
+    }
   }
   function paws(dt, hand, edge) {
     s.cat = Math.max(0, s.cat - dt * 1.5);
@@ -545,7 +558,7 @@ export function reply(t, begun, save) {
     if (s.junked === undefined) s.junked = 0;
     if ((s.tick = (s.tick || 0) - dt) < 0 && s.junked < JUNK.length) {
       s.tick = 0.16 + (s.junked % 4 === 3 ? 0.5 : 0);
-      s.text = PLAN + JUNK.slice(0, ++s.junked);
+      s.text = s.plan + JUNK.slice(0, ++s.junked);
       s.keys[JUNK[s.junked - 1].toUpperCase()] = 0.2;
       t.on.sound("key");
     }

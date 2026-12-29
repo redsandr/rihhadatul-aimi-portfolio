@@ -338,8 +338,12 @@ export function flat() {
     begin(t) {
       t.muse([
         t.flags.has("case-flat")
-          ? "Empty. The tape was cut from the inside. There’s a third plate, washed."
-          : "Two people. The door behind me was taped from the outside.",
+          ? t.flags.has("tape-off")
+            ? "Empty. They’ve left the light on, and the door open. There’s a third plate, washed."
+            : "Empty. The tape was cut from the inside. There’s a third plate, washed."
+          : t.flags.has("tape-off")
+            ? "Two people. The tape’s in a ball by the door. It’s still dark in here."
+            : "Two people. The door behind me was taped from the outside.",
       ]);
     },
     props: [

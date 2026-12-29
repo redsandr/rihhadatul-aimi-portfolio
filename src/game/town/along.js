@@ -58,6 +58,18 @@ const MANNERS = {
     again: ["Ready.", "One moth. We came to an understanding.", "That was quick. Or I’m getting patient."],
   },
 };
+// She is on her way to somebody who is hurt, and that is all she is doing.
+MANNERS.nurse = {
+  fights: true,
+  patience: Infinity,
+  keeps: null,
+  go: {
+    home: "[calm] I’ll wait by the door. Be quick, and don’t run on wet stone.",
+    default: "[calm] I’ll be out here. Get what we need.",
+  },
+  back: ["Got it? Good. Which way?", "calm"],
+  again: ["Got it?", "Which way?"],
+};
 export const manner = (id) => ({ ...PLAIN, ...MANNERS[id], go: { ...PLAIN.go, ...MANNERS[id]?.go } });
 const said = (line) => line.match(/^\[(\w+)\] (.*)$/s).slice(1);
 // What people call a place when they say they'll be in it, and where to sit.
@@ -101,6 +113,8 @@ const free = (t, id) => {
   seated(t, seats(t).filter((w) => w.id !== id));
   if (t.sitting) delete t.sitting[id];
 };
+// The story needs them somewhere else: they have got up and come along.
+export const unpark = (t, id) => waiting(t, id) && free(t, id);
 // Everybody who is waiting, if this is where.
 export const sitters = (t) => (t.mode === "play" && t.vars.waits ? seats(t).map((w) => sitter(t, w)).filter(Boolean) : []);
 const sitter = (t, w) => {

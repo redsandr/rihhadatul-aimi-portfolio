@@ -2,10 +2,13 @@
 // last lamp post, and everything that happens along it.
 import { rescue } from "./arcs.js";
 import * as make from "./props.js";
-import { arrives, beaten, lairs, looming, lurking, thaws, circled, eyes, frozen } from "./rider.js";
+import { lairs, looming, lurking, circled, eyes, frozen } from "./rider.js";
+import { calls, DOOR, driven, escapes, forestBegin, forestStory, forestTick, KARIM, RIFT, tear } from "./hutan.js";
 import { Brush, RAMP, flip, random, sprite } from "./brush.js";
 import { bout } from "./fight.js";
 import { place, tree } from "./kota.js";
+import { east } from "./putar.js";
+import { drilling } from "./ranting.js";
 
 const { wood, steel, cream, stone } = RAMP;
 const FIRE = "255,176,92";
@@ -102,55 +105,6 @@ const goatImg = (f) =>
       .r(27, 14, 3, 4, "#cfc6b4")
       .r(23, 13, 4, 3, "#c4a05a");
   });
-// The rider's face in a conversation: iron, and somewhere behind it a man. How he
-// moves is in horrors.js.
-const riderImg = () =>
-  sprite(76, 96, (b) => {
-    const c = ["#14161f", "#262b3b", "#3f4a62", "#6d7f9c"];
-    b.r(24, 40, 28, 48, c[0]);
-    for (let i = 0; i < 9; i++) b.r(22 + i * 4, 82 + (i % 3) * 3, 3, 8, c[0]);
-    b.r(28, 66, 8, 26, c[1])
-      .r(40, 66, 8, 26, c[1])
-      .r(28, 66, 2, 26, c[2])
-      .r(40, 66, 2, 26, c[2]);
-    b.r(26, 40, 24, 28, c[1])
-      .r(26, 40, 24, 2, c[2])
-      .r(30, 46, 16, 1, c[2])
-      .r(32, 53, 12, 1, c[2])
-      .r(34, 60, 8, 1, c[2]);
-    b.ell(23, 44, 7, 5, c[2])
-      .ell(53, 44, 7, 5, c[2])
-      .ell(23, 42, 5, 2, c[3])
-      .ell(53, 42, 5, 2, c[3]);
-    b.r(30, 20, 16, 20, c[2])
-      .r(30, 20, 3, 20, c[3])
-      .r(33, 17, 10, 4, c[2])
-      .r(32, 27, 12, 3, "#0b0c12")
-      .r(34, 28, 2, 1, "#bfe6ff")
-      .r(40, 28, 2, 1, "#bfe6ff")
-      .r(37, 30, 2, 9, c[1]);
-    for (const s of [-1, 1]) {
-      const x = 38 + s * 8;
-      b.line(x, 20, x + s * 10, 8, "#8d8678", 2)
-        .line(x + s * 6, 13, x + s * 6, 2, "#8d8678", 2)
-        .line(x + s * 10, 8, x + s * 17, 6, "#8d8678", 2);
-    }
-    b.line(60, 50, 62, 92, "#aebfd0", 4)
-        .r(56, 48, 11, 3, "#6b5a44")
-        .r(60, 40, 3, 9, "#4a3a34");
-    for (let i = 0; i < 14; i++)
-      b.r(
-        24 + ((i * 11) % 30),
-        38 + ((i * 17) % 40),
-        1,
-        3,
-        i % 2 ? "#dff1ff" : "#9fc6e6",
-      );
-  });
-// Until he has lost the fight, nobody has seen what is under the helmet.
-let armour = null;
-export const helm = (t) =>
-  on(t, "r6-won") ? null : (armour ||= riderImg());
 export const flame = (f) =>
   sprite(40, 40, (b) => {
     b.line(8, 34, 30, 30, wood[2], 4)
@@ -233,19 +187,6 @@ const hive = () =>
     for (let y = 9; y < 30; y += 4) b.r(4, y, 22, 1, "#8f7446");
     b.ell(15, 25, 3, 2, "#2b2029");
   });
-const flower = (petal, heart) =>
-  sprite(26, 22, (b) => {
-    for (const [x, y] of [
-      [6, 8],
-      [13, 4],
-      [20, 9],
-      [10, 13],
-      [17, 14],
-    ])
-      b.r(x, y + 2, 1, 19 - y, "#4d7a52")
-        .ell(x, y, 3, 2, petal)
-        .r(x - 1, y, 2, 1, heart);
-  });
 const stones = () =>
   sprite(24, 12, (b) =>
     b
@@ -308,39 +249,7 @@ export const FINDS = [
     sound: "map",
     text: "Somebody has been using the north-east corner of the world as a coaster.",
   },
-  {
-    id: "r5-yarrow",
-    on: "r4",
-    scene: "crossroad",
-    x: 250,
-    y: 236,
-    img: flower("#efe9da", "#c4a05a"),
-    verb: "Pick the yarrow",
-    sound: "leaf",
-    text: "Yarrow. White, flat on top, smells like a cupboard. It slows the blood down.",
-  },
-  {
-    id: "r5-resin",
-    on: "r4",
-    scene: "forest",
-    x: 742,
-    y: 520,
-    mark: [735, 420],
-    verb: "Take some birch resin",
-    sound: "leaf",
-    text: "Resin. My fingers are now one finger.",
-  },
-  {
-    id: "r5-honey",
-    on: "r4",
-    scene: "hill",
-    x: 540,
-    y: 250,
-    mark: [540, 196],
-    verb: "Ask the bees politely",
-    sound: "bees",
-    text: "I said it was for a friend. They let me have a spoonful and one warning.",
-  },
+
   {
     id: "ft-leaf",
     on: "ft-on",
@@ -540,6 +449,13 @@ const CROSS = [
     [392, 470],
   ],
 ];
+// He isn't walking into a wood by guessing which one it is.
+const unread = (t) =>
+  !step(t, "in-crossroad", "r3") || on(t, "r4-met")
+    ? null
+    : on(t, "r3-sign")
+      ? "That’s north. Ciri’s still looking at the post, though."
+      : "That could be north. It could also not be.";
 export function crossroad() {
   const W = 760;
   const H = 470;
@@ -577,8 +493,8 @@ export function crossroad() {
     start: null,
     edges: [
       { to: "street", side: "left", at: [16, 306], r: 60, in: [44, 306] },
-      { to: "mill", side: "right", at: [W - 16, 300], r: 60, in: [716, 300] },
-      { to: "forest", side: "up", at: [386, 153], r: 46, in: [386, 182] },
+      { to: "mill", side: "right", at: [W - 16, 300], r: 60, in: [716, 300], play: east },
+      { to: "forest", side: "up", at: [386, 153], r: 46, in: [386, 182], lock: unread },
       { to: "hill", side: "down", at: [390, H - 13], r: 46, in: [390, 428] },
     ],
     ambient: [112, 116, 154],
@@ -598,7 +514,6 @@ export function crossroad() {
         x: 300,
         y: 384,
         face: "down",
-        mask: helm,
         when: (t) => on(t, "r6"),
       },
     ],
@@ -643,11 +558,10 @@ export function crossroad() {
     begin(t, s) {
       Object.assign(s.goat, { x: t.me.x, y: t.me.y + 2 });
       t.muse(
-        on(t, "r3-sign")
+        ["r3-lost", "r3-sign", "r3"].some((f) => on(t, f))
           ? []
           : [
-              "Four roads, one post, and every arm of it pointing the wrong way.",
-              "Somebody turned them round on purpose.",
+              "Four roads, and one post.",
             ],
       );
     },
@@ -741,6 +655,7 @@ function fireflies(g, ox, oy, t, n, [x, y, w, h], hush = 0) {
 }
 
 // ----------------------------------------------------------------- the forest
+// What happens in here, and when, is in hutan.js.
 const OAK = { x: 430, y: 400 };
 const CAMP = { x: 664, y: 214 };
 const PATHS = [
@@ -783,6 +698,8 @@ const GOAT = [
   [330, 340],
   [214, 540],
 ];
+// Where something happens that has to be seen: how wide, and how far in front.
+const CLEAR = [[RIFT.x, RIFT.y - 4, 62, 200], [KARIM.x + 46, KARIM.y - 12, 88, 170], [OAK.x + 20, OAK.y, 84, 160], [CAMP.x - 20, CAMP.y, 62, 215]];
 export function forest() {
   const W = 860;
   const H = 730;
@@ -802,6 +719,7 @@ export function forest() {
       continue;
     if (trees.some((q) => Math.hypot(q.x - x, (q.y - y) * 1.5) < 44)) continue;
     // Nothing tall right in front of the places people sit, fight or look.
+    if (Math.hypot(x - KARIM.x, y - KARIM.y) < 34 || CLEAR.some(([cx, cy, w, h]) => Math.abs(cx - x) < w && y > cy && y - cy < h)) continue;
     if (
       [CAMP, { x: 180, y: 256 }, { x: 170, y: 540 }].some(
         (q) => Math.abs(q.x - x) < 112 && y > q.y && y - q.y < 152,
@@ -813,30 +731,43 @@ export function forest() {
     );
   }
   const fires = [flame(0), flame(1), flame(2)];
+  const ashes = flame(3);
   const lamps = [toro(false), toro(true)];
+  // It has straight sides and a top, like a door, and it's morning in there. One
+  // stone at the bend of a road: split down the middle, three notches.
   const door = (f) =>
-    sprite(34, 70, (s) => {
-      for (let y = 0; y < 66; y++) {
-        const w =
-          Math.sin((y / 66) * Math.PI) * 11 + Math.sin(y * 0.7 + f * 2) * 2;
-        if (w > 1)
-          s.r(17 - w, 2 + y, w * 2, 1, "#3f9c6c").r(
-            17 - w * 0.5,
-            2 + y,
-            w,
-            1,
-            "#c9ffe0",
-          );
+    sprite(46, 76, (s) => {
+      const half = (y) => (y < 14 ? Math.round(Math.sqrt(1 - ((14 - y) / 14) ** 2) * 17) : 17);
+      for (let y = 0; y < 72; y++) {
+        const w = half(y);
+        if (w < 2) continue;
+        const wave = Math.round(Math.sin(y * 0.5 + f * 2.1));
+        s.r(23 - w - 2 + Math.min(0, wave), 2 + y, w * 2 + 4 + Math.abs(wave), 1, "#3f9c6c").r(23 - w - 1, 2 + y, w * 2 + 2, 1, "#c9ffe0");
+        if (w < 5) continue;
+        s.r(23 - w + 1, 2 + y, w * 2 - 2, 1, y < 16 ? "#f0e6c0" : y < 28 ? "#cfe0c4" : y < 36 ? "#a9cdbb" : "#5f8f6c");
       }
+      // Hills a long way off, and the road, coming this way.
+      for (let x = 8; x < 38; x++) {
+        const h = Math.round(Math.sin(x * 0.17 + 0.6) * 4);
+        s.r(x, 34 - h, 1, 6 + h, "#7fae9c");
+      }
+      for (let y = 40; y < 73; y++) s.r(Math.round(28 + Math.sin((y - 40) * 0.1) * 5 - (y - 40) * 0.42), y, Math.round(2 + (y - 40) * 0.26), 1, "#c9b98a");
+      s.r(22, 45, 15, 22, "#23302c").r(23, 46, 13, 20, "#76857d").r(23, 46, 3, 20, "#a3b0a6").r(22, 45, 2, 2, "#5f8f6c").r(35, 45, 2, 2, "#5f8f6c")
+        .r(29, 45, 1, 9, "#23302c").r(28, 53, 1, 7, "#23302c").r(29, 59, 1, 7, "#23302c")
+        .r(31, 50, 5, 1, "#23302c").r(31, 54, 5, 1, "#23302c").r(31, 58, 5, 1, "#23302c")
+        .r(20, 67, 18, 1, "#4a7657").r(21 + (f % 2), 64, 1, 3, "#4a7657").r(37, 63, 1, 4, "#4a7657");
     });
   const doors = [door(0), door(1), door(2)];
   const ring = bout({
     at: [OAK.x, OAK.y + 14],
+    // Antlers are wide, and the oak isn't going anywhere.
+    trunk: { x: OAK.x + 6, y: OAK.y - 40, r: 34 },
+    aside: calls,
     win(t, f) {
       const s = t.scene.state;
       t.on.sound("win");
       if (f.boss) s.eyes = null;
-      if (f.boss) return t.after(0.5, () => t.direct((q) => thaws(q, f)));
+      if (f.boss) return t.after(0.5, () => t.direct((q) => driven(q, f)));
       f.won = true;
       s.eyes = null;
       // Long enough to get his breath back, and for her to clean the sword.
@@ -849,7 +780,8 @@ export function forest() {
     },
     lose(t, f) {
       const s = t.scene.state;
-      if (f.kind === "duel") return t.after(0.6, () => t.direct((q) => beaten(q, f)));
+      // Nobody is asked for a third time to win what can't be won.
+      if (f.kind === "duel" && s.fails > 1) return t.after(0.6, () => t.direct((q) => escapes(q, f)));
       // The first time he goes down out there, somebody has been counting candles.
       if (f.kind === "last" && !on(t, "th-save") && f.boss && f.ciri)
         return t.after(0.6, () =>
@@ -860,7 +792,7 @@ export function forest() {
           s.fails = (s.fails || 0) + 1;
           Object.assign(t.me, t.free(OAK.x - 30, OAK.y + 60));
           t.snap();
-          s.eyes = lairs(OAK, f.kind === "pack" ? 12 : 6, t);
+          s.eyes = f.kind === "duel" ? null : lairs(OAK, f.kind === "pack" ? 12 : 6, t);
           s.fight = ring.start(t, f.kind, s.fails);
           if (s.fight.ciri)
             t.speak(s.fight.ciri, "Up. Again. I’ve got you.", "worried");
@@ -868,7 +800,7 @@ export function forest() {
         }),
       );
     },
-    thrown: (t, f) => t.direct((q) => beaten(q, f)),
+    thrown: (t, f) => t.direct((q) => escapes(q, f)),
   });
   return {
     w: W,
@@ -919,27 +851,17 @@ export function forest() {
         y: CAMP.y + 22,
         sit: "front",
         reach: 40,
-        when: (t) =>
-          step(t, "r4", "r6-on") ||
-          step(t, "r6-won", "r6"),
+        when: (t) => step(t, "r4", "r6-on"),
       },
+      // The postman, a few steps off the path. Nobody can see him from the south.
       {
         id: "rider",
-        x: OAK.x + 74,
-        y: OAK.y - 26,
+        ...KARIM,
         face: "down",
-        reach: 30,
-        mask: helm,
+        reach: 34,
         sit: "front",
-        when: (t) => step(t, "r6-won", "r6-rider"),
-      },
-      {
-        id: "rider",
-        x: OAK.x + 74,
-        y: OAK.y - 26,
-        face: "down",
-        reach: 30,
-        when: (t) => step(t, "r6-rider", "r6"),
+        brave: () => true,
+        when: (t) => (step(t, "r6-on", "r6-won") && Boolean(t.scene.state.karim)) || step(t, "r6-won", "r6-home"),
       },
     ],
     items: [
@@ -947,7 +869,8 @@ export function forest() {
       item(tree("ek"), OAK.x + 6, OAK.y - 46, [40, 12], { tree: true }),
       item(tree("birch"), 735, 508, [12, 8], { tree: true }),
       item(
-        (s, time) => fires[Math.floor(time * 8) % 3],
+        // Nobody has been here for a long time, until somebody has to be.
+        (s, time) => (s.fire === false ? ashes : fires[Math.floor(time * 8) % 3]),
         CAMP.x,
         CAMP.y + 6,
         [26, 10],
@@ -956,9 +879,10 @@ export function forest() {
       item(log(), CAMP.x + 48, CAMP.y + 30, null, { above: -8 }),
       item(tent(), CAMP.x + 62, CAMP.y - 22, [70, 18]),
       item(
-        (s, time, t) => (s.door ? doors[Math.floor(time * 5) % 3] : null),
-        CAMP.x - 78,
-        CAMP.y - 18,
+        // Coming and going it is drawn below, a bit at a time.
+        (s, time) => (s.door === 1 ? doors[Math.floor(time * 5) % 3] : null),
+        DOOR.x,
+        DOOR.y,
         null,
       ),
       item(bell(), 180, 232, [40, 8]),
@@ -974,7 +898,7 @@ export function forest() {
       wall(170, 560, 132, 44),
     ],
     lights: [
-      lit(CAMP.x, CAMP.y - 6, 128, FIRE, 1, 0.16),
+      { ...lit(CAMP.x, CAMP.y - 6, 128, FIRE, 1, 0.16), key: "fire" },
       lit(OAK.x, OAK.y, 170, MOON, 0.6),
       lit(170, 530, 90, MOON, 0.5),
       lit(430, 660, 110, MOON, 0.45),
@@ -989,20 +913,21 @@ export function forest() {
         ? [lit(s.fight.boss.x, s.fight.boss.y - 40, 74, "150,200,255", 0.85)]
         : []),
       ...(s.fight ? [lit(OAK.x, OAK.y + 10, 210, "150,176,214", 0.75)] : []),
-      ...(s.door ? [lit(CAMP.x - 78, CAMP.y - 50, 70, "130,240,180", 0.8)] : []),
+      ...(s.door ? [lit(DOOR.x, DOOR.y - 32, 70, "130,240,180", 0.8 * s.door)] : []),
+      ...(s.rift ? [lit(RIFT.x, RIFT.y - 50, 80, "150,200,255", 0.8 * s.rift)] : []),
     ],
     begin(t, s) {
-      Object.assign(s, { fight: null, iron: null, eyes: null, hush: 0, frost: 0, wait: 0, litten: [], show: -1 });
+      Object.assign(s, { fight: null, drill: null, iron: null, eyes: null, hush: 0, frost: 0, wait: 0, litten: [], show: -1 });
       s.all = on(t, "lt-lit");
-      s.door = (on(t, "wt-door") || on(t, "r6-on")) && !on(t, "r6");
+      forestBegin(t, s);
       if (step(t, "gt-caught", "gt"))
         Object.assign(s.goat, { x: t.me.x, y: t.me.y });
       else Object.assign(s.goat, { x: GOAT[0][0], y: GOAT[0][1], i: 0 });
       t.muse(
         step(t, "r4", "r5")
-          ? ["Hoofbeats. Far off. Mostly."]
+          ? ["It’s only wind. It’s mostly only wind."]
           : !on(t, "r4")
-            ? ["Pine, wet earth, and no signal. My phone has never been so calm."]
+            ? ["Pine, wet earth, no signal. There’s an old camp on the map, up past the oak."]
             : [],
       );
     },
@@ -1010,7 +935,7 @@ export function forest() {
     act: (t, s) => ring.swing(t, s.fight),
     duck: (t, s, kind) => s.fight && ring.duck(t, s.fight, kind),
     pace: (s) => (s.fight ? ring.pace(s.fight) : 1),
-    puppet: (s) => Boolean(s.fight),
+    puppet: (s) => Boolean(s.fight || s.drill),
     tick(t, s, dt) {
       const { me } = t;
       // The lanterns show their order once the bell has been rung.
@@ -1054,9 +979,9 @@ export function forest() {
 
       const near = Math.hypot((me.x - OAK.x) / 1.4, me.y - OAK.y) < 62;
       s.wait = Math.max(0, s.wait - dt);
+      forestTick(t, s, dt);
+      if (forestStory(t, s, near)) return;
       if (!s.fight && near && !s.wait) {
-        const comes = step(t, "r3", "r4-met") || ((step(t, "r4-met", "r4-down") || step(t, "r6-on", "r6-won")) && !s.iron);
-        if (comes) return t.direct((q) => arrives(q, OAK));
         for (const [id, kind] of [["r4-down", "duel"], ["r6-won", "last"]])
           if (s.iron && !on(t, id) && on(t, kind === "duel" ? "r4-met" : "r6-on")) {
             s.fight = ring.start(t, kind, s.fails);
@@ -1085,8 +1010,11 @@ export function forest() {
       const list = s.fight
         ? ring.actors(s.fight, time, t)
         : [];
+      if (s.drill) list.push(...drilling(t, s));
       if (s.eyes) list.push(...lurking(s.eyes, t));
       if (s.iron && !s.fight) list.push(...looming(s.iron, t));
+      list.push(...tear(s, time, t.reduced));
+      if (s.door > 0 && s.door < 1) list.push({ img: doors[t.reduced ? 0 : Math.floor(time * 5) % 3], x: DOOR.x, y: DOOR.y, z: DOOR.y, shade: 0, ghost: s.door });
       if (step(t, "gt-on", "gt")) list.push(drawGoat(s.goat, time));
       return list;
     },
@@ -1180,14 +1108,10 @@ export function forest() {
         y: CAMP.y + 40,
         reach: 34,
         mark: [CAMP.x + 48, CAMP.y - 6],
-        gone: (s, t) => !on(t, "r4") || step(t, "r6-on", "r6-won"),
+        gone: (s, t) => !on(t, "r4") || step(t, "r6-on", "r6-home") || step(t, "r6-ask", "r6"),
         verb: "Sit by the fire",
         act: (s, t) => {
           t.sit(CAMP.x + 46, CAMP.y + 24, "front");
-          if (step(t, "r6-won", "r6")) {
-            t.on.flag("r6-sit");
-            t.together("ciri");
-          }
           return ["step", "Warm front, cold back. That’s how you know it’s real."];
         },
       },

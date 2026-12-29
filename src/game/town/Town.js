@@ -15,7 +15,8 @@ import { carried } from "../bag.js";
 import { kitOf } from "../kit.js";
 import { MARKS, feels, listens, rests, shake } from "../mood.js";
 import { ART_SCENES } from "./art.js";
-import { INK, turned } from "./brush.js";
+import { INK } from "./brush.js";
+import { fallen as laidOut } from "./fall.js";
 import { chew, eatArm, meal } from "./hands.js";
 import { daylight, drawWeather, extraCalls, lifted as raised, lit, PLACES, REMARKS, under, sunAt, turn, weather, feltAs } from "./weather.js";
 import { breath, caps, lying, treads } from "./snow.js";
@@ -36,8 +37,10 @@ import { enrich } from "./arcs.js";
 import { past214 } from "./left.js";
 import { LOWSKY, afterwards, leaves, low, lowCup, tucked } from "./nights.js";
 import { along, aside, parting, seats, sitters, waiting } from "./along.js";
+import { fellows } from "./band.js";
 import { noted, owes } from "./handover.js";
 import { gathering } from "./supper.js";
+import { queueing } from "./antre.js";
 import { HOURS, absent, cueFor, lateness, occasion, partOf } from "./friday.js";
 import { kept, open as openNight, wakes } from "./opening.js";
 import { calls, table as stall } from "./piring.js";
@@ -48,6 +51,7 @@ import { choose, drawBench, keyed, pointed } from "./bench.js";
 import { dayOf } from "../prologue.js";
 import { wednesday } from "./rabu/index.js";
 import { thursday } from "./kamis/index.js";
+import { visits } from "./kamis/kincir.js";
 import { tuesday } from "./selasa/index.js";
 import { befriend, pairing } from "./pairs.js";
 import { trayOnStall } from "./dagangan.js";
@@ -265,6 +269,7 @@ export class Town {
     tuesday(scenes, this);
     wednesday(scenes, this);
     thursday(scenes, this);
+    visits(scenes);
     care(scenes);
     this.nameOf = (id) => nameOf(id, this.flags);
     for (const s of Object.values(scenes)) for (const p of s.people) p.sheet ||= this.guest(p.id);
@@ -381,7 +386,8 @@ export class Town {
     this.keys.clear();
     this.stop();
     this.vitals(null);
-    if (DAYS.test(this.sceneId)) Object.assign(this, { loose: null, dim: 0 });
+    this.dim = 0;
+    if (DAYS.test(this.sceneId)) this.loose = null;
     const day = DAY[dayOf(this.flags)?.id];
     if (mode === "title") {
       this.endCut();
@@ -504,6 +510,9 @@ export class Town {
     }
     const s = this.wx;
     if (!s.begun) restore(s, this.vars.land?.[this.sceneId === "mill" ? "mill" : "town"]);
+    // A film has cuts in it. What lies on the ground waits for the last one, or
+    // the first shot is grass and the fourth is snow.
+    const lay = this.filming && [s.soak, s.parch, s.cover];
     const news = turn(s, dt, {
       want:
         (typeof this.trip?.weather === "function" ? this.trip.weather() : this.trip?.weather) ||
@@ -514,6 +523,7 @@ export class Town {
       hour: this.hour(),
       still: still || this.reduced,
     });
+    if (lay) restore(s, lay);
     if (this.open && this.mode === "play") {
       treads(this, dt, s.cover, s.snow);
       breath(this, dt, s.cold);
@@ -542,6 +552,7 @@ export class Town {
       REMARKS[s.kind] &&
       !this.felt.has(s.kind) &&
       feltAs(s) > 0.22 &&
+      !(this.nextBubble > 6) &&
       !this.bubbles.some((b) => b.p === this.me)
     ) {
       this.felt.add(s.kind);
@@ -633,13 +644,15 @@ export class Town {
     const busy = new Set(this.stage.map((p) => p.id));
     const stays = sitters(this).filter((p) => !busy.has(p.id) && p.id !== pal?.id);
     if (pal) busy.add(pal.id);
+    const also = fellows(this, pal);
+    for (const p of also) busy.add(p.id);
     for (const w of seats(this)) busy.add(w.id);
     // There is one cat. While it's out with him it isn't on its rug as well.
     const out = this.mode === "play" && this.flags.has("s-cat");
     const usual = this.scene.people.filter(
       (p) => !(out && p.frames && p.id === "cat") && !absent(this, p.id) && !busy.has(p.id) && !(this.naps[p.id] > this.time) && (!p.when || p.when(this)) && !this.fled(p.id),
     );
-    return [...this.stage, ...(pal ? [pal] : []), ...stays, ...usual];
+    return [...this.stage, ...(pal ? [pal] : []), ...also, ...stays, ...usual];
   }
   // Asked for every step anybody takes, so it is worked out once a moment.
   // Working it out may ask where there's room for somebody, which asks this.
@@ -653,9 +666,12 @@ export class Town {
     return Boolean(this.crowdNow?.has(p));
   }
   // Whoever is walking with Sebas at the moment, if anybody.
+  // Everybody who has a reason to be walking along here, the first one first.
+  comers() {
+    return PAL.filter((c) => c.scenes.includes(this.sceneId) && !absent(this, c.id) && !waiting(this, c.id) && c.when(this.flags, this.vars));
+  }
   company() {
-    const c =
-      this.mode === "play" && PAL.find((c) => c.scenes.includes(this.sceneId) && !absent(this, c.id) && !waiting(this, c.id) && c.when(this.flags, this.vars));
+    const c = this.mode === "play" && this.comers()[0];
     if (
       !c ||
       c.off?.(this.scene.state) ||
@@ -739,7 +755,7 @@ export class Town {
     for (const [id, old] of this.roll.was)
       // Whoever walks with him and joins a fight is drawn by the fight. They
       // haven't left, so there must not be a second one on the way to the door.
-      if (!map.has(id) && !old.vanish && !(old.pal && id === this.pal?.id && this.fighting(id)))
+      if (!map.has(id) && !old.vanish && !(old.pal && this.fighting(id)))
         this.leaving.push({
           ...old,
           sheet: old.sheet || this.guest(id),
@@ -960,6 +976,7 @@ export class Town {
     if (!this.cut) return;
     const { cut } = this;
     this.cut = this.cue = this.look = this.drill = this.words = null;
+    this.press();
     if (this.bench) {
       this.bench = null;
       this.on.bench?.(null);
@@ -1027,6 +1044,18 @@ export class Town {
     this.answer = null;
     this.words = { id: p.id, lines: parse(text) };
     return this.hears(p.id);
+  }
+  // One thing he has to do himself, in the middle of a play. It waits for him.
+  prompts(label) {
+    const ask = (this.asked = { label, done: false });
+    this.on.prompt?.(label);
+    return () => ask.done || this.asked !== ask;
+  }
+  press() {
+    if (!this.asked) return;
+    this.asked.done = true;
+    this.asked = null;
+    this.on.prompt?.(null);
   }
   hears(id) {
     this.on.arrive(`npc:${id}`);
@@ -1414,6 +1443,7 @@ export class Town {
   gather() {
     for (const [p, dx] of [
       [this.pal, 26],
+      ...Object.values(this.band || {}).map((p, i) => [p, 52 + i * 26]),
       [this.stray, -20],
     ])
       if (p)
@@ -1463,6 +1493,8 @@ export class Town {
       return { scene: goal.scene, x: p.x, y: p.y, mark: p.mark };
     }
     if (goal.bike) {
+      // Once he is on it, the arrow goes ahead of him.
+      if (this.bike.on && goal.to) return { scene: "street", mark: [goal.to[0], goal.to[1] - 60], x: goal.to[0], y: goal.to[1] };
       const { x, y } = this.bike;
       return { scene: "street", x, y, mark: [x, y - 36] };
     }
@@ -1514,7 +1546,7 @@ export class Town {
         mark: [s.exit[0], s.exit[1] - 14],
       });
     for (const e of s.edges || [])
-      if (!e.lock?.(this))
+      if (!e.play && !e.lock?.(this))
         out.push({ to: e.to, x: e.at[0], y: e.at[1], mark: [e.at[0], e.at[1] - 24] });
     if (id === "home")
       for (const to of ["ward", "dungeon", "mill"])
@@ -1612,6 +1644,7 @@ export class Town {
   }
   // The other buttons of a fight.
   duck(kind) {
+    if (this.drill?.duck) return this.drill.duck(kind);
     if (kind !== "unblock" && (this.mode !== "play" || this.held || this.pending || this.cut)) return;
     this.scene.duck?.(this, this.scene.state, kind);
   }
@@ -1634,6 +1667,8 @@ export class Town {
       }
       const prop = this.scene.props?.find((p) => `prop:${p.id}` === id);
       if (!prop) return;
+      const on = prop.leads?.(this);
+      if (on) return this.visit(on);
       if (prop.open) return this.on.arrive(prop.open);
       if (!prop.seat) {
         // `mark` is only where the arrow hangs. He turns to the thing itself.
@@ -1675,6 +1710,10 @@ export class Town {
     const [dx, dy] = [x - me.x, foot - me.y];
     if (Math.abs(dx) > Math.max(9, Math.abs(dy))) return dx > 0 ? "right" : "left";
     return dy > 4 ? "down" : "up";
+  }
+  // The books on his desk are somebody's. They're there once he's been given them.
+  due(id) {
+    return id !== "ledger" || this.done.has("ledger") || ["buku-on", "cv-on"].some((f) => this.flags.has(f));
   }
   verb(prop) {
     return typeof prop.verb === "function"
@@ -1745,7 +1784,7 @@ export class Town {
     this.settled = false;
     this.stage = [];
     this.endCut();
-    this.me.lying = false;
+    Object.assign(this.me, { lying: false, down: null });
     this.me.haul = null;
     this.vitals(null);
     this.sceneId = id;
@@ -1800,7 +1839,7 @@ export class Town {
   begin() {
     // The first supper is still that night, not the start of her errands. A card
     // saying “Have you eaten?” would ask it before she does.
-    const early = this.sceneId === "mill" && this.flags.has("pro-on") && !this.flags.has("pro");
+    const early = this.sceneId === "mill" && (dayOf(this.flags) || (this.flags.has("pro-on") && !this.flags.has("pro")));
     if (!early) this.on.flag(`in-${this.sceneId}`);
     if (!this.night) this.scene.begin?.(this, this.scene.state);
   }
@@ -2026,7 +2065,7 @@ export class Town {
     }
     if (this.bike.on) return this.walkTo(p.x, p.y);
     for (const [id, s] of Object.entries(STOPS)) {
-      if (s.scene !== this.sceneId) continue;
+      if (s.scene !== this.sceneId || !this.due(id)) continue;
       const [mx, my] = s.mark;
       if (Math.abs(p.x - mx) < 22 && p.y > my - 14 && p.y < my + 44)
         return this.walkTo(...s.spot, () => this.arrive(id));
@@ -2074,9 +2113,15 @@ export class Town {
     this.walkTo(p.x, p.y);
   }
 
+  // Out of here by the road that is said to go there.
+  walkOut(to) {
+    const e = this.scene.edges?.find((q) => q.to === to);
+    if (e) this.pass(e);
+  }
   pass(d) {
     const no = this.trip?.stay || d.lock?.(this);
     if (no === true) return;
+    if (!no && d.play) return this.cut || this.scene.state?.fight || this.stays("street") ? undefined : this.direct(d.play);
     if (!no) return this.visit(d.to);
     if (this.time - (this.told || -9) < 3) return;
     this.told = this.time;
@@ -2246,6 +2291,7 @@ export class Town {
     if (this.knock) this.knock = Math.hypot(...this.knock) < 0.4 ? null : this.knock.map((v) => v * Math.exp(-dt * 13));
     this.tail(dt);
     gathering(this, dt);
+    queueing(this, dt);
     calls(this);
     hails(this);
     visitors(this, dt);
@@ -2300,7 +2346,7 @@ export class Town {
       if (!this.gone(act)) offer("prop:dream-act", act.x, act.y, act.reach);
     } else if (!this.bike.on) {
       for (const [id, s] of Object.entries(STOPS))
-        if (s.scene === this.sceneId) offer(id, ...s.spot, 24);
+        if (s.scene === this.sceneId && this.due(id)) offer(id, ...s.spot, 24);
       for (const p of this.people())
         if (!p.mute) offer(`npc:${p.id}`, p.x, p.y, p.reach || 28, 6);
       // Lyusha, when it's along.
@@ -2611,10 +2657,11 @@ export class Town {
   // Walks where he walks, a couple of steps behind, round the same corners,
   // and stops when he stops.
   follow(p, dt) {
-    const { me } = this;
     if (this.bike.on)
-      return void Object.assign(p, { x: me.x, y: me.y, step: 0, way: null });
+      return void Object.assign(p, { x: this.me.x, y: this.me.y, step: 0, way: null });
     if (this.cut) return;
+    // The second one keeps to the other side, a little further back.
+    const me = p.second ? { ...this.me, ...this.free(this.me.x - 26, this.me.y + 9) } : this.me;
     // He sits down, so whoever is with him does too, if there's a chair.
     if (me.sit && !me.sit.bed) {
       if (p.sit) return;
@@ -2634,7 +2681,7 @@ export class Town {
     p.hisLast = { x: me.x, y: me.y };
     p.keep = me.moving && gone < 300 ? (p.keep ? p.keep + (gone - p.keep) * Math.min(1, dt * 8) : gone) : 0;
     if (d < 15) {
-      p.side ||= this.free(me.x + 26, me.y + 6);
+      p.side ||= p.second ? { x: me.x, y: me.y } : this.free(me.x + 26, me.y + 6);
       this.walk(p, p.side, dt, 80);
       return;
     }
@@ -2823,7 +2870,7 @@ export class Town {
       if (b.life < 0) b.el.remove();
       return b.life >= 0;
     });
-    if (this.held || this.pending || this.cut || this.trip || this.night || this.feast || this.scene.state?.fight || this.scene.state?.iron || this.way?.met || (this.nextBubble -= dt) > 0)
+    if (this.held || this.pending || this.cut || this.trip || this.night || this.feast || (this.bike.on && this.company()) || this.scene.state?.fight || this.scene.state?.iron || this.way?.met || (this.nextBubble -= dt) > 0)
       return;
     this.nextBubble = 0.6;
     if (!this.script) this.script = this.pickScript();
@@ -2943,6 +2990,7 @@ export class Town {
     const dpr = window.devicePixelRatio || 1;
     const { clientWidth: vw, clientHeight: vh } = this.view.parentElement;
     this.boxW = vw;
+    this.small = vw < 800 || vh <= 500;
     const k = Math.max(
       1,
       Math.round(
@@ -2982,7 +3030,7 @@ export class Town {
     if (s.outdoor)
       return [
         clamp(x, w, s.w - w),
-        clamp(y, h - 40, 500 - h + foot + Math.max(0, iy)),
+        clamp(y, h - 40, 500 - h + foot + Math.max(0, iy) + (this.look?.low || 0)),
       ];
     // Under an open sky there is no dark round the edge of the room.
     if (s.sky) return [clamp(x, w, s.w - w), clamp(y, h, s.h - h + foot)];
@@ -3047,7 +3095,7 @@ export class Town {
   }
   loop(now) {
     this.frame = requestAnimationFrame((t) => this.loop(t));
-    const dt = Math.min(0.05, (now - this.last) / 1000);
+    const dt = Math.max(0, Math.min(0.05, (now - this.last) / 1000));
     this.last = now;
     this.update(dt);
     const [x, y] = this.aim();
@@ -3329,13 +3377,7 @@ export class Town {
       me.grip = null;
       list.push(this.gesturing(me, this.gait(me, LOPE)));
     } else if (this.mode === "play" && me.lying)
-      list.push({
-        img: (me.flat ||= turned(me.sheet.flat)),
-        x: me.x,
-        y: me.y + 6,
-        z: me.y,
-        shade: 44,
-      });
+      list.push(laidOut(me, this));
     else if (this.mode === "play") {
       const [dx, dy, down] = this.seated(me);
       const f = down ? 0 : this.gait(me, LOPE);
@@ -3379,9 +3421,10 @@ export class Town {
       if (!d.shade || d.x - ox < -80 || d.x - ox > this.w + 80) continue;
       const y = Math.round((d.shadeY ?? d.y) - oy);
       const w = Math.round(d.shade / 2 + 2);
+      const x = Math.round((d.shadeX ?? d.x) - ox);
       g.globalAlpha = 0.34;
-      g.fillRect(Math.round(d.x - ox) - w, y - 2, w * 2, 3);
-      g.fillRect(Math.round(d.x - ox) - w + 2, y - 3, w * 2 - 4, 5);
+      g.fillRect(x - w, y - 2, w * 2, 3);
+      g.fillRect(x - w + 2, y - 3, w * 2 - 4, 5);
     }
     g.globalAlpha = 1;
     shadows(g, list, this, ox, oy);
@@ -3517,9 +3560,14 @@ export class Town {
       };
     });
     const set = [];
+    // On a phone the mission box lies across the top, and nobody can read
+    // through it.
+    const [right, low, left] = this.corner.map((n) => n * this.css);
+    const under = (q) => (this.small && low && q.x + q.b.w / 2 > left && q.x - q.b.w / 2 < right ? low : 0);
     for (const q of list.sort((a, b) => b.y - a.y || b.b.life - a.b.life)) {
       const { b } = q;
-      let y = Math.max(q.y, b.h + 6);
+      const lid = under(q);
+      let y = Math.max(q.y, lid + b.h + 6);
       for (let again = true, n = 0; again && n < 6; n++) {
         again = false;
         for (const o of set)
@@ -3529,10 +3577,10 @@ export class Town {
           }
       }
       // No room left above: the older one has been read by now.
-      if (y - b.h < 0) {
+      if (y - b.h < lid) {
         const old = [q, ...set].sort((a, c) => a.b.life - c.b.life)[0];
         old.b.life = Math.min(old.b.life, 0.2);
-        y = b.h + 6;
+        y = lid + b.h + 6;
       }
       const up = q.y - y;
       b.up = b.up === undefined || up > b.up ? up : b.up + (up - b.up) * 0.18;
@@ -3714,14 +3762,7 @@ export class Town {
   }
   pose(p) {
     if (p.lying && p.asleep) return { img: bedded(p, this), x: p.x, y: p.y + 7, z: p.y + 4 };
-    if (p.lying)
-      return {
-        img: (p.flat ||= turned(p.sheet.flat)),
-        x: p.x,
-        y: p.y + 6,
-        z: p.y,
-        shade: 44,
-      };
+    if (p.lying) return laidOut(p, this);
     // On its rug: the same cat, with nobody to follow.
     if (p.id === "cat") {
       const c = (p.lives ||= { ...kitten(), still: 9, dir: 1, was: 1, at: this.time });
@@ -4206,7 +4247,7 @@ export class Town {
       g.drawImage(this.art.bang, p.x - 5 - ox, top - 14 - oy + bob);
     }
     for (const [id, s] of Object.entries(STOPS)) {
-      if (s.scene !== this.sceneId) continue;
+      if (s.scene !== this.sceneId || !this.due(id)) continue;
       const claim = id !== "mail" && id !== "photo";
       // They light up for somebody who has asked for them, or who is standing
       // in front of one. For the rest of the street it's just a street.

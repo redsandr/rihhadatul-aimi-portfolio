@@ -8,7 +8,7 @@ import { FILMS } from "../films.js";
 import { TABLES } from "../Friends.jsx";
 import { NEEDS } from "../lyusha.js";
 import { moment, nowPlaying, scores, themed } from "../music.js";
-import { replace } from "../progress.js";
+import { replace, VERSION } from "../progress.js";
 import { FRIEND } from "../prologue.js";
 import { airs, play, solo, soundbook } from "../sfx.js";
 import { folk } from "../talk.js";
@@ -16,6 +16,7 @@ import { KINDS as FOES } from "../town/foes.js";
 import { OUTINGS } from "../town/outing.js";
 import { KINDS as SKIES } from "../town/weather.js";
 import { kendali } from "./kendali.js";
+import { petarung } from "./petarung.js";
 import { all, finish, known, now, over, placeOf, stateAt } from "./langkah.js";
 import { dropPoint, fromCode, isCode, moments, points, remember, savePoint, toCode } from "./titik.js";
 import "./uji.css";
@@ -90,7 +91,7 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
   const state = () => {
     const { progress: g } = live.current;
     const { done, solved, receipts, track } = g;
-    return { done, solved, receipts, track, flags: [...t.flags], vars: { ...t.vars, at: { scene: t.sceneId, x: Math.round(t.me.x), y: Math.round(t.me.y) } } };
+    return { v: VERSION, done, solved, receipts, track, flags: [...t.flags], vars: { ...t.vars, at: { scene: t.sceneId, x: Math.round(t.me.x), y: Math.round(t.me.y) } } };
   };
   const snapshot = (why) => {
     const s = state();
@@ -200,7 +201,7 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
         picks: [
           ["Datangkan", () => (box.bring(id), (box.chosen = id))],
           ["Bicara", () => show(`npc:${id}`)],
-          id !== "cat" && [box.pal === id ? "Berhenti ikut" : "Ajak jalan", () => (box.pal === id ? box.send(id) : box.walk(id)), box.pal === id],
+          id !== "cat" && [box.pals.includes(id) ? "Berhenti ikut" : "Ajak jalan", () => (box.pals.includes(id) ? box.send(id) : box.walk(id)), box.pals.includes(id)],
           ["Taruh di…", () => ((box.drop = box.chosen = id), setSaid(`Ketuk tempatnya untuk ${nameOf(id)}.`))],
           id !== "cat" && ["Suruh pergi", () => box.send(id)],
         ].filter(Boolean),
@@ -221,6 +222,14 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
 
     add("Lawan", "Sebas tidak bisa kalah", "", null, { words: "kebal god", picks: [["Mati", () => (box.safe = false), !box.safe], ["Nyala", () => (box.safe = true), box.safe]] });
     add("Lawan", "Sekali pukul kalah", "", null, { words: "lemah", picks: [["Mati", () => (box.weak = false), !box.weak], ["Nyala", () => (box.weak = true), box.weak]] });
+    add("Lawan", "Pemain otomatis", "Dia yang memukul, menangkis, dan mengelak. Lengah berarti sering terlambat.", null, {
+      words: "auto bot petarung",
+      picks: [["Mati", null], ["Rapi", 0], ["Lengah", 0.5]].map(([n, slip]) => [n, () => {
+        box.auto?.off();
+        box.auto = slip === null ? null : Object.assign(petarung(t, { slip }), { slip });
+      }, slip === null ? !box.auto : box.auto?.slip === slip]),
+    });
+    add("Lawan", "Beri satu plester", "Tombol Plaster muncul saat luka", () => t.give("plaster"), { words: "obat perawat" });
     add("Lawan", "Hentikan pertarungan", "", box.calmDown);
     const foes = (box.foes ||= []);
     add("Lawan", foes.length ? `Susunan: ${foes.map((k) => FOE[k] || k).join(", ")}` : "Susun lawan sendiri", "Muncul di sekitar Sebas, di mana pun ia berdiri", null, {
@@ -233,7 +242,7 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
     });
     for (const k of Object.keys(FOES)) add("Lawan", `Lawan satu: ${FOE[k] || k}`, k, () => box.fight([k]), { words: "musuh" });
     add("Lawan", "Lawan kawanan", "2 anjing hutan dan pelari", () => box.fight(["hound", "hound", "runner"]), { words: "pack serigala" });
-    add("Lawan", "Lawan penunggang, berdua Ciri", "Duel", () => box.fight([], "duel"), { words: "rider bos" });
+    add("Lawan", "Lawan sang penunggang, berdua Ciri", "Duel", () => box.fight([], "duel"), { words: "rider bos" });
 
     // Gang Belakang: siapa di rumah, jemuran, dan meja panjang.
     const upstairs = (x, y, then) => () => {
@@ -408,7 +417,7 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
   };
 
   const q = text.trim().toLowerCase();
-  const found = useMemo(() => (open && playing ? lines() : []), [open, playing, tab, q, t?.sceneId, said, box.chosen, box.pal, box.weather, box.hour, box.safe, box.weak, box.foes?.length, progress.flags, progress.vars, nowPlaying()]);
+  const found = useMemo(() => (open && playing ? lines() : []), [open, playing, tab, q, t?.sceneId, said, box.chosen, box.pals.length, box.weather, box.hour, box.safe, box.weak, box.foes?.length, progress.flags, progress.vars, nowPlaying()]);
   const words = q.replace(/^#/, "").split(/\s+/).filter(Boolean);
   let rows = [];
   let grouped = false;

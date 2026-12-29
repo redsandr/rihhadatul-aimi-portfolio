@@ -1,12 +1,15 @@
 // The longer missions: Ciri's way home, a seat at the warung, and what the
 // neighbours ask for once they know Sebas says yes.
-import { more, seatQuest, watchQuest } from "./arcs.js";
+import { PAID, served } from "./antre.js";
+import { late } from "./pace.js";
+import { more, watchQuest } from "./arcs.js";
 import { guestQuests } from "./guests.js";
 import { DROPS, PAGES_LOST } from "./town/jobs.js";
 import { FINDS } from "./town/wilds.js";
 
 const f = (id) => (p) => p.flags.has(id);
 const all = (ids) => (p) => ids.every((id) => p.flags.has(id));
+const either = (...ids) => (p) => ids.some((id) => p.flags.has(id));
 const some = (ids) => (p) => [
   ids.filter((id) => p.flags.has(id)).length,
   ids.length,
@@ -26,16 +29,25 @@ const ask = (text, npc, flag, scene) => ({
   at: { npc, ...(scene && { scene }) },
   done: f(flag),
 });
-const claims = (n) => (p) => p.done.size >= n;
+const claims = late;
 const mapped = f("has-map");
+// What there is to do before leaving, for somebody who hasn't left yet.
+const gone = (flag) => either(flag, "in-crossroad", "r3");
 
 // ------------------------------------------------------------- walking along
 // Who walks with Sebas, when, and in which places they can follow him.
 const between = (a, z) => (flags) => flags.has(a) && !flags.has(z);
-const toOak = between("r2", "r4-met");
-const again = between("r6-on", "r6-won");
+const toOak = between("prep-go", "r4-met");
+// Out of the wood together, and once more to look.
+const again = (flags) => between("r6-on", "r6-home")(flags) || between("r6-ask", "r6")(flags);
 const evening = (flags, vars) => vars?.with === "theresa" && !Number(vars.fri) && !toOak(flags) && !again(flags);
 export const PAL = [
+  // He knows the doors, she knows what to do with a hole in the air.
+  {
+    id: "ciri",
+    scenes: ["street", "lane", "archive", "gallery"],
+    when: between("ciri-met", "case-ciri"),
+  },
   // Through the box she comes along, and in the fight she moves on her own.
   {
     id: "ciri",
@@ -50,10 +62,18 @@ export const PAL = [
     // In a fight she moves on her own.
     off: (s) => Boolean(s.fight || s.saved),
   },
+  { id: "ciri", scenes: ["hill"], when: toOak },
   {
     id: "theresa",
     scenes: ["street", "lane", "home", "archive", "warung", "gallery", "crossroad", "hill"],
     when: evening,
+  },
+  // The way out and the way back in: she wants to see the patient herself.
+  {
+    id: "nurse",
+    scenes: ["street", "lane", "crossroad", "forest"],
+    // She stays with the patient while he's at the pond, and leaves by herself.
+    when: (flags) => between("r5-nurse", "r5-plaster")(flags) && !["wt-1", "r6-on"].some((id) => flags.has(id)) && !(flags.has("r5-tend") && !flags.has("r5-water") && !flags.has("r5")),
   },
 ];
 
@@ -64,16 +84,29 @@ const walkHome = [
     from: "Ciri, 1 of 6",
     needs: "ciri",
     brief:
-      "She said nobody ever asks if she’s eaten. The cook has a table now. I’m asking.",
+      "Nobody ever asks her if she’s eaten. The cook has a table. I’m asking.",
     steps: [
-      ask("Invite Ciri to eat satay", "ciri", "r1-on", "street"),
-      ask("Order for two from the satay cook", "cook", "r1-plates", "street"),
+      ask("Ask Ciri if she’s hungry", "ciri", "r1-on", "street"),
       {
-        text: "Sit down next to her",
+        text: "Sit down next to her at the stall",
         at: { scene: "street", prop: "supper" },
-        done: f("r1-sit"),
+        done: either("r1-sit", "r1"),
+      },
+      {
+        text: "Fetch the broth from the stall",
+        at: (p) => ({ scene: "street", prop: p.flags.has("r1-bowl") ? "supper" : "broth" }),
+        done: either("r1-broth", "r1"),
       },
       ask("Eat, and talk", "ciri", "r1", "street"),
+      ask("See what the cook wants", "cook", "sa-on", "street"),
+      {
+        text: "Take the three portions to the queue by the lamp post",
+        at: (p) => ({ scene: "street", npc: PAID.find((id) => !p.flags.has(`q-${id}`)) }),
+        count: some(PAID.map((id) => `q-${id}`)),
+        done: (p) => served(p.flags),
+      },
+      ask("Tell Ciri about the queue", "ciri", "sa-1", "street"),
+      ask("Somebody has seen the sword. Stand between them", "ciri", "sa", "street"),
     ],
   },
   {
@@ -82,11 +115,17 @@ const walkHome = [
     from: "Ciri, 2 of 6",
     needs: "r1",
     brief:
-      "There’s a forest past the last lamp, and her way home is in it. There used to be a map. The town has been using it for other things.",
+      "She needs somewhere far from the lamps. There’s a forest past the last one, and there used to be a map. The town has been using it for other things.",
     steps: [
-      ask("Ask Ciri where she needs to go", "ciri", "r2-on", "street"),
+      ask("Talk to Ciri", "ciri", "r2-on", "street"),
+      { ...ask("Ask the archivist about the old map", "archivist", "m-1", "archive"), done: either("m-1", "has-map") },
       {
-        text: "Find three pieces of the old map: the archive, the warung, the fisherman",
+        text: "Look at the three typed answers, for the archivist",
+        at: { stop: "rag" },
+        done: (p) => p.done.has("rag") || p.flags.has("has-map"),
+      },
+      {
+        text: "Find the other two pieces: the warung, the fisherman",
         at: seek([
           ["m-1", { scene: "archive", npc: "archivist" }],
           ["m-2", where["m-2"]],
@@ -96,11 +135,11 @@ const walkHome = [
         done: all(["m-1", "m-2", "m-3"]),
       },
       {
-        text: "Put the map back together",
-        at: { open: "mapfix" },
+        text: "Put the pieces together with Ciri",
+        at: { scene: "street", npc: "ciri" },
         done: mapped,
       },
-      ask("Show Ciri the map", "ciri", "r2", "street"),
+      ask("Look at it with Ciri", "ciri", "r2", "street"),
     ],
   },
   {
@@ -111,10 +150,23 @@ const walkHome = [
     brief:
       "Past the last lamp post, together. The map says there’s a crossroad. It says nothing about who’s been playing with the signs.",
     steps: [
+      { ...ask("Look at the map with Ciri", "ciri", "prep-on", "street"), done: gone("prep-on") },
+      { ...ask("Tell Theresa where I’m going", "theresa", "prep-th", "mill"), done: gone("prep-th") },
+      { ...ask("Go to Ciri when you’re ready to leave", "ciri", "prep-go", "street"), done: gone("prep-go") },
       {
         text: "Walk out of town, past the flats, with Ciri",
         at: { scene: "crossroad" },
         done: f("in-crossroad"),
+      },
+      {
+        text: "Read the signpost",
+        at: { scene: "crossroad", x: 430, y: 286 },
+        done: either("r3-lost", "r3-sign"),
+      },
+      {
+        text: "Go up the hill with Ciri, and see which road is which",
+        at: { scene: "hill", x: 320, y: 262 },
+        done: either("r3-hill", "r3-sign"),
       },
       {
         text: "Turn the arms of the signpost the right way",
@@ -141,10 +193,20 @@ const walkHome = [
       {
         text: "Follow the path to the old oak",
         at: { scene: "forest", x: 430, y: 412 },
+        done: either("r4-turn", "r4-met"),
+      },
+      {
+        text: "Go back the way you came",
+        at: { scene: "forest", x: 426, y: 640 },
+        done: either("r4-cut", "r4-met"),
+      },
+      {
+        text: "Get to the open ground by the oak",
+        at: { scene: "forest", x: 430, y: 412 },
         done: f("r4-met"),
       },
       {
-        text: "Stand with her against the rider",
+        text: "Stay on your feet, and get out of there",
         at: { scene: "forest", x: 430, y: 412 },
         done: f("r4-down"),
       },
@@ -153,65 +215,90 @@ const walkHome = [
   },
   {
     id: "r5",
-    title: "What silver won’t do",
+    title: "Somebody who knows how",
     from: "Ciri, 5 of 6",
     needs: "r4",
     brief:
-      "Silver is for monsters. There’s a man inside that armour, and iron is for men. She needs medicine, and she needs the other sword.",
+      "I can carry her as far as a tent. I can’t mend ribs. There’s somebody on my street who does that every night.",
     steps: [
+      ask("Ask the nurse to come", "nurse", "r5-nurse", "street"),
+      ask("Get fresh turmeric from the satay cook", "cook", "r5-kunyit", "street"),
+      ask("Ask Theresa for clean cloth, and for iron", "theresa", "r5-iron", "mill"),
       {
-        ...gather(
-          "Gather yarrow, birch resin, honey and turmeric",
-          ["r5-yarrow", "r5-resin", "r5-honey"],
-          [["r5-kunyit", { scene: "street", npc: "cook" }]],
-        ),
+        text: "Get the nurse to the end of the road. It’s faster on the motorbike",
+        at: { bike: true, to: [1400, 322] },
+        done: either("r5-ride", "r5-tend", "r5"),
       },
-      ask("Ask Theresa about an iron sword", "theresa", "r5-iron", "mill"),
-      ask("Bring it all to Ciri’s camp", "ciri", "r5", "forest"),
+      { ...ask("Take the nurse to Ciri’s camp", "ciri", "r5-tend", "forest"), done: either("r5-tend", "r5") },
+      {
+        text: "Fetch water from the pond, and boil it",
+        at: (p) => ({ scene: "forest", ...(p.flags.has("kem-fill") ? { x: 688, y: 236 } : p.flags.has("kem-pot") ? { x: 256, y: 541 } : { x: 744, y: 244 }) }),
+        done: either("r5-water", "r5-tended", "r5"),
+      },
+      ask("See to her arm, and sit with her", "ciri", "r5", "forest"),
     ],
   },
   {
     id: "r6",
-    title: "Iron",
+    title: "The walk back",
     from: "Ciri, 6 of 6",
     needs: "r5",
     scare: 1,
     brief:
-      "Same oak, same rider. This time she has the right sword, and I have hers.",
+      "A tent isn’t a bed. We’re going back to town, slowly, and she’s holding on to my arm and pretending she isn’t.",
     steps: [
-      ask("Tell Ciri you’re ready", "ciri", "r6-on", "forest"),
+      { ...ask("Learn one thing from Ciri, sitting down", "ciri", "r6-parry", "forest"), done: either("r6-parry", "r6-on") },
+      ask("Ask Ciri if she can walk", "ciri", "r6-on", "forest"),
       {
-        text: "Go back to the oak and finish it together",
+        text: "Walk back to town with Ciri",
         at: { scene: "forest", x: 430, y: 412 },
         done: f("r6-won"),
       },
-      ask("Talk to the man in the armour", "rider", "r6-rider", "forest"),
+      ask("See to the man by the path", "rider", "r6-rider", "forest"),
       {
-        text: "Sit by the fire with Ciri",
-        at: { scene: "forest", x: 710, y: 256 },
-        done: f("r6"),
+        text: "Walk both of them home",
+        at: { scene: "forest", x: 430, y: 500 },
+        done: either("r6-home", "r6"),
       },
+      {
+        text: "Eat something at the stall, with everybody",
+        at: { scene: "street", x: 940, y: 404 },
+        done: either("sp3", "r6-ask", "r6"),
+      },
+      { ...ask("Talk to Ciri", "ciri", "r6-ask", "street"), done: either("r6-ask", "r6") },
+      {
+        text: "Walk back up to the camp with her",
+        at: { scene: "forest", x: 670, y: 256 },
+        done: either("r6-told", "r6"),
+      },
+      { text: "See her off", at: { scene: "forest", x: 600, y: 246 }, done: f("r6") },
     ],
   },
 ];
 // In the order they happen, counted here so nobody has to count by hand.
 const road = Object.fromEntries(walkHome.map((q) => [q.id, q]));
-road.r2.needs = "sa";
-// The map, then a loud evening with everybody, and only then the wood.
-road.r3.needs = "sp2";
+// The map, a coffee, a loud evening with everybody, and only then the wood.
+road.r3.needs = "tins";
 road.r6.needs = "wt";
-export const journey = [road.r1, seatQuest, road.r2, road.r3, road.r4, road.r5, watchQuest, road.r6]
+export const journey = [road.r1, road.r2, road.r3, road.r4, road.r5, watchQuest, road.r6]
   .map((q, i, all) => ({ ...q, from: `Ciri, ${i + 1} of ${all.length}`, chain: true }));
 
 export const seat = {
   id: "w1",
   title: "A seat at the warung",
   from: "Sebastian",
-  needs: "seb",
+  needs: "r2",
   chain: true,
+  // Until they have talked he is only somebody at the end of the road.
+  before: {
+    title: "The man in the long coat",
+    brief: "He sat down when I asked him to. Then he gave his broth away and went back to the end of the road.",
+    step: "See how he’s doing, at the far end of the road",
+  },
   brief:
     "Two Sebastians, one street, and he’s walking towards the coffee as if somebody ordered him to rest.",
   steps: [
+    { ...ask("Talk to the man at the end of the road", "sebastian", "w1-go", "street"), done: either("w1-go", "w1-in") },
     {
       text: "Walk with Sebastian to the warung kopi",
       at: { scene: "warung" },
@@ -223,6 +310,11 @@ export const seat = {
       done: f("w1-sit"),
     },
     ask("Talk, for once about nothing", "sebastian", "w1", "warung"),
+    {
+      text: "Listen to the four at the next table",
+      at: { stop: "cognifi" },
+      done: (p) => p.done.has("cognifi") || ["case-seb", "t2", "r3"].some((id) => p.flags.has(id)),
+    },
   ],
 };
 
@@ -235,7 +327,7 @@ export const favours = [
     id: "gr",
     title: "Ten for the lady",
     from: "The satay cook",
-    open: claims(1),
+    open: (p) => claims(1)(p) && p.flags.has("sa"),
     brief:
       "Rush hour, one pair of hands, and a nephew with a fever. He’s handing me the tongs.",
     steps: [
@@ -496,13 +588,13 @@ export const favours = [
   {
     id: "pk",
     title: "The last of the hounds",
-    from: "The man who was cold",
+    from: "The postman",
     needs: "r6",
     scare: 1,
     brief:
-      "He’s awake, but what ran beside him is still running. Silver works on those. Ciri left hers with me.",
+      "The rider’s gone, and his hounds aren’t. They’re between a postman and half of his round. Ciri left her silver with me.",
     steps: [
-      ask("Talk to the man at the crossroad", "rider", "pk-on", "crossroad"),
+      ask("Talk to the postman at the crossroad", "rider", "pk-on", "crossroad"),
       {
         text: "Face the hounds at the old oak",
         at: { scene: "forest", x: 430, y: 412 },

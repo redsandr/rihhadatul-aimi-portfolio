@@ -11,7 +11,9 @@ const Picture = ({ thing }) => (
 // Everything he was given, and whose hands it came from.
 const POCKETS = [
   ["sate", "sate", "Two sticks, wrapped tight", "From Bang Zul. Something to eat when a fight goes badly. Press Eat."],
+  ["bread", "bread", "Theresa’s bread", "The heel of the loaf. Something to eat when a fight goes badly. Press Eat."],
   ["whiskas", "whiskas", "Whiskas, ocean fish", "For the red bowl at home."],
+  ["plaster", "plaster", "A plaster, with a star on it", "From the nurse. It goes on first, and then I carry on. In a fight, press Plaster."],
   ["fishmeal", "fishball", "A fish ball, from Lyusha", "Something to eat when a fight goes badly. Press Eat."],
 ];
 export default function Bag({ flags, vars, seen, onSeen, receipts, count }) {

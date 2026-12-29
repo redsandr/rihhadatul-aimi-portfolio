@@ -3,9 +3,62 @@
 import { W, glow } from "./drawing.js";
 import { closeness, friends } from "./bonds.js";
 import { place, reel } from "./place.js";
+import { paper } from "./town/kamis/surat.js";
+import { own, wide } from "./town/rabu/layar.js";
+import { tear } from "./town/sobek.js";
 
 const at = (set) => (b, k, t, art) => place(b, art, typeof set === "function" ? set(art, t) : set, t, art.voice);
 const film = (title, more, ...parts) => ({ title, ...more, shots: (art) => parts.flatMap((p) => (typeof p === "function" && !p.draw ? p(art) : p)).filter(Boolean) });
+
+// -------------------------------------------------------------- out of the air
+// Before the cat got out. It's the same lamp post, and the same hole in the air
+// that opens anywhere she comes through.
+const HOLE = { x: 626, y: 320 };
+let holes = null;
+const landing = at((art, t) => {
+  const s = art.step;
+  const drop = s === 1 ? Math.max(0, 1 - Math.max(0, t - 0.8) / 0.34) : 0;
+  const open = s === 0 ? 0 : s === 1 ? Math.min(1, t / 0.7) : s === 2 ? Math.max(0, 1 - t / 1.4) : 0;
+  return {
+    at: ["street", 628, 296], zoom: 2, hour: "night",
+    cast: [
+      s > 0 && (s > 1 || t > 0.8) && { id: "ciri", x: 626, y: 330, face: s > 2 ? "right" : "down", mood: s === 1 ? "worried" : s === 2 ? "surprised" : "calm", lift: Math.round((drop * drop) * 44) },
+      { id: "guard", x: 588, y: 326, face: s ? "right" : "down", mood: s > 1 ? "scared" : "calm" },
+      { id: "courier", x: 663, y: 328, face: s ? "left" : "right", mood: s ? "surprised" : "happy" },
+    ],
+    over: (b, now, [ox, oy, zoom]) => {
+      if (open <= 0) return;
+      holes ||= [tear(0), tear(1), tear(2)];
+      const img = holes[art.still ? 0 : Math.floor(t * 6) % 3];
+      const h = Math.max(2, Math.round(img.height * open));
+      const { g } = b;
+      g.save();
+      g.scale(zoom, zoom);
+      g.globalAlpha = s === 2 ? 0.9 : 0.95;
+      g.drawImage(img, Math.round(HOLE.x - ox - img.width / 2), Math.round(HOLE.y - oy - 30 - h / 2), img.width, h);
+      g.restore();
+    },
+  };
+});
+const fell = film("Out of the air", { end: "Back to the street", music: "" },
+  reel(landing, `
+    ciri: [calm] It was earlier tonight. Before your cat.
+    ciri: [calm] I’d been running, and I jumped without looking. I do that.
+    ~ static
+    = 1
+    @quiet 2.2
+    ~ land
+    = 2
+    ciri: [surprised] ... Lamps?
+    guard: [scared] Halt! ... Madam. Were you on the ROOF?
+    ciri: [calm] In a way.
+    guard: [worried] I’m going to write “roof”.
+    = 3
+    courier: [excited] Did you SEE that? She came down with NO parachute! What’s your delivery time?
+    ciri: [curious] I don’t know what any of those words are.
+    (Neither of them came any closer. She stood by the notice board, because it was the only thing with writing on it.)
+    ciri: [calm] And then a cat went past and yawned at me. And then you did. Without the yawn.`),
+);
 
 // ------------------------------------------------------------- nobody home
 const bed = at({ at: ["home", 420, 252], zoom: 2, hour: "dark", lamps: 0.35, cast: [{ id: "sebas", x: 460, y: 290, sit: true, above: 40, mood: "sad" }] });
@@ -19,16 +72,16 @@ const doorway = (id, mood, more = []) => at((art) => ({
 }));
 const knocks = film("Nobody home", { end: "Go out", skip: "Skip", music: "" },
   reel(bed, `
-    (I put the sword up by the door. Next to the umbrella.)
+    (I put the sword up by the door, where I’d see it.)
     > I’m going to sit down for a minute.
     @quiet 3
-    (It was a long minute. I heard the last bus, and then I heard it again.)
+    (It was a long minute. I could hear the stall from here. Then I couldn’t.)
     ~ knock
     > ... I’m not in.`),
   reel(doorway("cook", "worried"), `
     = 1
     cook: [worried] You ARE in. I can hear you being quiet.
-    cook: [shy] You didn’t come at ten past two. I burned four sticks looking at your window.
+    cook: [shy] You walked straight past me. I burned four sticks looking at your window.
     ? I’m not hungry. => cook: [warm] I know. It’s not for hungry. It’s for the table.
     ? I should’ve said something. => cook: [calm] You’re allowed not to. I’m allowed to knock.
     (He left ten sticks on the stove. He’d put the extra sauce in a separate bag, so nothing would go soft.)`),
@@ -65,52 +118,36 @@ const knocks = film("Nobody home", { end: "Go out", skip: "Skip", music: "" },
 );
 
 // ---------------------------------------------------------- read it out loud
-const reading = at((art) => ({
-  at: ["street", 884, 362], zoom: 2, hour: "night",
-  cast: [
-    { id: "ashley", x: 850, y: 400, face: "down", mood: art.step > 1 ? "sad" : "smug" },
-    { id: "andrew", x: 820, y: 404, face: "right", mood: "tired" },
-    { id: "ciri", x: 896, y: 388, sit: true, mood: "calm" },
-    { id: "sebas", x: 942, y: 402, face: "left", mood: "scared" },
-    { id: "cook", x: 760, y: 396, mood: "calm" },
-  ],
-}));
+// Only the paper. Everything else about it happens at the table: town/surat.js.
+// The date has been changed so often that there’s hardly any room left for one.
+const AGAIN = [[76, 16], [76, 28], [76, 40], [204, 54], [204, 66], [204, 78], [204, 90], [204, 102], [130, 103], [76, 103]];
 const dates = (b, k, t, art) => {
+  const { g } = b;
+  // Up from the middle of it, to the corner where the date goes.
+  const up = art.still || art.step ? 1 : Math.min(1, Math.max(0, (t - 0.4) / 1.8));
+  const y = 12 - Math.round(76 * (1 - up * up * (3 - 2 * up)));
   b.r(0, 0, W, 180, "#3a2a2c");
   glow(b, 160, 60, 200, "255,190,120", 0.24);
-  b.r(62, 14, 200, 170, "#17111d").r(60, 12, 200, 170, "#fff7e4").r(60, 12, 200, 2, "#ffffff");
-  for (let i = 0; i < 8; i++) b.r(76, 104 + i * 9, 158 - ((i * 23) % 50), 1, "#b99a76");
-  // Eleven Thursdays, each of them changed by hand.
-  const n = art.still ? 11 : Math.min(11, Math.floor(t * 1.5));
-  for (let i = 0; i < 11; i++) {
-    const [x, y] = [78 + (i % 4) * 45, 26 + Math.floor(i / 4) * 21];
-    if (i > n) continue;
-    b.text("Thursday", x + 17, y, 9, "#33466e");
-    if (i < n) b.line(x - 4, y + 8, x + 38, y + 5, "#a8352a", 2);
-  }
+  const img = paper();
+  b.r(58, y + 2, img.width * 2, img.height * 2, "#17111d");
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 56, y, img.width * 2, img.height * 2);
+  const pen = own({}, g);
+  const long = wide("Thursday", 13);
+  // The one in the corner was the first.
+  b.line(248 - long * 2, y + 27, 250, y + 19, "#a8352a", 2);
+  AGAIN.forEach(([x, up], i) => {
+    pen.text("Thursday", x, y + up - 12, 13, "#33466e", "left");
+    if (i < AGAIN.length - 1) b.line(x - 2, y + up - 4, x + long + 1, y + up - 7, "#a8352a", 1);
+  });
 };
-const aloud = film("Read it out loud", { end: "Take it back" },
-  reel(reading, `
-    ashley: [smug] You dropped your jacket. It had POST in it.
-    > Ashley. Give it here.
-    andrew: [tired] Leyley. It’s got an address on it. It isn’t yours.
-    ashley: [excited] “Dear Sir or Madam!” Oh, it’s a GOOD one! “I am writing to apply...” He’s APPLYING! He’s got a TIE in here somewhere!
-    cook: [happy] Louder! I can’t hear over the coals!
-    ashley: [laughing] “...with great attention to detail.” Nobody’s ever been this polite to anybody! “I would be able to start on...”
-    = 2
-    @quiet 2`),
+const aloud = film("Read it out loud", { end: "Look up" },
   reel(dates, `
-    ashley: “... Thursday.”
-    ashley: “Thursday.” It’s crossed out. “Thursday.” That one, too. They’re all...
-    (She counted them. Not out loud.)`),
-  reel(reading, `
-    = 2
-    (Nobody turned a stick.)
-    ashley: [shy] ... It’s a boring letter. I was just doing the voice.
-    (She folded it on the old folds, very exactly, and held it out.)
-    ? It’s fine. It’s a draft. => ashley: [calm] Yeah. I’ve got a door like that.
-    ? Say nothing. => andrew: [calm] Come on, Ash. ... Sorry, Sebas.
-    (Ciri had stopped eating. She was looking at my pocket. She didn’t ask.)`),
+    ashley: [laughing] “... THURSDAY!”
+    = 1
+    ashley: [curious] It’s crossed out. “Thursday.” That’s crossed out as well.
+    ashley: [calm] “Thursday.” “Thursday.” “Thurs...”
+    @quiet 2.4`),
 );
 
 // ------------------------------------------------------------- until morning
@@ -197,7 +234,7 @@ const EATEN = {
   archivist: ["[shy] I closed early. I’ve never closed early.", "[happy] Is this what people do? Visit?"],
   keeper: ["[angry] I’ve walked past a BUS to get here. No.", "[warm] Eleven’s in your flowerpot, by the way."],
   stars: ["[surprised] It’s light out. I don’t usually eat when it’s light.", "[shy] I named one after your window. I thought you should know."],
-  rider: ["[warm] I had a biscuit. At the ninth door. They were very kind about it.", "[happy] And I have a letter for you. It’s only two days late."],
+  rider: ["[warm] I had a biscuit. At the ninth door. They were very kind about it.", "[happy] And I have a letter for you. It is only two days late."],
 };
 const lastKnock = {
   title: "Somebody at the door",
@@ -226,4 +263,4 @@ const lastKnock = {
     return s;
   },
 };
-export const middle = { knocks, aloud, vigil, torch, knock: lastKnock };
+export const middle = { fell, knocks, aloud, vigil, torch, knock: lastKnock };

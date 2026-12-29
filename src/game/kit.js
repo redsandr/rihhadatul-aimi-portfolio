@@ -4,6 +4,7 @@
 //   what   said once, when he gets it, and written on the thing in his bag
 //   gives  what the rest of the game asks about
 const LESSONS = [
+  { id: "parry", flag: "r6-parry", from: "Ciri", title: "Just before it lands", what: "I’ve got a little longer to turn a blow aside, and then it goes past me.", gives: { timely: 1 } },
   { id: "feet", flag: "gl-1", from: "Guts", title: "Bend your knees", what: "I don’t get thrown as far, and I’m ready again sooner after a third blow.", gives: { feet: 1 } },
   { id: "wind", flag: "gl-2", from: "Guts", title: "Stay where you are", what: "One more breath for getting out of the way.", gives: { breath: 1 } },
   { id: "brace", flag: "gl-3", from: "Guts", title: "One finger", what: "If I stand still and don’t swing, I can take one blow and stay up. Then I need a moment.", gives: { brace: 1 } },

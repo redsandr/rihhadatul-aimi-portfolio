@@ -351,7 +351,7 @@ export function shadows(g, list, town, ox, oy) {
   for (const d of list) {
     if (!d.img) continue;
     const { width: w, height: h } = d.img;
-    if (!d.shade || d.shade > 30 || h < 36 || w > 200 || h > 150 || d.size || d.ghost !== undefined) continue;
+    if (!d.shade || d.shade > 30 || d.shadeX !== undefined || h < 36 || w > 200 || h > 150 || d.size || d.ghost !== undefined) continue;
     const [x, y] = [d.x, d.shadeY ?? d.y];
     if (x < ox - 60 || x > ox + town.w + 60) continue;
     const casts = castsAt(scene.lights, scene.state, x, y).map(([a, b, long, k]) => [a, b, long, k * (1 - day)]);

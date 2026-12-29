@@ -555,10 +555,6 @@ export function warning(h, { loop, dot }, time) {
   const cold = KINDS[h.kind].ash === "#bfe6ff" || h.kind === "runner";
   const hot = cold ? "#bfe6ff" : "#ff8a5c";
   const [x, y] = [h.x, h.y];
-  if (h.mode === "tell" && !h.fake) {
-    const top = { clerk: 98, difference: 134, screen: 92, ghost: 94, alpha: 58 }[h.kind] || 44;
-    for (let i = 0; i < 7; i++) if (i !== 5) dot(x, y - top + i * 2, 3, "#ffe3a6", 1);
-  }
   if (h.mode === "tell" && /clerk|difference/.test(h.kind)) {
     const reach = h.kind === "clerk" ? 76 : 96;
     for (let a = -1.45; a <= 1.45; a += 0.09) dot(x + Math.cos(a) * reach * h.dir, y + (Math.sin(a) * reach) / 1.5, 2, hot, h.fake ? 0.2 : 0.75);

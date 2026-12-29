@@ -12,6 +12,9 @@ export const parcels = (flags, what = "w") => {
   return n;
 };
 
+// Food that somebody hands over in the middle of a talk really goes in the bag.
+export const PACKED = { "prep-th": "bread" };
+
 const WOOD = ["#49332f", "#785044", "#a87556", "#c9946a"];
 const STEEL = ["#3d4155", "#5f6679", "#8b91a0", "#c9d6e2"];
 const GOLD = ["#8a6330", "#c4a05a", "#ffcf86"];
@@ -24,6 +27,13 @@ const ART = {
   cigarette: (b) => {
     b.line(5, 19, 18, 12, PAPER[2], 3).line(18, 12, 23, 9, "#c9946a", 3);
     b.r(4, 19, 3, 3, RED[2]).r(4, 14, 1, 3, "#8b91a0").r(5, 10, 1, 3, "#8b91a0").r(4, 7, 1, 2, "#8b91a0");
+  },
+  tins: (b) => {
+    b.r(9, 2, 10, 2, STEEL[1]).r(6, 4, 2, 21, STEEL[1]).r(20, 4, 2, 21, STEEL[1]);
+    [["#efeae0", "#cfc9bb"], ["#6f9a78", "#4d7458"], ["#5f86b8", "#42618c"]].forEach(([a, d], n) => {
+      const h = n === 2 ? 8 : 6;
+      b.r(7, 5 + n * 6, 14, h, "#1d1724").r(8, 6 + n * 6, 12, h - 2, a).r(8, 4 + n * 6 + h - 1, 12, 1, d).r(17, 7 + n * 6, 2, h - 3, d);
+    });
   },
   sword: (b) => {
     b.line(6, 21, 21, 4, STEEL[3], 3).line(7, 21, 21, 5, "#ffffff", 1);
@@ -70,6 +80,7 @@ const ART = {
     b.r(6, 4, 16, 21, "#7d58a6").r(6, 4, 3, 21, "#a884cc").r(19, 4, 3, 21, "#5b3f7d").r(6, 3, 16, 2, "#e9e6ee").r(6, 5, 16, 1, "#5b3f7d");
     b.ell(14, 13, 5, 3, PAPER[2]).r(18, 11, 3, 2, PAPER[2]).r(18, 14, 3, 2, PAPER[2]).r(11, 12, 1, 1, "#5b3f7d").r(9, 20, 10, 2, PAPER[1]);
   },
+  plaster: (b) => b.r(3, 9, 22, 11, "#1d1724").r(4, 10, 20, 9, "#f0e6d0").r(10, 10, 8, 9, "#e2c9a4").r(13, 11, 2, 7, "#e0a04c").r(11, 13, 6, 2, "#e0a04c").r(12, 15, 4, 1, "#e0a04c"),
   fishball: (b) => b.ell(14, 15, 8, 7, "#8a5f42").ell(14, 14, 8, 7, "#c99a68").ell(12, 12, 4, 3, "#f0d3a0").r(17, 17, 2, 1, "#8a5f42").r(10, 18, 2, 1, "#8a5f42"),
   leaf: (b) => {
     b.spans(14, 4, [2, 4, 7, 9, 11, 12, 12, 12, 11, 11, 10, 8, 6, 4], GREEN[1]).r(13, 5, 1, 19, GREEN[2]).line(13, 12, 9, 9, GREEN[2]).line(14, 14, 18, 11, GREEN[2]).r(13, 18, 2, 6, GREEN[0]);
@@ -131,6 +142,11 @@ const ART = {
   umbrella: (b) => b.spans(14, 5, [4, 10, 15, 19, 21, 23, 24], STEEL[1]).r(6, 8, 8, 1, STEEL[2]).r(13, 12, 2, 11, WOOD[1]).r(10, 22, 5, 2, WOOD[1]),
   zulplate: (b) => {
     b.ell(14, 15, 11, 6, "#8b91a0").ell(14, 14, 11, 6, "#dfe6ee").ell(14, 14, 7, 3, "#c9d6e2").ell(14, 14, 6, 2, "#eef4f8").r(23, 11, 2, 2, "#8b91a0");
+  },
+  bread: (b) => {
+    b.ell(14, 16, 11, 7, "#785044").ell(14, 15, 10, 6, "#a87556").ell(13, 13, 7, 3, "#c9946a");
+    for (const x of [8, 13, 18]) b.line(x, 14, x + 3, 10, "#e7c99a");
+    b.r(22, 12, 3, 7, "#f2e4c4").r(22, 13, 2, 5, "#fff6e0");
   },
   sate: (b) => {
     for (const y of [8, 14, 20]) {
@@ -218,7 +234,7 @@ export const things = [
   },
   {
     id: "silver", art: "sword", from: "ciri", name: "The silver sword", has: f("r5"),
-    note: "She took the iron one. This is hers.",
+    note: "It’s a loan. She took the iron one.",
     says: "I like knowing it’s in a house with a kettle.",
     looks: ["It weighs less than I expected and more than I’d like.", "There’s a nick near the guard. She never said from what, and she knew I’d see it."],
     use: ["Draw it a little", "swing", ["It hums. Very quietly. I put it back before the neighbours did."]],
@@ -398,21 +414,28 @@ export const things = [
   {
     id: "card", from: "rider", name: "A very late birthday card", has: f("pk"),
     note: "The address is gone. He gave it to whoever looked like they needed one.",
-    says: "I’m about a hundred years late. But I know all the doors.",
+    says: "I am very late with it. But it has kept its colours.",
     looks: ["“Many happy returns. Come home when you’re tired.” It isn’t signed.", "It isn’t my birthday. I put it on the shelf anyway, standing up."],
   },
   // --- on him only until he hands it over
   { id: "cups", now: true, from: "barista", name: "Hot coffees, to deliver", has: f("cups"), gone: f("cup-guard", "cup-nurse", "cup-fisher"), note: "The guard, the nurse, the old man by the water.", says: "Hot, please. Not warm. Hot.", looks: ["If I spill one I’m writing it off."] },
   { id: "brolly", art: "umbrella", now: true, from: "barista", name: "A grey umbrella", has: f("umbrella"), gone: f("umbrella-back"), note: "Somebody lost it in March.", looks: ["It’s somebody’s. It has the handle of a thing that’s been missed."] },
-  { id: "supper", art: "sate", now: true, from: "cook", name: "Two portions, extra sauce", has: f("t1-sate"), gone: f("t1"), note: "For the mill, while it’s hot.", says: "Tell her the cook is on her side.", looks: ["Still shouting through the paper."] },
+  { id: "supper", art: "sate", now: true, from: "cook", name: "Two portions, extra sauce", has: f("t1-sate"), gone: (k) => k.has("t1-sit") || k.has("t1"), note: "For the mill, while it’s hot.", says: "If it’s too hot, tell your friend it’s MY fault.", looks: ["The broth’s in its own bag. I can feel how warm it is."] },
+  { id: "book", art: "page", now: true, from: "cook", name: "The cook’s book", has: f("buku-on"), gone: f("buku"), note: "Two weeks of satay, and a bank slip.", says: "There’s sauce on the second page. It’s clean sauce.", looks: ["A school notebook with a rocket on the cover. The rocket’s got sauce on it as well."] },
   { id: "wrapped", art: "sate", now: true, quiet: true, from: "cook", name: "Two portions, wrapped", has: (k) => parcels(k) > parcels(k, "e"), note: "The sauce is in its own bag. It’s for at home, on the edge of the bed.", looks: ["I can feel how warm it is through my jacket."] },
   { id: "zulplate", art: "zulplate", now: true, to: "cook", hands: false, name: "Bang Zul’s plate", has: f("zul-plate"), gone: f("zul-back"), note: "It goes back to the stall. I’ve washed it.", looks: ["White, with a chip at the edge. He’s got six of these. Five, tonight."] },
   { id: "tea", art: "herbs", now: true, name: "Herbs for Theresa", has: (k) => ["daisy", "mint", "balm"].some((h) => k.has(`t3-${h}`)), gone: f("t3"), note: "Chamomile, mint, balm. Not nettle.", looks: ["I picked nettle first. We don’t talk about it."] },
-  { id: "medicine", art: "herbs", now: true, name: "Medicine for Ciri", has: (k) => ["yarrow", "resin", "honey", "kunyit"].some((h) => k.has(`r5-${h}`)), gone: f("r5"), note: "Yarrow, resin, honey, and something yellow.", looks: ["Quick, but careful. She said careful."] },
+  { id: "medicine", art: "herbs", now: true, name: "Turmeric for Ciri", has: f("r5-kunyit"), gone: f("r5"), note: "Fresh, in newspaper. The nurse asked for it.", looks: ["My jacket is yellow now. Only the one pocket."] },
   { id: "tenfield", art: "sate", now: true, from: "cook", name: "Ten sticks for the field", has: f("guts-sate"), gone: f("guts-fed"), note: "Peanut on the side.", looks: ["They’re for somebody who looks at food like a locked door."] },
   { id: "ten", art: "sate", now: true, from: "cook", name: "Ten sticks for Cahara", has: f("ch-sate"), gone: f("ch"), note: "With rice, and a chilli for morale.", looks: ["He’s going to say he isn’t hungry. He’s going to say it with his mouth full."] },
 ];
 // The one right thing for a neighbour, from finding it to handing it over.
+things.push({
+  id: "tins", now: true, from: "nenek", name: "Three tins", has: f("tr-back"), gone: f("tins"),
+  note: "One’s got no chilli in it. One’s got two eggs. One’s bigger than the other two together.",
+  says: "I say it once.",
+  looks: ["It’s warm on the side that’s nearest me.", "The handle’s been mended with wire. Neatly, and more than once."],
+});
 for (const [who, { gift }] of Object.entries(friends))
   things.push({
     id: `for-${who}`,

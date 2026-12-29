@@ -87,7 +87,8 @@ export default function Film({ id, town, onDone, onSkip }) {
       return;
     }
     const tick = (now) => {
-      const dt = Math.min(0.1, (now - last) / 1000);
+      // The first frame can be stamped a moment before the film began.
+      const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
       last = now;
       t += dt;
       c.t += quiet ? 0 : dt;

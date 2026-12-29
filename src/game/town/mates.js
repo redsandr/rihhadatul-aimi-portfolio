@@ -30,6 +30,7 @@ const STYLE = {
     force: 2,
   },
 };
+export const FIGHTERS = new Set(Object.keys(STYLE));
 export const partner = (x, y, every, more) => ({
   id: "ciri", x, y, face: "right", step: 0, swing: 0, cool: 0.8, combo: -1, trail: [], every, ...more,
 });
@@ -81,7 +82,7 @@ export function skill(m, foes, t, dt, fx, hit) {
     if (!m.whole) m.cool = 1.2;
     return true;
   }
-  if (m.ready > 0 || m.swing > 0 || m.brace > 0 || m.parry > 0) return false;
+  if (m.sore || m.ready > 0 || m.swing > 0 || m.brace > 0 || m.parry > 0) return false;
   const close = foes.filter((q) => dist(q, m) < (m.id === "guts" ? 88 : 190));
   if (close.length < (m.id === "guts" ? 3 : 2)) return false;
   m.ready = m.id === "guts" ? 13 : 15;
@@ -133,9 +134,9 @@ export function assist(m, foes, prey, t, dt, fx, hit) {
     ? { x: prey.x + side * style.reach, y: prey.y + 2 }
     : { x: t.me.x + style.side, y: t.me.y - 7 };
   const d = dist(m, goal);
-  if (style.blinks && prey && d > 84 && !m.cool) blink(m, t, goal.x, goal.y);
+  if (style.blinks && !m.sore && prey && d > 84 && !m.cool) blink(m, t, goal.x, goal.y);
   else if (d > 5) {
-    const v = Math.min(d, style.pace * dt);
+    const v = Math.min(d, style.pace * (m.sore ? 0.72 : 1) * dt);
     m.x += ((goal.x - m.x) / d) * v;
     m.y += ((goal.y - m.y) / d) * v;
     m.step += v;
@@ -149,7 +150,7 @@ export function assist(m, foes, prey, t, dt, fx, hit) {
   const combo = m.id === "ciri" && m.fresh > 0 ? 3 : m.id === "guts" && dist(m, prey) < 34 && m.combo !== 4 ? 4 : (m.combo + 1) % 3;
   Object.assign(m, { step: 0, swing: style.swing, combo, fresh: 0, landed: false, face: turnTo(m, prey) });
   // Two quick ones, the spin, and out again.
-  m.cool = (m.every || style.every) * (m.id === "ciri" && m.combo < 2 ? 0.42 : 1);
+  m.cool = (m.every || style.every) * (m.id === "ciri" && m.combo < 2 ? 0.42 : 1) * (m.sore ? 1.35 : 1);
   t.on.sound(m.id === "guts" ? "whoosh" : "swing", undefined, from(t, m));
 }
 // Something is coming at one of them. True if it's stopped dead.

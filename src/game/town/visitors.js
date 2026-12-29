@@ -18,7 +18,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const mark = (t, key, id) => t.set(key, { ...t.vars[key], [id]: doors(t.vars) });
 const raining = (t) => t.skies.town.level === 1;
 // Ciri's supper has moved to that bench.
-const porch = (t) => on(t, "r1-on") && !on(t, "r2-on");
+const porch = (t) => (on(t, "r1-on") && !on(t, "r2-on")) || (on(t, "r6-home") && !on(t, "r6-ask"));
 
 // Nobody knocks in the middle of something.
 const calm = (t) =>

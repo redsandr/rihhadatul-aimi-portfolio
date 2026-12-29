@@ -68,7 +68,7 @@ const UNREAD = [
   [["cf"], ["“It’s quiet when you all go home.” I said that out loud to somebody. I could say it to one of these. ... Not tonight."]],
   [["kn"], ["I opened the top one. I typed “hi”. I looked at “hi” for quite a while. I’ve put it back face down."]],
   [["r1"], ["They moved away, one at a time. Nobody slammed a door. It only got easier to hear the fridge.", "Three unread, and one I did read. I’ll answer them properly. Later, when I’ve got the time to do it properly."]],
-  [[], [`It’s face down. I know what’s on it. Three from ${FRIEND}, two years old, all of them asking how I am. And one from a Wednesday.`, "The top one’s a photograph. A table, and four chairs. “The fourth one wobbles. It’s yours.”"]],
+  [[], [`It’s face down. I know what’s on it. Three from ${FRIEND}, two years old, all of them asking how I am. And one from a Wednesday.`, "The top one’s a photograph. A table, and four chairs. “The wobbly one’s yours. Stay over.”"]],
 ];
 const SENT = [
   "Sent. One tick.",
@@ -81,7 +81,7 @@ function* answer(t) {
   const ask = (t.message = {
     place: `Four messages from ${FRIEND}`,
     title: "What do you say, after two years?",
-    text: ["“Are you alive?”", "“We got a table for four and there’s three of us, it looks stupid.”", "“OK. Well. I hope it’s because you’re busy.”", "“Saturday. My place. The fourth chair wobbles. It’s yours. You coming?”"],
+    text: ["“Are you alive?”", "“We got a table for four and there’s three of us, it looks stupid.”", "“OK. Well. I hope it’s because you’re busy.”", "“Saturday. My place. The wobbly one’s yours. Stay over, I’ll pick you up. Which train?”"],
     options: [["late", "“It’s Sebas. I’m sorry I’m late.”"], ["eaten", "“Have you eaten?”"], ["chair", "“Is there still a chair?”"], ["no", "Put it down again"]],
     picked: null,
   });

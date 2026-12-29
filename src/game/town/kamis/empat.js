@@ -3,10 +3,11 @@
 // he'll walk through later, at the same size, with the same people in them.
 import { canvas } from "../brush.js";
 import { METAL, puppet } from "../puppet.js";
-import { H, W } from "../bench.js";
 import { STOOL, TABLE, baskets, hot } from "../setting.js";
 import { GLASS, set } from "../selasa/kincir.js";
 import { LINE, clamp, inside, own } from "../rabu/layar.js";
+import { road } from "./jalan.js";
+import { through } from "./kaca.js";
 
 const [GX, GY, GW, GH] = GLASS;
 const [CW, CH] = [81, 61];
@@ -17,6 +18,9 @@ const GAMES = [
   { id: "dungeon", x: 0, y: CH + 2, small: [326, 74], big: [284, 38] },
   { id: "ward", x: CW + 2, y: CH + 2, small: [210, 142], big: [0, 40] },
 ];
+// How far Henry got, and which of the four are still running.
+const ROAD = 760;
+const LIVE = ["crossroad", "dungeon", "ward"];
 const CIRI = { x: 494, y: 338 };
 const COIN = { x: 366, y: 128 };
 const FRAN = 156;
@@ -44,7 +48,7 @@ const LINES = {
 };
 
 export function four(t, { after = false } = {}) {
-  const s = { stage: after ? "back" : "wall", c: 0, at: null, off: [], tosses: 0, coin: null, blow: null, blows: 0, bits: [], x: 60, step: 0, laps: 0, time: 0, hush: 0 };
+  const s = { stage: after ? "back" : "wall", c: 0, at: null, off: ["mill"], tosses: 0, coin: null, blow: null, blows: 0, bits: [], x: 60, step: 0, laps: 0, time: 0, hush: 0 };
   const go = (stage) => Object.assign(s, { stage, c: 0 });
   const view = canvas(GW, GH);
   const v = own({}, view.getContext("2d"));
@@ -56,31 +60,13 @@ export function four(t, { after = false } = {}) {
   const stopped = (id) => after || s.off.includes(id);
   const still = (sheet, face, x, y) => ({ img: sheet[face][0], x, y, z: y });
 
-  // One place, seen through a hole of w by h whose corner is at (vx, vy).
-  function look(id, [vx, vy], x, y, w, h, extra) {
-    const place = t.scenes[id];
-    f.save();
-    f.beginPath();
-    f.rect(x, y, w, h);
-    f.clip();
-    f.translate(x - vx, y - vy);
-    f.drawImage(typeof place.bg === "function" ? place.bg(place.state) : place.bg, 0, 0);
-    const list = [...extra];
-    for (const i of place.items) {
-      if (i.x < vx - 80 || i.x > vx + w + 80 || i.y < vy - 4 || i.y > vy + h + 90) continue;
-      if (id === "mill" && i.hers) continue;
-      const img = typeof i.img === "function" ? i.img(place.state, s.time, t) : i.img;
-      if (img) list.push({ img, x: i.x, y: i.y, z: i.y + (i.above || 0) });
-    }
-    list.sort((a, b) => a.z - b.z);
-    for (const q of list) q.draw ? q.draw() : f.drawImage(q.img, Math.round(q.x - q.img.width / 2), Math.round(q.y - q.img.height));
-    f.restore();
-  }
+  const look = (id, at, x, y, w, h, extra) => through(f, t, id, at, [x, y, w, h], s.time, extra);
   const draws = {
     mill(small, x, y, w, h) {
-      // Before the lightning she's beside the plate. Afterwards she is only
-      // somewhere else, with her back to us, as if she'd been called.
-      const her = after ? still(who.theresa, "up", 547, TABLE.back) : still(who.theresa, "down", TABLE.near + 2, TABLE.back);
+      // Before the lightning that one is a road, with Henry on it. Afterwards
+      // it's the yard again, and her in it, with her back to us.
+      if (!after) return road(v, t, [x, y, w, h], ROAD, null, 0);
+      const her = still(who.theresa, "up", 547, TABLE.back);
       look("mill", small, x, y, w, h, [
         her,
         { img: baskets[3], ...BASKETS },
@@ -173,7 +159,7 @@ export function four(t, { after = false } = {}) {
     it.hint = "";
   };
   const enter = (id) => {
-    if (id === "mill") return void (it.say = "She’s put the plate out again. Not tonight, Theresa.");
+    if (id === "mill") return void (it.say = "Henry can wait. He’s good at it.");
     s.at = id;
     go("in");
     t.on.sound("click");
@@ -193,10 +179,10 @@ export function four(t, { after = false } = {}) {
   const it = {
     from: { x: GX + 82, y: 140 },
     peek: s,
-    say: after ? "" : "All four are on. I’m not playing. I just like the noise.",
+    say: after ? "" : "I’m not playing the other three. I just like the noise.",
     hint: after ? "" : "Press one to look closer, or pause them.",
     leave: after ? "" : "Not yet",
-    options: () => (s.stage === "wall" && s.c > 0.6 ? [["pause", "Pause all four"]] : s.stage === "look" && s.c > 3 ? [["leave", "Look away"]] : []),
+    options: () => (s.stage === "wall" && s.c > 0.6 ? [["pause", "Pause the other three"]] : s.stage === "look" && s.c > 3 ? [["leave", "Look away"]] : []),
     pick(id) {
       if (id === "pause") (it.leave = ""), (it.hint = ""), (it.say = ""), go("off");
       if (id === "leave") it.over = "seen";
@@ -242,10 +228,9 @@ export function four(t, { after = false } = {}) {
         else p.t += dt;
       s.bits = s.bits.filter((p) => p.t < 1.4);
       if (s.stage === "off") {
-        // One click each. Hers is the last one.
-        const order = ["crossroad", "dungeon", "ward", "mill"];
-        const n = Math.min(4, Math.floor(s.c / 0.5) + 1);
-        while (s.off.length < n) s.off.push(order[s.off.length]), t.on.sound("click");
+        // One click each.
+        const n = Math.min(3, Math.floor(s.c / 0.5) + 1);
+        while (s.off.length < n + 1) s.off.push(LIVE[s.off.length - 1]), t.on.sound("click");
         if (s.c > 2.6) go("done"), (it.say = "Stay there. I’ll be right back.");
       } else if (s.stage === "done" && s.c > 3) it.over = "paused";
       else if (s.stage === "back" && s.c > 1.9) go("look");

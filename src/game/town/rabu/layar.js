@@ -22,7 +22,7 @@ export { wide };
 
 export const TONE = { back: "#262a3c", side: "#1f2232", bar: "#33384e", rule: "#3d435b", theirs: "#e9e2d0", mine: "#a9c4ae", ink: "#3a2b33", dim: "#8b91b0", pale: "#cfd3dc" };
 export const WHO = {
-  [FRIEND]: "#e29a4a", "Tyre shop": "#5f8f9a", "Paint shop": "#bd5a48", "Print shop": "#8a6aa8", "Tyre shop Jr": "#6d9a6a", Landlord: "#a88a5a",
+  [FRIEND]: "#e29a4a", "Tyre shop": "#5f8f9a", "Corner shop": "#bd5a48", "Print shop": "#8a6aa8", "Tyre shop Jr": "#6d9a6a", Landlord: "#a88a5a",
 };
 export function face(b, who, x, y) {
   const c = WHO[who] || TONE.dim;
@@ -102,7 +102,7 @@ export function loading(k) {
 }
 
 // Everything they sent, from the top.
-export const SENT = ["Saturday. My place.", null, "Four chairs, three of us.", "The fourth one wobbles.", "It’s yours. You coming?"];
+export const SENT = ["Saturday. My place.", null, "The wobbly one’s yours.", "Stay over. I’ll pick you up.", "Which train?"];
 const TOPS = [0, 17, 78, 94, 110];
 export const TALL = 126;
 // `n` of them have arrived; the next one may still be on its way.
@@ -141,5 +141,5 @@ export function composer(b, x, y, w, text, { cursor = false, ready = false, mark
 export function monitor(b, clock) {
   b.r(0, 0, W, H, "#17141d").r(3, 2, W - 6, H - 10, LINE).r(5, 4, W - 10, H - 14, TONE.back);
   b.r(0, H - 8, W, 8, "#4b4654").r(0, H - 8, W, 1, "#6d6a78").r(W / 2 - 3, H - 5, 6, 2, "#8fe0b0");
-  if (clock) b.text(clock, W - 28, 5, 13, TONE.dim);
+  if (clock) b.text(clock, W - 38, 5, 13, TONE.dim);
 }

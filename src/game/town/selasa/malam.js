@@ -3,7 +3,7 @@
 // screens are the same figures as in the rest of the game, never other ones.
 import { Brush, canvas, random } from "../brush.js";
 import { H, W } from "../bench.js";
-import { SLIPS, money, total } from "./kertas.js";
+import { SHOP, SLIPS, money, total } from "./kertas.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -213,7 +213,7 @@ export function computer(t) {
     b.g.drawImage(a, 24, 85 - a.height);
     b.g.drawImage(s, 46, 85 - s.height);
   });
-  const work = tab(134, 108, "Shoebox, paint shop", "#33605a", (b, w, h) => {
+  const work = tab(134, 108, SHOP, "#33605a", (b, w, h) => {
     b.r(0, 12, w, h, "#f4efe2").r(3, 15, w, 6, "#d9e2d8");
     SLIPS.forEach((s, i) => {
       const y = 23 + i * 12;
@@ -325,7 +325,7 @@ export function checking(t, times) {
       for (let y = 0; y < H; y += 20) b.r(0, y, W, 1, "#5b3a32").r(0, y + 1, W, 1, "#7d5648");
       b.r(17, 7, 186, 146, LINE).r(18, 8, 184, 144, "#6b2430").r(22, 11, 176, 138, "#b99a76").r(22, 11, 175, 136, "#e7d8b8").r(22, 11, 175, 1, "#f6ecd2");
       b.r(88, 11, 1, 136, "#d3b99a").r(44, 11, 1, 136, "#dba79a");
-      b.text("Shoebox, paint shop", 50, 13, 13, "#8f765f", "left");
+      b.text(SHOP, 50, 13, 13, "#8f765f", "left");
       rows.forEach((r, i) => {
         b.r(24, r.y + 11, 172, 1, "#d3c19c").text(r.item, 47, r.y - 1, 14, "#4a3b3a", "left").text(money(r.price), 150, r.y - 1, 14, "#4a3b3a");
         // Every time he checked, there's another mark. None of them say more.

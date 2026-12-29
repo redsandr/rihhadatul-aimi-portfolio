@@ -22,7 +22,7 @@ export const claims = [
     place: "Ledger desk",
     short: "Books",
     claim: "I can make the books agree.",
-    task: "The bank and the ledger disagree. Find the three entries behind the difference.",
+    task: "The satay cook’s book and his bank disagree. Find the three entries behind the difference.",
     lead: "At Flowistic I set up the accounting from the chart of accounts upward, then rebuilt four months of history from bank statements and receipts.",
     facts: [
       ["72", "accounts in the chart I set up"],

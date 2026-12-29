@@ -74,7 +74,7 @@ export const cook = {
       [shy] She said, "Is that boy still ordering for two?"
       > What did you say?
       [sad] I said it was a big appetite. She looked at me. She's known me a long time.`],
-    [null, `[curious] Teach me something. You used to teach me something every night. VAT. The other VAT.
+    [null, `[curious] Teach me something. You used to teach me something every time you sat down. VAT. The other VAT.
       > I can't think of anything.
       [worried] Anything. How much is a stick?
       > You know how much a stick is.
@@ -234,7 +234,7 @@ export const barista = {
       [sad] Maybe. He says "thank you" very politely. That's the bit that worries me.`],
     [has("brave-barista"), `[calm] I put your tape on last night. Side B.
       > The street.
-      [sad] You recorded it before, didn't you? It's from the eleven nights. There's somebody laughing in it, at about four minutes.
+      [sad] You recorded it before, didn't you? It's from back then. There's somebody laughing in it, at about four minutes.
       > ... I didn't know that was on there.
       [calm] It's far away. You have to know who it is.
       ? Who is it? => [sad] You know who it is. She's laughing at the cook.
@@ -290,7 +290,7 @@ export const barista = {
       [sad] ... Clever cat. Finish that, and then go out and tell it you didn't.`],
     [nights(4), `[calm] I'm going to say something, and you can pretend I said it to the glass.
       > All right.
-      [sad] You looked after this whole street for eleven nights. You fixed the signs, you carried the bags. You asked everybody what they needed. And when they'd all got it, you stood up, and you'd got nothing in your hands.
+      [sad] You looked after this whole street. You fixed the signs, you carried the bags. You asked everybody what they needed. And when they'd all got it, you stood up, and you'd got nothing in your hands.
       > ... I didn't mind.
       [sad] I know you didn't. That's the bit I'm telling the glass.`],
     [nights(5), `[calm] You laughed yesterday.

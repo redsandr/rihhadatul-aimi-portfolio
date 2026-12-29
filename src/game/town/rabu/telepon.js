@@ -1,11 +1,11 @@
-// A quarter past two. The work is finished, the room is quiet, and the only
+// Not ten o’clock yet. The work is finished, the room is quiet, and the only
 // thing still lit is a question. There's nothing left in here to blame.
 import { hand } from "../../tangan.js";
 import { FRIEND } from "../../prologue.js";
 import { canvas } from "../brush.js";
 import { H, W } from "../bench.js";
 import { PLAN } from "./pesan.js";
-import { LINE, PH, PW, TONE, clamp, ease, face, inside, own, photo, says } from "./layar.js";
+import { LINE, PH, PW, SENT, TONE, clamp, ease, face, inside, own, photo, says } from "./layar.js";
 
 const [FW, FH] = [116, 148];
 const HOME = { x: 110, y: 78 };
@@ -37,7 +37,7 @@ export function phone(t, text, keep) {
     options: () => (s.stage === "look" && s.c > 1.4 ? [["send", s.text ? "Send" : "Write it"], ["wait", "Tomorrow"]] : s.stage === "turn" && s.c > 1.6 && !s.auto ? [["over", "Put it face down"]] : []),
     pick(id) {
       if (id === "send") press();
-      if (id === "wait") (it.say = "They’ll be asleep. Tomorrow. Properly."), over();
+      if (id === "wait") (it.say = "Not like this. Tomorrow. In the morning. Properly."), over();
       if (id === "over") s.auto = true;
     },
     tick(dt, hand) {
@@ -48,7 +48,7 @@ export function phone(t, text, keep) {
       const edge = hand.down && !hand.was;
       const send = { x: HOME.x + 45, y: 126 };
       if (s.stage === "look") {
-        if (s.c > 0.8 && !it.say) it.say = s.text ? "It’s all written. I only have to press it." : "I never even started it.";
+        if (s.c > 0.8 && !it.say) it.say = s.text ? "It’s all written. It doesn’t say anything I’m not sure of. I only have to press it." : "I never even started it.";
         if (s.c > 0.4 && edge && inside(hand, send.x - 12, send.y - 10, 26, 24)) press();
         follow(hand, dt);
       } else if (s.stage === "write") {
@@ -72,7 +72,7 @@ export function phone(t, text, keep) {
         s.thumb.y = s.off.y + (last[1] - s.off.y) * k - dare + away * 30;
         s.near = k * (1 - away);
         if (at(THERE + 0.1)) t.on.sound("glass");
-        if (at(WHY)) it.say = "It’s quarter past two. I’d wake them up.";
+        if (at(WHY)) it.say = "Don’t say yes if you’re only going to cancel again.";
         if (at(WELL)) it.say = "... Tomorrow. In the morning. Properly.";
         if (s.c > DONE) over();
       } else if (s.stage === "turn") {
@@ -151,12 +151,12 @@ export function phone(t, text, keep) {
     b.g = g;
     b.r(0, 0, FW, FH, TONE.back).r(0, 0, FW, 17, TONE.bar);
     face(b, FRIEND, 5, 3);
-    b.text(FRIEND, 19, 1, 13, "#f3e9cf", "left").text(s.late ? "02:15" : "02:14", FW - 18, 1, 13, "#fff6e0");
+    b.text(FRIEND, 19, 1, 13, "#f3e9cf", "left").text(s.late ? "21:53" : "21:52", FW - 18, 1, 13, "#fff6e0");
     b.r(11, 21, PW + 2, PH + 2, TONE.theirs).img(photo(), 12, 22);
-    says(b, "It’s yours. You coming?", 4, 83);
+    says(b, SENT[4], 4, 83);
     b.text("Seen 14:06", 6, 97, 13, TONE.dim, "left");
     b.r(3, 113, FW - 6, 32, LINE).r(4, 114, FW - 8, 30, "#f4efe2");
-    const cut = PLAN.indexOf(" What");
+    const cut = (s.text.length > 4 ? s.text : PLAN).indexOf(". ") + 1 || 99;
     b.text(s.text.slice(0, cut).trim(), 8, 114, 13, TONE.ink, "left");
     if (s.text.length > cut) b.text(s.text.slice(cut).trim(), 8, 127, 13, TONE.ink, "left");
     const glow = s.near > 0.5;

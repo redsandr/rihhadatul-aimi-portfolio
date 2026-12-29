@@ -6,7 +6,18 @@ import { sprite } from "./brush.js";
 import { knight } from "./foes.js";
 import { company } from "./guests.js";
 import { partOf } from "./friday.js";
+import { moves } from "./antre.js";
+import { ramai } from "./ramai.js";
+import { rusun } from "./rantang.js";
+import { firstTime } from "./bukit.js";
+import { dropped } from "./surat.js";
+import { camping } from "./kemah.js";
+import { riding } from "./boncengan.js";
 import { chair } from "./supper.js";
+import { falls } from "./fall.js";
+import { unpark } from "./along.js";
+import { ajar, asks } from "./hutan.js";
+import { free, pose } from "./selasa/gerak.js";
 
 const on = (t, f) => t.flags.has(f);
 const between = (t, a, z) => on(t, a) && !on(t, z);
@@ -57,29 +68,66 @@ function* firstRide(t) {
   t.mount();
   t.after(1.2, () => t.speak(p, "It GROWLS! Sebas! It GROWLS!", "excited"));
 }
+// It has been trying to say so since the corner.
+function coughs(t) {
+  t.on.sound("land");
+  for (let i = 0; i < 2; i++) t.burst(t.bike.x - 14, t.bike.y - 10, "#8f8a92");
+  const p = t.company();
+  if (p) t.after(0.5, () => t.speak(p, "It sneezed!", "curious"));
+}
 function* breakdown(t) {
   const p = t.company();
-  Object.assign(p, { x: t.me.x - 26, y: t.me.y + 6, way: null, step: 0 });
+  const { me, bike } = t;
+  Object.assign(p, { x: me.x - 26, y: me.y + 6, way: null, step: 0 });
   t.on.flag("bk-dead");
   t.on.sound("land");
-  for (let i = 0; i < 4; i++) t.burst(t.bike.x - 14, t.bike.y - 10, "#8f8a92");
+  for (let i = 0; i < 4; i++) t.burst(bike.x - 14, bike.y - 10, "#8f8a92");
   yield 1.2;
   yield t.says(p, "Is it resting?", "curious");
-  t.me.face = t.toward(t.me, t.bike);
-  yield 0.5;
-  yield t.says(t.me, "It’s a two stroke. You have to mix the oil in yourself.");
-  yield t.says(p, "And did you?", "calm");
-  yield t.says(t.me, "...");
-  yield t.says(t.me, "There’s no petrol in it, either.");
-  yield t.says(p, "You didn’t look before we left?", "surprised");
-  yield t.says(t.me, "I look at OTHER people’s things.");
-  yield 0.6;
-  yield t.says(p, "I don’t think horses do this.", "calm");
-  yield 0.8;
-  yield t.says(t.me, "... Hehehe.");
+  me.face = t.toward(me, bike);
+  yield t.says(me, "One second.");
+  // One kick. It's the kind of thing you have to have tried.
+  yield pose(me, { hand: [12, -26], lean: 5, squash: 3 }, 0.3);
+  t.on.sound("tap");
+  t.burst(bike.x - 14, bike.y - 10, "#8f8a92");
+  yield pose(me, { hand: [10, -24], lean: 1, squash: 0 }, 0.25);
+  free(me);
+  yield 0.9;
+  yield t.says(p, "Your horse gives up?", "curious");
+  yield t.says(me, "It’s considering its options.");
   yield 0.7;
-  yield t.says(p, "Come on. It’s only a road. I’ve got two of the old kind of legs.", "laughing");
+  yield t.says(me, "... There’s no petrol in it.");
+  yield t.says(p, "You didn’t look before we left?", "surprised");
+  yield t.says(me, "I look at OTHER people’s things.");
+  yield 0.8;
+  yield t.says(me, "... Hehehe.");
+  yield 0.5;
+  yield t.says(me, "It can’t stay in the middle of the road.");
+  yield* pushes(t, p, Math.min(1400, bike.x + 116));
+  yield 0.4;
+  yield t.says(p, "Goodnight, iron horse.", "warm");
+  yield t.says(me, "First thing on the map’s a signpost. It isn’t far.");
+  yield t.says(p, "Then we walk. I’ve got two of the old kind of legs.", "laughing");
   t.think("Petrol, oil, and one packet of Whiskas. I’ll put it on the list.");
+}
+// One hand on the bar, one on the seat, and she walks next to it, being polite.
+function* pushes(t, p, to) {
+  const { me, bike } = t;
+  bike.face = "right";
+  yield t.goes(me, bike.x - 24, bike.y + 3, 70);
+  me.face = "right";
+  yield pose(me, { hand: [15, -25], lean: 7, walk: true }, 0.4);
+  const by = t.goes(p, to - 66, bike.y + 22, 46);
+  yield (dt) => {
+    const go = Math.min(38 * dt, Math.max(0, to - bike.x));
+    bike.x += go;
+    Object.assign(me, { x: bike.x - 24, y: bike.y + 3, face: "right", moving: go > 0, step: (me.step || 0) + go });
+    by(dt);
+    return go <= 0;
+  };
+  me.moving = false;
+  free(me);
+  t.on.sound("tap");
 }
 // Before he gets on. True means: not like this.
 export function saddle(t) {
@@ -105,7 +153,11 @@ function* argument(t) {
   // From wherever he was standing, if that’s on the street already.
   const was = find(t, "sebastian");
   const p = t.actor("sebastian", was?.x ?? Math.min(1420, x + 190), was?.y ?? 336, { face: "left" });
-  yield t.goes(p, x - 20, 402, 88);
+  const comes = t.goes(p, x + 8, 402, 88);
+  // In between, and not in front of her face.
+  yield t.goes(t.me, her.x + 36, 414, 66);
+  t.me.face = "right";
+  yield comes;
   p.face = "left";
   t.show(p, "wow");
   yield 0.4;
@@ -115,7 +167,7 @@ function* argument(t) {
   if (!on(t, "sa")) return;
   yield 0.4;
   yield t.says(p, "... Is there any of that broth left?", "shy");
-  yield t.goes(p, x + 190, 336, 80);
+  yield* moves(t, p);
 }
 
 // ----------------------------------------------- somebody comes out of the trees
@@ -126,11 +178,13 @@ export function* rescue(t, f, { oak, camp, clear }) {
   const her = t.actor("ciri", f.ciri.x, f.ciri.y);
   clear();
   s.saved = { rider, hit: 0 };
-  t.me.lying = true;
-  t.on.sound("lose");
-  yield 1;
+  // He is on his way down already. It only goes on from there.
+  Object.assign(t.me, { down: f.down, lying: Boolean(f.down) });
+  yield falls(t, t.me, "struck");
+  yield 0.5;
   yield t.says(her, "SEBAS! Get up! Get UP!", "scared");
   yield 0.4;
+  unpark(t, "theresa");
   const mill = t.actor("theresa", oak.x - 10, oak.y + 230, { face: "up" });
   s.saved.shovel = mill;
   t.on.sound("leaf");
@@ -149,9 +203,8 @@ export function* rescue(t, f, { oak, camp, clear }) {
   yield t.says(mill, "Take his feet.", "angry");
   yield t.goes(her, at.x + 24, at.y + 4, 120);
   t.wipe(() => {
-    s.saved = null;
-    t.me.lying = false;
-    Object.assign(t.me, { x: camp.x + 46, y: camp.y + 40 });
+    Object.assign(s, { saved: null, rift: 0, hush: 0, eyes: null });
+    Object.assign(t.me, { lying: false, down: null, x: camp.x + 46, y: camp.y + 40 });
     t.sit(camp.x + 46, camp.y + 24, "front");
     Object.assign(her, { x: camp.x - 46, y: camp.y + 22, sit: "front", step: 0, way: null });
     Object.assign(mill, { x: camp.x + 14, y: camp.y + 52, face: "right", step: 0, way: null });
@@ -163,12 +216,13 @@ export function* rescue(t, f, { oak, camp, clear }) {
   yield t.hears("theresa");
   yield () => !t.held;
   yield 0.3;
-  yield t.says(mill, "I’ll walk back the way I came. There’s bread in your pocket. Don’t ask when.", "warm");
+  yield t.says(mill, "I’ll go in front and see that the road’s clear. There’s bread in your pocket. Don’t ask when.", "warm");
+  t.give("bread");
   yield t.goes(mill, camp.x - 90, camp.y + 200, 92);
   t.stage = t.stage.filter((p) => p !== mill);
   her.sit = null;
   t.stand();
-  t.think("The oak. Again. He’s limping, and I’ve eaten.");
+  t.muse(["There’s still only the one way home, and he’s still on it. He’s limping, and I’ve eaten.", ...(s.karim ? ["And the postman’s still sitting out there."] : [])]);
 }
 
 export function enrich(scenes) {
@@ -187,15 +241,21 @@ export function enrich(scenes) {
   const { saddle: old } = street;
   street.saddle = (t) => old?.(t) || saddle(t);
   street.props.push(chair);
+  ramai(street);
+  rusun(street);
+  firstTime(scenes);
+  dropped(street);
+  camping(scenes);
+  riding(scenes);
   wrap(street, "tick", (t, s) => {
-    if (t.bike.on && !t.cut && t.company()?.id === "ciri" && on(t, "bk-on") && !on(t, "bk-dead") && t.me.x > 1180) {
-      t.dismount();
-      t.direct(breakdown);
+    if (t.bike.on && !t.cut && t.company()?.id === "ciri" && on(t, "bk-on") && !on(t, "bk-dead")) {
+      if (t.me.x > 1000 && !s.coughed) (s.coughed = true, coughs(t));
+      if (t.me.x > 1180) {
+        t.dismount();
+        t.direct(breakdown);
+      }
     }
-    if (between(t, "sa-1", "sa") && !s.argued && !t.cut && !t.held && !on(t, "r2-on")) {
-      s.argued = true;
-      t.direct(argument);
-    }
+    if (between(t, "sa-1", "sa") && !on(t, "sa-here") && !t.cut && !t.held && !on(t, "r2-on")) t.direct(argument);
   });
   const look = (scene, id, x, y, verb, sound, text, flag, when, mark) =>
     scene.props.push({
@@ -224,31 +284,23 @@ export function enrich(scenes) {
       gone: (s, t) => !watching(t) || on(t, "wt-1"),
       verb: "Sit down and keep watch",
       act: (s, t) => {
-        t.sit(CAMP.x + 46, CAMP.y + 24, "front");
-        t.on.flag("wt-1");
-        s.clock = 0;
-        const her = find(t, "ciri");
-        t.after(0.8, () => her && t.speak(her, "Ten minutes. Wake me if anything’s got antlers.", "tired"));
+        t.direct(asks);
         return ["step", ""];
       },
     }),
     step({
       id: "log", x: CAMP.x, y: CAMP.y + 34, mark: [CAMP.x, CAMP.y - 34],
-      gone: (s, t) => !watching(t) || !on(t, "wt-1") || Boolean(t.me.sit) || (on(t, "wt-door") ? !on(t, "wt-seen") : !s.low),
-      verb: (s, t) => (on(t, "wt-seen") ? "Put a log on, and say nothing" : "Put a log on the fire"),
+      gone: (s, t) => !watching(t) || !on(t, "wt-1") || Boolean(t.me.sit) || on(t, "wt-door") || !s.low,
+      verb: "Put a log on the fire",
       act: (s, t) => {
         s.low = false;
         s.clock = 0;
-        if (on(t, "wt-seen")) {
-          t.on.flag("wt");
-          return ["match", "One more log. ... One more night. She’s tired. That’s the reason. That’s a good reason."];
-        }
         if (!on(t, "wt-2")) {
           t.on.flag("wt-2");
           return ["match", "She snores. Quite loudly. I’m going to take that to my grave."];
         }
         t.on.flag("wt-door");
-        s.door = true;
+        s.door = 1;
         t.after(0.9, () => {
           t.on.sound("neon");
           t.think("... What’s that. By the tent.");
@@ -261,16 +313,10 @@ export function enrich(scenes) {
       gone: (s, t) => !watching(t) || !on(t, "wt-door") || on(t, "wt-seen"),
       verb: "Look at the light",
       act: (s, t) => {
-        t.on.flag("wt-seen");
-        t.muse(["She could go home. Right now. She only has to wake up."]);
-        return ["wind", "It’s got a frame. The tears never had a frame. This is a door, and it’s open."];
+        s.door = 1;
+        t.direct(ajar);
+        return ["wind", ""];
       },
-    }),
-    step({
-      id: "name", x: CAMP.x - 46, y: CAMP.y + 40, first: false, mark: [CAMP.x - 46, CAMP.y - 44],
-      gone: (s, t) => !watching(t) || !on(t, "wt-seen") || Boolean(t.me.sit),
-      verb: "Say her name",
-      act: () => [null, "“Ciri.” I said it the way you say something you’re hoping nobody hears."],
     }),
   );
   wrap(forest, "tick", (t, s, dt) => {
@@ -285,14 +331,25 @@ export function enrich(scenes) {
       }
     if (!her) return;
     her.hailed = true;
-    if (on(t, "wt-door") || s.low) return;
+    her.bare = Boolean(s.cold) && !on(t, "wt-3");
+    if (on(t, "wt-door") || s.low || her.bare) return;
     s.clock = (s.clock || 0) + dt;
+    // First the blanket, then the fire, and then the fire again.
+    if (!on(t, "wt-3") && !on(t, "wt-2")) {
+      if (s.clock < 4.5) return;
+      Object.assign(s, { cold: true, clock: 0 });
+      return t.think("She’s asleep. Both hands open. ... She’s kicked the blanket off.");
+    }
     if (s.clock > (on(t, "wt-2") ? 5 : 6.5)) {
       s.low = true;
-      t.think(on(t, "wt-2") ? "It’s going down again. The wood’s by the fire." : "She’s asleep. Both hands open. ... The fire’s going down.");
+      t.think(on(t, "wt-2") ? "It’s going down again. The wood’s by the fire." : "The fire’s going down.");
     }
   });
-  wrap(forest, "begin", (t, s) => Object.assign(s, { saved: null, clock: 0, low: false }));
+  wrap(forest, "begin", (t, s) => {
+    Object.assign(s, { saved: null, clock: 0, low: false });
+    // He walked away from it, and it hasn't gone out yet.
+    if (between(t, "wt-door", "wt-seen") && watching(t)) t.after(0.1, () => (s.door = 1));
+  });
   const { actors } = forest;
   forest.actors = function (s, time, t) {
     const list = actors.call(this, s, time, t);
@@ -311,7 +368,7 @@ export function enrich(scenes) {
   const asking = (t) => on(t, "t6-on") && !partOf(t) && t.vars.with !== "theresa" && on(t, "t5");
   mill.props.push({
     id: "door", x: 285, y: 196, reach: 30, quiet: true, mark: [285, 112],
-    gone: (s, t) => between(t, "t1-late", "t1") || between(t, "t2-on", "t2") || Boolean(t.me.sit),
+    gone: (s, t) => between(t, "t1-on", "t1") || between(t, "t2-on", "t2") || Boolean(t.me.sit),
     verb: (s, t) => {
       if (asking(t)) return "Ask her to come into town";
       const [i, list] = knockAt(t.know());
@@ -319,7 +376,7 @@ export function enrich(scenes) {
     },
     act: (s, t) => {
       if (asking(t)) {
-        if (t.flags.has("r6-on") && !t.flags.has("r6-won")) return ["knock", "Ciri’s waiting at the oak. One world at a time."];
+        if (between(t, "r6-on", "r6-home") || between(t, "r6-ask", "r6")) return ["knock", "Ciri’s waiting for me. One world at a time."];
         t.set("with", "theresa");
         t.on.flag("th-out");
         const her = find(t, "theresa");

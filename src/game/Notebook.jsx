@@ -24,7 +24,7 @@ const NERVE = {
 const HERS = [
   [(f) => [...f].some((x) => x.startsWith("~theresa-")), "Theresa. The mill. Talks to me as if I’ve been late for supper for years."],
   ["t1", "She can hear that I haven’t eaten. Through a television."],
-  ["t2", "Three sacks. She said thank you before I’d lifted the first one."],
+  ["t2", "Three sacks. She sat down the whole time. She said she’d never done that before."],
   ["t3", "My hand was fine after a minute. I didn’t say so. She was still holding it."],
   ["t4", "Three candles. I didn’t know what to say, so I held the matches. She said that was the right thing to say."],
   ["t5", "I counted the steps. Then I stopped counting. I never stop counting."],
@@ -32,12 +32,14 @@ const HERS = [
   ["posted", "I posted it. I haven’t told her. She knows. She made two cups."],
 ];
 const CIRI = [
-  ["ciri-met", "White hair, a sword, and she asked me where the nearest door out of the world was."],
-  ["r1", "She ate like somebody who’s used to leaving in the middle of a meal. Tonight she finished it."],
+  ["ciri-met", "White hair, and a sword. She fell out of the air by the lamp post. She said it as if she’d missed a step."],
+  ["sa", "She ate like somebody who’s used to leaving in the middle of a meal. Tonight she finished it."],
   ["r2", "She drew a cow on my map. It has a sword."],
   ["r3", "She walks half a step ahead. When I stop, she stops. She never looks round to check."],
-  ["r4", "I carried the wrong sword into a forest for her. I’d do it again, but with the right one."],
+  ["r4", "She stood in front of me, and now she can’t stand up. I carried her as far as a tent."],
   ["r5", "She said I was careful. She said it like it’s a kind of brave."],
+  ["wt-seen", "There was a light by the tent. One stone, split down the middle. Three notches. I counted them."],
+  ["r6-told", "I told her about the light. She said she’d have liked to look at it herself."],
 ];
 function Pages({ lines, flags }) {
   const list = lines.filter(([f]) => (typeof f === "function" ? f(flags) : flags.has(f)));
@@ -161,8 +163,8 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
           {know.flags.has("r6") && (
             <p className="cut-off">
               {know.flags.has("ciri-back")
-                ? "She said she’d send word when she got there. She didn’t. She came and said it herself."
-                : "She said she’d send word when she"}
+                ? "She said the sword was only a loan, and that she’d want it back. She came, and she hasn’t asked."
+                : "She said the sword was only a loan, and that she’d"}
             </p>
           )}
         </>

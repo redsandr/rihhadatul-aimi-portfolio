@@ -1,4 +1,4 @@
-// Wednesday. Two in the afternoon until a quarter past two. He is asked to a
+// Wednesday. Two in the afternoon until about ten. He is asked to a
 // party, and he means to say yes. All day there is something else first, and
 // every single time it's a good reason. Until the last time.
 // The same room as on Tuesday, only it starts with the sun in it.
@@ -8,10 +8,11 @@ import { PAWS, deed, kitten, kittenFrame, live } from "../kitten.js";
 import { snores } from "../doze.js";
 import { handset } from "../left.js";
 import { nature } from "../nature.js";
-import { HELD, LOW, all, art, comes, free, hops, petting, pose, spell, steam, walks, wander } from "../selasa/gerak.js";
+import { HELD, all, art, comes, free, hops, petting, pose, spell, steam, walks, wander } from "../selasa/gerak.js";
 import { card, say } from "../selasa/index.js";
 import { FRIEND } from "../../prologue.js";
-import { inbox, invite, reply } from "./pesan.js";
+import { GAP, inbox, invite, reply } from "./pesan.js";
+import { trains } from "./jadwal.js";
 import { door } from "./pintu.js";
 import { phone } from "./telepon.js";
 
@@ -94,12 +95,6 @@ const beside = (gen) => {
     return false;
   };
 };
-const meow = (t, text) => {
-  t.speak(cat(t), text);
-  t.on.sound("mew");
-  deed(cat(t), "mew");
-  return 1.1;
-};
 
 // ----------------------------------------------------------------------- plays
 function* noon(t, s) {
@@ -115,7 +110,7 @@ function* noon(t, s) {
   yield types(t, 3.2);
   s.card = null;
   t.on.sound("mail", 0);
-  yield mumble(t, "“You’re good. My brother-in-law’s got a shoebox, too. Tyres.” Of course he has.");
+  yield mumble(t, "“You found it! My brother-in-law’s got a book like that, too. Tyres.” Of course he has.");
   yield types(t, 2.4);
   free(t.me);
   // Not that one. The other sound.
@@ -143,7 +138,7 @@ function* asked(t, s) {
   note(t, { first: how, ...(how === "reply" && { text: "Yes" }) });
   yield 0.3;
   t.me.face = "down";
-  yield mumble(t, how === "reply" ? "It’s three letters. I can do that after the tyres." : "It’s only Wednesday. Saturday’s ages away.");
+  yield mumble(t, how === "reply" ? "It’s one line. I can do that after the tyres." : "It’s only Wednesday. Saturday’s ages away.");
   t.on.flag("wed-invite");
 }
 function* fetch(t, s) {
@@ -180,9 +175,17 @@ function* work(t, s) {
   yield toPC(t);
   t.me.face = "up";
   yield 0.2;
-  const letters = Math.min(3, (wed(t).text || "").length);
-  s.play = "busy";
-  const how = yield* bench(t, inbox(t, wed(t).n || 0, letters, (more) => note(t, more)));
+  let how;
+  do {
+    // Ten minutes in the middle, and he spends them on Saturday.
+    if (wed(t).n === GAP && !wed(t).train) {
+      s.play = "friend0";
+      yield* bench(t, trains(t, (more) => note(t, more)));
+    }
+    const letters = Math.min(3, (wed(t).text || "").length);
+    s.play = "busy";
+    how = yield* bench(t, inbox(t, wed(t).n || 0, letters, (more) => note(t, more), !wed(t).train));
+  } while (how === "rest");
   s.play = null;
   if (how !== "done") return void t.think("Somebody’s going to write “??”. I can feel it.");
   t.on.flag("wed-inbox");
@@ -206,7 +209,7 @@ function* answering(t, s) {
   const text = wed(t).text || "";
   // Half-way through a sentence, somebody small has other plans.
   s.play = () => (/cat|off/.test(t.bench?.b.peek?.stage) ? "cat" : "friend1");
-  const how = yield* bench(t, reply(t, text === "Yes" ? 3 : Math.min(3, text.length), (more) => note(t, more)));
+  const how = yield* bench(t, reply(t, Math.min(3, text.length), (more) => note(t, more), wed(t).train));
   s.play = null;
   note(t, { reply: how });
   t.on.flag("wed-reply");
@@ -221,7 +224,7 @@ function* answering(t, s) {
   }
   yield* evening(t, s);
 }
-// Nine hours, from across the room. The light goes, and nobody turns round.
+// Three hours and a bit, from across the room. The light goes, and nobody turns round.
 function* evening(t, s) {
   const { me } = t;
   const c = cat(t);
@@ -235,7 +238,7 @@ function* evening(t, s) {
   let [k, lit] = [0, false];
   const day = (dt) => {
     k = Math.min(1, k + dt / long);
-    s.hour = 17.5 + k * 8.55;
+    s.hour = 17.5 + k * 3.4;
     s.sun = Math.max(0, from * (1 - k * 2.1));
     s.pile = 2 + (k > 0.3) + (k > 0.7) - 1;
     if (k > 0.36 && !lit) (lit = s.on = true), t.on.sound("switch");
@@ -472,7 +475,7 @@ const LOOK = [
   [192, 146, "Look at the noodle cup", "cup", ["Last night’s. I’ll wash it later.", "Still there. I know."]],
 ];
 const clock = (t) =>
-  on(t, "wed-dark") ? "Ten past two. At night." : on(t, "wed-inbox") ? "Five already. I haven’t done anything of my own yet." : "Ten past two. The sun’s out.";
+  on(t, "wed-dark") ? on(t, "wed-ate") ? "Ten to ten." : "Ten to nine. In the evening." : on(t, "wed-inbox") ? "Five already. I haven’t done anything of my own yet." : "Ten past two. The sun’s out.";
 
 const day = (q) => !on(q, "wed-dark");
 // How much of the afternoon is left.
@@ -651,10 +654,10 @@ export function wednesday(scenes, t) {
   };
   const out = [
     say(["It’s busy out there.", "Somebody’s carrying a cake box."]),
-    say(["Nobody now. I can still smell the charcoal.", "The stall’s still lit. He’ll be cleaning the grill."]),
+    say(["It’s gone quiet. I can still smell the charcoal.", "The stall’s lit. Somebody’s eating on their own, and they look all right."]),
   ];
   const wall = say(["“Cek lagi.” I did, this morning. It was right."]);
-  const saves = say(["Paused. All four of them. Theresa’s still next to that plate.", "“Continue?” Not tonight."]);
+  const saves = say(["Paused. All four of them. There’s still light on at the mill.", "“Continue?” Not tonight."]);
   scenes.wednesday = scene;
 }
 const morsel = sprite(6, 4, (b) => b.r(1, 1, 4, 2, "#8f4e2c").r(1, 1, 2, 1, "#d08a4a"));

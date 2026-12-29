@@ -1,10 +1,14 @@
 // Work that happens in rooms that already exist: a supper table on the street,
 // loose thesis pages, a fishing line, a delivery round, and the detective who
 // finally sits down somewhere.
+import { gate } from "./putar.js";
 import { bite } from "./ground.js";
 import * as make from "./props.js";
 import { RAMP, sprite } from "./brush.js";
 import { bar, owls } from "./wilds.js";
+import { MINE, onWall } from "../antre.js";
+import { pot } from "./antre.js";
+import { joins, serves } from "./awal.js";
 
 const { wood, cream } = RAMP;
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
@@ -20,11 +24,15 @@ const FIRE = "255,176,92";
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const on = (t, id) => t.flags.has(id);
 const step = (t, a, z) => on(t, a) && !on(t, z);
-// They've put the map together, and the street is laying a table for them.
-const supperFirst = (t) =>
-  step(t, "r2", "sp2") && !on(t, "in-crossroad") && !on(t, "r4-met")
-    ? "Not yet. They’re moving the crates about at the stall, and it’s for us. The road’s still going to be there after supper."
-    : null;
+// Whenever she's at the table with nothing else in front of her.
+const atHers = (t) => on(t, "r1-on") && !["prep-go", "r4-met"].some((f) => on(t, f)) && !step(t, "r2-on", "r2");
+// Nobody leaves by accident. He goes when he has told Ciri he's ready.
+const notYet = (t) =>
+  ["prep-go", "in-crossroad", "r4-met"].some((f) => on(t, f))
+    ? null
+    : on(t, "sp2")
+      ? "That’s the way out. Not without Ciri, and not before I’ve told somebody."
+      : "Past here it’s the map’s turn. I said I’d go with Ciri, and she’s still sitting down.";
 
 // A small table, empty or laid for supper.
 const board = (n) =>
@@ -99,13 +107,13 @@ export function employ(scenes) {
     walk: [900, 1330],
     led: true,
     eat: "smoke",
-    when: (t) => step(t, "case-seb", "w1-in"),
+    when: (t) => step(t, "w1-go", "w1-in"),
   };
   const seb = street.people.find((p) => p.id === "sebastian");
-  seb.when = (t) => !on(t, "case-seb") || on(t, "w1-out");
+  seb.when = (t) => !on(t, "w1-go") || on(t, "w1-out");
   street.people.push(led);
   street.items.push(
-    item((s, _, t) => plates[step(t, "r1-plates", "r2-on") && !s.porch ? 2 : 0], 912, 404, [
+    item((s, _, t) => plates[atHers(t) && on(t, "r1-sit") && !s.porch && !t.feast ? 2 : 0], 912, 404, [
       70, 12,
     ]),
     item(make.stool(), 896, 386, null, { above: -10 }),
@@ -127,7 +135,7 @@ export function employ(scenes) {
       in: [1428, 322],
       lock: (t) =>
         on(t, "has-map")
-          ? supperFirst(t)
+          ? notYet(t)
           : "The road goes on past the last lamp. Without a map I’d be back here in an hour. Or never.",
     },
   ];
@@ -166,6 +174,7 @@ export function employ(scenes) {
   const [west] = runner.walk;
   street.tick = (t, s, dt) => {
     tick(t, s, dt);
+    s.wall = onWall(t.flags);
     // He goes round people who are eating.
     (runner.dryer?.walk || runner.walk)[0] = s.porch && on(t, "r1-on") && !on(t, "r2-on") ? 520 : west;
     if (led.when(t)) {
@@ -311,10 +320,11 @@ export function employ(scenes) {
     });
   };
   street.props.push(
+    pot,
     {
       id: "supper",
       get x() {
-        return street.state.porch ? 470 : 930;
+        return street.state.porch ? 470 : street.state.wall ? MINE[0] : 930;
       },
       get y() {
         return street.state.porch ? 236 : 412;
@@ -322,16 +332,23 @@ export function employ(scenes) {
       reach: 40,
       first: true,
       get mark() {
-        return street.state.porch ? [458, 172] : [912, 344];
+        return street.state.porch ? [458, 172] : [street.state.wall ? MINE[0] : 912, street.state.wall ? 380 : 344];
       },
-      gone: (s, t) => !step(t, "r1-plates", "r2-on") || Boolean(t.me.sit),
-      verb: (s, t) => (on(t, "r1") ? "Sit with Ciri again" : "Sit down next to Ciri"),
+      // She's waiting for a bowl of broth, and it isn't going to walk here.
+      gone: (s, t) => !atHers(t) || Boolean(t.me.sit || t.feast) || (on(t, "r1-sit") && !on(t, "r1-bowl") && !on(t, "r1")),
+      verb: (s, t) => (on(t, "r1") ? "Sit with Ciri again" : on(t, "r1-sit") ? "Put the broth down" : "Sit down next to Ciri"),
       act: (s, t) => {
-        if (s.porch) t.sit(470, 219, "front", "sate", 222);
-        else t.sit(930, 388, "front", "sate");
-        t.on.flag("r1-sit");
-        if (!on(t, "r1")) t.together("ciri");
-        return ["bite", ""];
+        if (!on(t, "r1")) {
+          t.direct(on(t, "r1-sit") ? joins : serves);
+          return ["step", ""];
+        }
+        if (s.wall && !s.porch) {
+          t.sit(...MINE, "front");
+          return ["sit", ""];
+        }
+        if (s.porch) t.sit(470, 219, "front", null, 222);
+        else t.sit(930, 388, "front");
+        return ["sit", ""];
       },
     },
     {
@@ -368,7 +385,7 @@ export function employ(scenes) {
   const { begin } = warung;
   warung.begin = (t, s) => {
     begin?.(t, s);
-    if (on(t, "case-seb")) t.on.flag("w1-in");
+    if (on(t, "w1-go")) t.on.flag("w1-in");
   };
   warung.items.push(
     item((s, _, t) => (step(t, "w1-in", "w1-out") ? coffee : plates[0]), 512, 206, [
@@ -424,7 +441,7 @@ export function employ(scenes) {
   warung.floor = "tile";
 
   // --------------------------------------------------------------- the mill
-  // Since the tears, the console and the road have stopped being two things.
+  // There is a road past the gate. It comes back in by the gate.
   mill.edges = [
     {
       to: "crossroad",
@@ -432,10 +449,7 @@ export function employ(scenes) {
       at: [22, 306],
       r: 40,
       in: [48, 306],
-      lock: (t) =>
-        on(t, "has-map")
-          ? supperFirst(t)
-          : "A road going west, out of the game. It wasn’t here before. I’d want a map for that.",
+      play: gate,
     },
   ];
 }

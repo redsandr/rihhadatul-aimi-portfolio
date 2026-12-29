@@ -1,13 +1,19 @@
 // What people say in the longer missions (see roads.js), in the same small
 // language as talk.js. All of it is fiction and all of it is written for this
 // game; the guests stay in character but nothing is quoted from their games.
+import { BROUGHT, LAMPS, MAPPED, SUPPER } from "./awal.js";
+import { late } from "./pace.js";
+
+// A talk that isn't in the story any more. What somebody has heard is kept by
+// number, so its place stays taken.
+const GONE = [() => false, "..."];
 const has =
   (...ids) =>
   (k) =>
     ids.every((id) => k.flags.has(id));
 const but = (yes, no) => (k) =>
   [yes].flat().every((id) => k.flags.has(id)) && !k.flags.has(no);
-const several = (n) => (k) => k.done.size >= n;
+const several = late;
 const and =
   (...fs) =>
   (k) =>
@@ -19,6 +25,29 @@ const tears = (n, id) => (k) =>
   );
 
 export const tales = {
+  nurse: {
+    key: [
+      [
+        but("r4", "r5-nurse"),
+        `[tired] If it’s a headache, the pharmacy’s open. If it’s ...
+        > It’s ribs. It’s not me. She can’t stand up.
+        [worried] Right. Is she breathing all right? Talking?
+        > She’s making jokes.
+        [calm] Good. That’s breathing AND talking. Where?
+        > In the forest. In a tent. I couldn’t carry her any further.
+        [surprised] ... In the forest.
+        ? I can explain. => [calm] Afterwards. Ribs first.
+        ? Please. => [calm] You don’t have to say please. You’ve got it all over your face.
+        [calm] I’ve got honey, tape and a torch in here. I need something for the swelling. Fresh turmeric, a lot. And one long clean cloth, not a bandage, those stretch. Do you know anybody?
+        > I know a man. And a miller.
+        + r5-nurse
+        [warm] Of course you do. I’m coming with you. Walk, I’ll keep up. I walk eleven kilometres a night.`,
+      ],
+    ],
+    rest: [
+      [but("r5-nurse", "r5"), "Turmeric and a clean cloth. Then show me the way."],
+    ],
+  },
   // ------------------------------------------------------------------- Ciri
   ciri: {
     key: [
@@ -27,7 +56,7 @@ export const tales = {
         `[curious] You’re walking over here like a man with a question.
         > Have you eaten?
         [surprised] ... People usually start with the sword.
-        > I’ll get to the sword. You’ve been standing there for hours.
+        > I’ll get to the sword. You’ve been on your feet all night.
         [calm] I usually eat standing. With my back to something.
         ? There’s a table. You can still have the wall side. => [laughing] You’ve thought about this! You’ve thought about my BACK!
         ? I’ll watch the road, you watch the food. => [warm] That’s a better offer than most kings make.
@@ -53,54 +82,11 @@ export const tales = {
         [calm] ... It’s always on the sword. I don’t even know when it goes there.
         ? Leave it. You eat fine with one. => [warm] ... You’re not going to tell me I’m safe?
         ? Want me to hold something else for you? => [laughing] You could hold my cup. It’s less sharp.
-        > People say “you’re safe” like it’s a switch. I just thought you’d want both hands for the broth.
-        [calm] When I was small, everyone who fed me was about to move me. Eat up, we ride at dawn. I got fast at eating.
-        [sad] I still do it. Look. I’ve finished. I don’t remember the last two.
-        > Then have mine. Slowly. There’s no dawn in this one.
-        ~ bite
-        [warm] ... It’s sweet. Under the smoke, there’s something sweet. I missed that the first time.
-        ? What else did you miss, going fast? => [sad] Birthdays. Names of horses. A boy who made me a whistle.
-        ? That’s the palm sugar. => [laughing] Palm. Sugar. I’m writing that down somewhere. On my arm, if I have to.
-        [curious] Your turn. What do you eat fast?
-        > Everything. I eat over the keyboard. I once found rice in a spreadsheet.
-        [laughing] So this is your first table as well!
-        > First one this week.
-        [warm] Then we’re both bad at it. Good. I hate being the only one learning.
-        ~ heart
         + r1
-        [calm] Sebas. Look. Both hands. ... Don’t say anything, or it’ll go back.`,
+        [curious] Your cook’s waving at you. ... He’s trying not to look as if he’s waving at you.`,
       ],
-      [
-        but(["r1", "sa"], "r2-on"),
-        `[calm] I’ve been putting off a thing, and the satay made me honest.
-        > Go on.
-        There’s a forest past your last lamp. I felt it when I landed. The air’s thin there. If I could stand in the right spot, I could open a proper door. Not a tear. A door.
-        > Then you could go home.
-        [curious] Home’s a big word. I could go BACK. And come here again, and go back. Like people with keys.
-        ? I’d like that better than goodbye. => [warm] So would I. I’m terrible at goodbye. I usually just explode.
-        ? Do you know the way? => [laughing] I know there’s a way. I’ve never known THE way. I jump first.
-        > Nobody here goes past the last lamp. There used to be a map, though. My street is very old and very nosy.
-        [happy] A map! I’ve been chased by people WITH maps. I’ve never had one on my side!
-        + r2-on
-        [calm] Ask whoever keeps things. Your archive person. The coffee man. That fisherman who says “hm”. Somebody’s using it to level a table.`,
-      ],
-      [
-        but("has-map", "r2"),
-        `~ paper
-        [excited] Is that it? Is that really it? Look at it! It’s got a COW on it!
-        > I think that’s a stain.
-        [smug] It’s a cow, Sebas.
-        > Town here. A crossroad here. North, the forest. That’s where you need to be.
-        [calm] And this ring? Someone’s held a cup down on the north-east corner of the world.
-        > We’re a coffee town.
-        [curious] I’ve seen maps made to find me. Lines and dates and little crosses. This one’s just... for getting to the mill.
-        ? Take it. It’s yours now. => [warm] No. You keep it. Then I’ve got to come with you. That’s how maps should work.
-        ? I’m coming with you, by the way. => [surprised] Into a dark forest? In THOSE shoes?
-        > It’s one road. I’ve audited longer.
-        + r2
-        [happy] Past the last lamp, then. Together. I’ll walk behind you. I’m practising.
-        [calm] After supper, though. He’s been carrying crates about all evening and telling everybody he isn’t.`,
-      ],
+      LAMPS,
+      MAPPED,
       [
         (k) => k.flags.has("r3-sign") && k.flags.has("sp2") && !k.flags.has("r3"),
         `[calm] That was no prank. Every arm turned by exactly the same amount. That’s patience.
@@ -115,56 +101,56 @@ export const tales = {
         > I’m shaking and I’m walking. I can do two things.
         ~ heart
         + r3
-        [warm] Stay on the path. If you hear hooves, get behind a tree. If I tell you to run, you RUN, Sebas. Say it.
+        [warm] Stay on the path. If you hear a horn, get behind a tree. If I tell you to run, you RUN, Sebas. Say it.
         > If you tell me to run, I’ll argue first.
         [laughing] ... Gods. You’re exactly like the others.`,
       ],
       [
         but("r3", "r4-met"),
-        `[scared] Sebas. Behind me. Now.
-        rider: [calm] LITTLE DOOR.
+        `[scared] Behind me. Now.
         > He’s got antlers. That’s... a lot of antlers.
-        rider: [calm] YOU HAVE STOPPED IN ONE PLACE. THAT IS NOT LIKE YOU. THE COLD HAS BEEN ASKING.
-        [angry] The cold can keep asking.
-        rider: [curious] AND THIS ONE. HE HAS A STICK.
-        > It’s a good stick.
-        rider: [calm] STEP ASIDE, WARM ONE. NOBODY IS HERE FOR YOU.
-        ? I know. That’s why I’m staying. => [surprised] Sebas...
-        ? Then you won’t mind if I stand here. => [warm] ... Idiot. Lovely idiot.
+        [calm] He’s from where I’m from. He’s been behind me for years. I thought I’d lost him.
+        > What does he want?
+        [angry] Me. Not you. If I keep him busy, you can get past.
+        ? And leave you here? => [surprised] Sebas...
+        ? No. => [warm] ... Idiot. Lovely idiot.
+        > We leave together or we don’t leave.
+        [worried] Then don’t try to WIN. Nobody wins this. Just don’t be where it lands.
         + r4-met
-        [angry] He charges in a straight line. See the pale dots on the ground? Don’t BE there. Ready?`,
+        [angry] When he lifts it over his head, you can’t stop that. Not with a stick. You MOVE. Ready?`,
       ],
       [
         but("r4-down", "r4"),
         `[tired] Don’t. Don’t lift me. Ribs.
-        > What happened? You hit him six times. I counted.
-        [angry] Silver. I brought the SILVER one.
-        > Is that bad?
-        [tired] Silver’s for monsters. It goes through a ghoul like butter. But that’s a man in there, Sebas. Under all that frost there’s iron, and under the iron there’s a man. For men you need plain iron. And mine’s hanging on a wall a world away.
+        > You hit him six times. I counted. It didn’t even scratch him.
+        [angry] Silver. It’s made for other things. On that armour it’s a spoon. I needed plain iron, and mine’s hanging on a wall a world away.
         > You packed the wrong sword.
         [laughing] Ow. Don’t. Yes. I packed the wrong sword.
-        [scared] I’ve thrown him, but he’ll be back before long, and he follows whoever’s bleeding. So you’re going. Now.
-        ? I’m not leaving you here. => [angry] You are! You’re the only one of us who knows where anything IS!
+        > Is he gone?
+        [tired] I threw him back through, and it shut. He’ll find another one. He always finds another one. Not tonight, I hope.
+        > You can’t walk to town like this.
+        [calm] No. You had an old camp on that map. North-east.
+        > Up the path. It isn’t far.
         ? Tell me what you need. => [calm] ... Thank you. Nobody ever skips the arguing.
-        [calm] There’s an old camp up the path, north-east. I can crawl that far. I need four things. Yarrow, for the blood. It grows by crossroads. Birch resin, to close it. Honey, so it stays clean. And something yellow and bitter for the swelling.
-        > Turmeric. I know a man.
-        [warm] Of course you know a man. And iron. Any iron with an edge. Ask someone who works with their hands.
-        ? I’ll be quick. => [warm] Be careful. Quick’s how I got here.
-        ? Don’t you dare jump away. => [sad] I couldn’t if I wanted to. ... I don’t want to.
+        ? I’m not leaving you on your own up there. => [tired] Yes you are. I can’t sew my own back, Sebas.
+        [tired] Somebody who knows about ribs. And iron, if anybody on your street has any with an edge.
+        > There’s a nurse on my street. She’s always up.
+        [warm] Of course there is. Of course she is.
         + r4
-        [angry] GO, Sebas. First. For once in my life let somebody get out before me.`,
+        [calm] Then get me to that camp, and go and get her. I’ll be there when you’re back. I promise. I can’t do anything else.`,
       ],
       [
-        and(
-          has("r5-yarrow", "r5-resin", "r5-honey", "r5-kunyit", "r5-iron"),
-          and(no("r5"), no("r5-tend")),
-        ),
+        and(has("r5-nurse", "r5-kunyit", "r5-iron"), and(no("r5"), no("r5-tend"))),
         `[surprised] ... You came back.
         > I said I would.
         [tired] People do say that. Then they come back with an army, or they don’t come back.
-        > I came back with a jar. Hold still.
+        > I came back with a nurse.
+        nurse: [calm] Evening. Don’t get up. Where does it hurt most, and where are you pretending it doesn’t?
+        [surprised] ... Left side. And the arm. It’s nothing.
+        nurse: [calm] There it is. Sebas, you’ve got steady hands. You do the arm, and I’ll tell you how.
         + r5-tend
-        [tired] I’m holding.`,
+        [tired] I like her. She’s terrifying.
+        nurse: [calm] Water first, and boiled. There’s a pot by the tent.`,
       ],
       [
         and(has("r5-tended"), no("r5")),
@@ -173,40 +159,55 @@ export const tales = {
         ~ land
         > Theresa says it belonged to a soldier who paid for flour with it and never came back for the flour.
         [surprised] It’s plain. It’s a bit rusty. The balance is... oh. Oh, it’s GOOD. Someone cared about this.
-        [calm] Iron for the man. So you’ll have to take this.
-        > That’s your sword.
-        [warm] It’s silver. He’s got hounds, and they’re NOT dogs. They’re yours. The one with the antlers is mine.
+        nurse: [worried] Nobody’s swinging anything. Those ribs need weeks.
+        [calm] It’s only for the way home. Here, Sebas. You carry the silver one, then. I can’t manage two.
         > I’ve never... I model swords. On a screen.
-        [laughing] Then you know which end’s which! That’s half of it!
+        [laughing] Then you know which end’s which! That’s half of it! It’s a loan. Mind the edge.
+        nurse: [calm] She can sleep here, a little. Then a real bed, in town. Slowly, on somebody’s arm.
+        > I’ll bring her.
         + r5
-        [calm] Ten minutes, you said? Let the honey do its work. Then we finish this, and then I want supper.`,
+        nurse: [warm] I’ve got to get back. There’s a man in the flats who only takes his pills if I stand there. ... You did that well. The arm.`,
       ],
       [
-        but(["r5", "wt-up"], "r6-on"),
-        `[calm] Look. Both hands, both ribs. Ready when you are.
-        ? What’s the plan? => [smug] You keep the hounds off. Then you make him turn his head. I’ll do the rest.
-        ? What if I freeze up? => [calm] Then freeze behind me. Everybody does, once. I did it for a whole winter.
-        > He charges, he stops, he needs a breath.
-        [happy] You WATCHED him! You were terrified and you took NOTES!
-        > It’s how I cope.
-        [warm] When he’s catching that breath, or when you clip him and he looks at you, that’s my moment. Don’t stand on the pale dots. Swing wide.
-        + r6-on
-        [excited] And Sebas? This time I’m not telling you to run.`,
+        but(["r5", "wt-up", "r6-parry"], "r6-on"),
+        `[tired] A tent’s no place to be when he comes looking. I can walk. If it’s slowly.
+        > The nurse said a bed.
+        [calm] Then town. Give me your arm. ... No, the other one. You take the outside.
+        + r6-on`,
       ],
       [
-        but("r6-sit", "r6"),
-        `[tired] Listen to that. Nothing. When did you last hear nothing?
-        > It’s never nothing. There’s a frog.
-        [laughing] There’s a frog. Good. He can stay.
-        [calm] I always thought winning would be louder.
-        ? What did you think happens after? => [curious] A door opens and somebody says, “Now you may begin.” I’ve been waiting for him my whole life. He’s not coming, is he.
-        ? You gave him his face back. => [calm] I’ve cut down so many of them. I never once looked to see who fell out.
-        > You could have finished him.
-        [calm] I’ve been a thing that gets hunted. It’s cold in there too, I think. Just from the other side.
-        ? Rest. I’ll keep the fire going. => [warm] You’re bossy for somebody who holds a sword like an umbrella.
-        ? What’s next? => [sad] ... That’s what I wanted to talk to you about.
-        [calm] Sebas. Look behind you. By the tent.
-        + r6-told`,
+        and(has("r6-home", "sp3", "al"), and(no("r6-ask"), no("r6"))),
+        `[calm] I want to go back up there. To the camp.
+        > Now? You’ve only just sat down.
+        [calm] I know. It’s a very good chair.
+        [curious] It felt thin there. The air. If there’s a way home anywhere round here, that’s where I’d look. I only want to look.
+        ? I’ll come with you. => [warm] I was hoping you’d say that before I had to ask.
+        ? What if there isn’t one? => [calm] Then we’ve had a walk, and I’ll be back for whatever’s left on that grill.
+        (I knew what had been up there. I’d known since the fire.)
+        cook: [shy] You’ll be back, though. For the grill.
+        [warm] I’d never leave your grill on purpose.
+        + r6-ask
+        [calm] Whenever you like. I’ll walk where you walk. I’m not in a hurry, for once.`,
+      ],
+      [
+        but("r6-ask", "r6-told"),
+        `[excited] I didn’t do anything! I only stood here! It’s just THERE!
+        > Ciri. Wait. Before you go any nearer.
+        [curious] What?
+        > I’ve seen it before. The stone. It opened while you were asleep.
+        [calm] ... While I was asleep.
+        > I counted the notches. I got as far as your shoulder. Then I put a log on the fire, and it went out. You asked me if anything had happened, and I said it was quiet.
+        [sad] I asked you to wake me.
+        > I know.
+        [angry] I drew it for you. On the GROUND. So that you’d know.
+        ? I was afraid you’d go. I’m sorry. => [sad] I might have. I could hardly stand up. I might have looked at it and lain down again.
+        ? I haven’t got a good reason. I’m sorry. => [sad] No. You haven’t. ... I might not even have gone. I could hardly stand up.
+        [angry] But I’d have LOOKED, Sebas. It was mine to look at.
+        > Yes.
+        [sad] Do you know how many people have decided things for me? Kindly? I’d got so used to you not being one of them.
+        (She didn’t shout it. I’d have liked it better if she had.)
+        + r6-told
+        [calm] Don’t say anything for a minute. Just stay there.`,
       ],
     ],
     chat: [
@@ -227,18 +228,18 @@ export const tales = {
     asks: [
       [
         "Why is silver no good on him?",
-        `[calm] Silver’s soft. It only frightens things that aren’t supposed to exist. He existed. He’d just forgotten.`,
+        `[calm] It’s soft. It’s made for things without a coat of iron on. I kept hitting him with it anyway. You do, when it’s what you’ve got.`,
         has("r4"),
       ],
     ],
     rest: [
       [
-        but("r1-on", "r1-plates"),
+        but("r1-on", "r1-sit"),
         "I’m sitting. I’m being very normal about it. You said something about satay.",
       ],
       [
-        but("r1-plates", "r1"),
-        "Sit down before I eat the plate.",
+        but("r1-sit", "r1"),
+        "I’m waiting for the broth. I’m being very good about it.",
       ],
       [
         but("r2-on", "has-map"),
@@ -258,9 +259,12 @@ export const tales = {
       ],
       [
         but("r4", "r5"),
-        "Yarrow by the crossroad. Resin off the birch. Honey on the hill. Your yellow root. And iron. Then come back. I’m not going anywhere, for once.",
+        "Your nurse. And iron, if there is any. I’m not going anywhere, for once.",
       ],
-      [but("r6-on", "r6-won"), "The oak. Together. Swing wide."],
+      [but("r6-on", "r6-won"), "Slowly. You take the outside."],
+      [(k) => but("r6-home", "r6-ask")(k) && !k.flags.has("sp3"), "I’m sitting down. Doctor’s orders. Nurse’s. She’s worse."],
+      [but("r6-ask", "r6-told"), "Up past the oak. I’m right beside you."],
+      [but("r6-told", "r6"), "Give me a minute."],
     ],
   },
 
@@ -270,9 +274,9 @@ export const tales = {
       [
         but("w1-sit", "w1"),
         `[calm] Two exits. Window behind the bar. One guy who shouts about stocks. ... Okay. I can sit here.
-        > I’ve been coming here for years. I never counted the exits.
-        [smug] And you’re still alive. Maybe I’ve been doing it wrong.
-        barista: [curious] The usual for Bang Sebas. And for the gentleman with the face?
+        > I live across the road. I’ve never once sat down in here.
+        [smug] And you’re still alive. Maybe that’s the trick.
+        barista: [curious] Black, for you. I’m guessing. And for the gentleman with the face?
         [surprised] ... What’s wrong with my face?
         barista: [calm] Nothing. It’s a strong-coffee face.
         ~ cup
@@ -298,6 +302,9 @@ export const tales = {
         ~ dots
         [warm] So now there’s four eyes on the door. I can look at my coffee for a minute.
         > Take two minutes. I’ve got the door.
+        [curious] Those four at the next table. You hear them? “Everybody.” That’s six times now.
+        > They’re talking about a share.
+        [calm] They’re talking about being scared. You do that for a living, right? Go on. Tell me who’s got a reason.
         + w1
         [calm] ... It’s good coffee, kid. It’s just good coffee.`,
       ],
@@ -317,9 +324,11 @@ export const tales = {
       ],
       [
         and(has("w1"), has("r6")),
-        `[surprised] So let me get this straight. A man on a frozen horse, antlers, big sword.
-        > No horse, in the end. And he was a postman.
-        [tired] A postman. ... You know what, I’ve closed weirder.`,
+        `[surprised] So let me get this straight. Something in iron, with antlers, came out of a hole in the air.
+        > And went back in. And it shut.
+        [curious] And the postman?
+        > He was sitting next to the path. He had nothing to do with any of it.
+        [tired] They never do. ... You know what, I’ve closed weirder.`,
       ],
     ],
     asks: [
@@ -331,7 +340,7 @@ export const tales = {
     ],
     rest: [
       [
-        but("case-seb", "w1-in"),
+        but("w1-go", "w1-in"),
         "Walk with me. I’m going to do something reckless. I’m going to sit down.",
       ],
       [but("w1-in", "w1"), "Seat’s free, kid. It’s the one with the view of both doors."],
@@ -341,54 +350,14 @@ export const tales = {
   // ---------------------------------------------------------------- Theresa
   theresa: {
     key: [
-      [
-        but("t1-empty", "t1-late"),
-        `[curious] ... Is it under your coat?
-        > Is what under my coat?
-        [calm] Supper. You were going to bring something warm. You’ve brought a receipt, and conversation.
-        > It’s a good receipt.
-        [shy] I baked, Sebas. I took it out when I heard the door. I’ve put out two plates.
-        ? I’m so sorry. => [warm] Don’t be sorry. Be quick.
-        ? It’s ready. It’s just not here. => [curious] Ready. ... Is it. Then it’ll be no trouble to fetch.
-        > One minute. It’s waiting for me at the stall. I only have to pick it up.
-        [smug] Then I’ll only have to keep the bread warm.
-        + t1-late
-        + t1-bread`,
-      ],
-      [
-        but("t1-sit", "t1"),
-        `[happy] There. Bread’s cut, sauce is warm, and you’re sitting on something that isn’t a computer.
-        > You’re sitting as well.
-        [shy] Well. I was going to eat by the oven. I always do. Standing, with one eye on the crust.
-        > Theresa. Sit. Eat. That one’s yours.
-        [surprised] Two portions. You got TWO. You told him it was for somebody.
-        ? I told him it was for a friend. => [warm] ... Pass me the bread before I say something soft.
-        ? He says he’s on your side. => [laughing] Then he’s the first cook who’s ever been on mine!
-        ~ bite
-        [surprised] Oh, that’s... what’s in that? It’s hot, and it’s sweet, and then it’s hot again!
-        > Dip the bread in the broth.
-        ~ bite
-        [excited] Sebas. SEBAS. Why has nobody told me about dipping it?
-        > You’ve got sauce on your chin.
-        [laughing] Leave it. It’s earned.
-        [calm] It’s nice, this. I feed everyone who comes through that gate, and I always hear about it from the other side of the door. “Good bread, Theresa!” And I’m scrubbing the pan.
-        ? Then I’ll scrub the pan. => [surprised] You’ll do no such... You mean it. You’d do it badly, but you mean it.
-        ? What’s it like from this side? => [warm] Warmer. It’s warmer from this side.
-        [curious] You were hungry. Look at that plate.
-        > I didn’t notice until somebody asked.
-        [warm] That’s how it goes with you. You’d notice a missing penny before a missing meal.
-        ~ bite
-        > Rye bread and sate Matang on one plate. Two countries.
-        [happy] And no complaints from either!
-        + t1
-        [warm] Take the last stick. Go on. ... No, halves. We’ll do halves.`,
-      ],
+      BROUGHT,
+      SUPPER,
       [
         but("r4", "r5-iron"),
         `[worried] You’ve got leaves in your hair and blood on your sleeve. Whose is it?
-        > Ciri’s. She’s alive. She’s at a camp in the forest and she needs medicine and I need... Theresa, do you have a sword?
+        > Ciri’s. She’s alive. There’s a nurse going up to her with me. We need something clean to bind her with, and I need... Theresa, do you have a sword?
         [surprised] Do I have a... Sit. Breathe. Then say it again.
-        > There’s a man in frozen armour. Silver won’t touch him. She needs iron.
+        > Something came after her. In armour. Her own sword slides off it. She says plain iron.
         [calm] ... I had a night like that once. I ran for help as well. Nobody was left to give me any.
         ? I shouldn’t have asked you. => [angry] You SHOULD have. Who else would you ask? That’s what I’m HERE for.
         ? Did you find somebody, in the end? => [sad] I found one. Half dead, in the mud. I put him in a barrow. So I know about carrying people, Sebas.
@@ -397,7 +366,9 @@ export const tales = {
         > It’s heavy.
         [warm] It’s meant to be. You shouldn’t be able to lift one without noticing.
         + r5-iron
-        [worried] And there’s a clean cloth round the handle, that’s for her ribs. Tell her to bind them from below. And tell her she’s to come and eat here, properly, or I’ll come and fetch her with the barrow.`,
+        [worried] There’s a clean cloth round the handle, a long one, for her ribs. There’s yarrow folded into it. It stops the blood. Which wood is it?
+        > North of the crossroad. There’s one path, up to a big oak.
+        [worried] One path. A big oak. I’ve just lit a new candle, Sebas. I’ll expect you both before it’s down.`,
       ],
     ],
     chat: [
@@ -426,54 +397,25 @@ export const tales = {
   // --------------------------------------------------------- the neighbours
   cook: {
     key: [
-      [
-        but("t1-late", "t1-sate"),
-        `[surprised] Bang! Why are you running? Who died?
-        > Nobody yet. I need two portions. The best you’ve ever made, and I need them three minutes ago.
-        [curious] Did you order?
-        > ... I told her it was ready.
-        [laughing] You told her it was READY? You didn’t even order! There’s a woman at a table right now looking at a plate, isn’t there?
-        ? She baked bread. => [surprised] She BAKED? Then why are you standing there talking? Fan! Take the fan!
-        ? Please don’t tell anyone. => [smug] Me? I’m a grave. A loud grave. Fan the coals.
-        ~ smoke
-        [warm] Always the same with you. The head remembers every receipt in this town and forgets what time it is.
-        > I had it written down.
-        [laughing] Where?
-        > On a receipt.
-        [happy] Here. The good cut, extra broth, wrapped twice so it’s still shouting when it gets there. Go! And tell her the wait was MY fault!
-        + t1-sate`,
-      ],
-      [
-        but("r1-on", "r1-plates"),
-        `[excited] Is she SITTING? At my TABLE? The table’s been out for two years, Bang! Nobody sits! They stand and drip!
-        > Two portions of Sate Matang. She hasn’t had it before.
-        [surprised] First time? FIRST TIME? Move. Everybody move. Nobody talk to me.
-        > It’s only you here.
-        [excited] Then nobody talk to ME! ... Broth on the side. The good bowls. Not the bowls. The GOOD bowls.
-        ~ smoke
-        [shy] What do I put with it? What do princesses eat?
-        ? Rice. => [happy] Rice! Yes! Of course! They’re people!
-        ? Don’t call her a princess. => [calm] ... No. Right. Guest. She’s a guest. That’s higher, anyway.
-        + r1-plates
-        [warm] On the house. No, don’t argue, it’s the opening night of the table.`,
-      ],
+      GONE,
+      GONE,
       [
         but("r4", "r5-kunyit"),
         `[worried] Bang, you’re grey. You look like yesterday’s charcoal. Sit.
-        > I can’t. Ciri’s hurt. I need turmeric, fresh. A lot.
+        > I can’t. Ciri’s hurt. The nurse needs turmeric, fresh. A lot.
         [scared] ... Hurt how? No. Don’t tell me. Here. HERE. Take the root, not the powder. The powder’s for people who aren’t in a hurry.
         > How much do I owe...
-        [angry] Finish that sentence and I’ll cry in front of customers. She does my SHOUTING, Bang. You know how quiet it is tonight?
-        ? She’ll be back shouting. => [warm] Ten for the lady. You tell her I said it badly. She has to come and fix it.
-        ? How do I use it? => [calm] Crush it, warm water, on the skin. It’ll sting and everything you own will be yellow. My mother’s whole medicine cabinet was yellow.
+        [angry] Finish that sentence and I’ll cry in front of customers. She asks for TEN, Bang. And then she asks if there’s more! You know how quiet it is tonight?
+        ? She’ll be back for more. => [warm] Ten for the lady, then. I’ll have them ready before she sits down.
+        ? The nurse knows what to do. => [calm] She does. She did my hand last Ramadan. Everything you own is going to be yellow, though. Tell the lady I’m sorry about the shirt.
         + r5-kunyit
         [worried] Run. And eat this while you run. Don’t look at me like that, it’s ONE stick.`,
       ],
       [
-        and(several(1), no("gr-on")),
+        and(several(1), has("sa"), no("gr-on")),
         `[worried] Bang Sebas. BANG SEBAS. Twenty on the grill, a queue to the mailbox, and my nephew’s at home with a fever and a cartoon.
         > What do you need?
-        [scared] A second pair of hands. With the hands I’ve got, I can turn OR I can shout. I can’t do both. I’ve tried. I shouted at the chicken.
+        [scared] A second pair of hands. With the hands I’ve got, I can turn OR I can shout. I can’t do both. I’ve tried. I shouted at the beef.
         ? I’ll take the tongs. => [surprised] ... You’d touch my tongs?
         ? I can shout. => [laughing] You? You say “excuse me” to doors!
         [calm] It’s easy. Meat goes pale, then gold, then regret. You pull it on gold. Not before. NOT AFTER.
@@ -524,7 +466,10 @@ export const tales = {
         ? Why three parts? => [calm] It was wartime manners. If one person has the whole road, one person can be asked about it.
         ~ paper
         + m-1
-        [happy] Take it. A map in a drawer is only a rectangle. Bring me the story back, though. In ink. NOT green.`,
+        [happy] Take it. A map in a drawer is only a rectangle. Bring me the story back, though. In ink. NOT green.
+        [curious] And you read filings, don’t you? Three typed answers came in with the post. They all say “according to the filing”. Nobody’s looked.
+        > I’ll look.
+        [warm] They’re on the reading desk. Stamp nothing.`,
       ],
     ],
     chat: [
@@ -1257,94 +1202,94 @@ export const newcomers = {
     ],
   },
   rider: {
-    name: "The man who was cold",
+    name: "The postman",
     key: [
       [
         but("r6-won", "r6-rider"),
-        `[surprised] ... It’s dark. Has it been dark long?
-        > You’re speaking normally.
-        [scared] My mouth’s warm. Whose hands are... these are mine. These are MY hands. They’re OLD.
-        ciri: [calm] Easy. Don’t stand up yet.
-        [curious] I know you. I’ve been behind you. For... I can only remember your back. Years of your back.
-        ciri: [sad] ... I remember your horn.
-        > Who are you?
-        [worried] I had a round. Letters. It was snowing, and a rider came by and he said, “You’re late. Get on.” And I WAS late. So I got on.
-        ? What was the last thing you delivered? => [sad] A birthday card. I had it in my coat. I never... It’ll be terribly overdue.
-        ? Do you want to go home? => [sad] I think home’s stopped. I think it stopped a long while ago. But I’d like to sit somewhere with a fire. If that’s a thing one can ask.
-        ciri: [warm] That’s a thing one can ask.
-        ~ heart
-        [warm] You didn’t finish it. You had the right sword, and you turned it flat at the end. I felt that. It’s the first thing I’ve felt in...
-        ciri: [calm] I know who’s inside things like that. I’ve nearly been one.
+        `[scared] The... with the horns. Has he gone?
+        > He’s gone. It’s shut behind him.
+        [worried] I only stepped off the path. It went white, and when I could see again there was no path. So I sat down, and I said the street names. In order. All of them.
+        ciri: [calm] That’s a good trick. Can you stand?
+        [calm] I believe so. If I hold on to something. ... My bag. I had a bag.
+        ? We’ll look for it later. You first. => [surprised] ... Me first. Yes. Nobody ever says it in that order.
+        ? What’s in it? => [calm] Post. Only post. ... I have never once in my life said “only” about it.
+        > You’re the postman.
+        [calm] I was on the last stretch, to the goats. I have walked it a thousand times. It takes eleven minutes.
+        [tired] Would you go with me as far as the lamps? I know the way. I would like not to know it by myself.
+        > Of course.
+        ciri: [warm] I’m slow tonight as well. We’ll be slow together.
         + r6-rider
-        [calm] There’s a woman with goats at the crossroad. I always rode round her. Even when I was... that. I think I’ll go and ask if she needs a hand. I’ve got two again.`,
+        ~ heart
+        [warm] Then nobody has to apologise.`,
       ],
       [
         but("r6", "pk-on"),
-        `[warm] Look. I’ve got a stick. It’s for POINTING at goats. Nobody’s afraid of it at all.
-        > It suits you.
-        [worried] I wanted to ask you something. I hear them, at night. The hounds. I let go of the lead, but nobody told them it was over.
-        > They’re still out there?
-        [sad] Twelve. They only ever ran because I ran. I can’t go in there, not yet. If I hear that horn I don’t know which way my feet would go.
-        ? I have the silver sword. => [calm] Then they’ll be frost by morning. They won’t suffer. They’re only weather that got ideas.
-        ? You don’t have to go in there again. => [warm] ... Thank you. I’ll hold the gate. I’m good with gates, it turns out.
+        `[warm] Look. I have got as far as the goats. Eleven minutes. Today it was forty.
+        > How are the hands?
+        [calm] Warm. The keeper makes me hold a cup until I stop thanking her.
+        [worried] I wanted to ask you something. I hear them, from here. When the wind is north. Dogs, but not anybody’s dogs.
+        > The rider’s. They’re still in there?
+        [sad] I counted the howls. Twelve. There are four houses on the other side of that wood, and I have post for all four.
+        ? I have the silver sword. => [surprised] You have a... Yes. Of course. I saw you. I had my eyes shut, but I saw you.
+        ? You don’t have to go in there. => [warm] ... Thank you. I would go. But my feet have asked me not to.
         + pk-on
-        [calm] They’ll come to the oak. They always come to the oak. They’ll be in threes, then fours, then the rest.`,
+        [calm] They sing round the big oak. First three, then four, then the rest.`,
       ],
       [
         but("pk-won", "pk"),
-        `[calm] It’s quiet.
+        `[calm] It is quiet.
         > All twelve.
-        [sad] ... I named two of them. You’re not supposed to. I named them after the horses on my round.
-        > What were the names?
-        [warm] Butter and Tuesday.
-        ? Those are good names. => [warm] They were good horses.
-        ? Eleven’s looking at you. => [surprised] She’s been doing that all day. ... Oh. She’s got a letter. She’s EATING a letter.
-        [calm] The courier came by. He says the depot’s got more round than legs. He says, do I know how to carry things.
-        > And?
-        [happy] I said I’m about a hundred years late, but I know all the doors.
+        [sad] ... They only ever ran because he ran. I heard that in it. I am glad it has stopped. For them as well.
+        > Your bag turned up.
+        [surprised] Eleven had it. The goat. She has eaten the strap, and one electricity bill.
+        ? I hope it wasn’t mine. => [laughing] It was the guard’s. He has thanked her.
+        ? Is the rest all right? => [happy] Wet, and in order. I checked it three times.
+        [calm] There was a card right at the bottom, from before my time. For a birthday. The address is gone. The depot said, throw it away.
+        > And you kept it.
+        [shy] I thought I would give it to somebody who looked as if they needed one. If you do not mind that it is not yours.
         + pk
-        [warm] I start with a birthday card. The address is gone. I thought I’d just give it to whoever looks like they need one. ... So. Here.
         > It isn’t my birthday.
-        [warm] It’s a hundred years late. It’s bound to be somebody’s.`,
+        [warm] It is years late. It is bound to be somebody’s.`,
       ],
     ],
     chat: [
       [
         has("r6"),
-        `[curious] What’s that smell, from your town? It gets here when the wind’s west.
+        `[curious] That smell, from the street. It gets here when the wind is west.
         > Satay.
-        [happy] I’ve smelled it every night for years. I thought it was a memory.`,
+        [happy] I sat in that wood and I smelled it the whole time. That is how I knew which way was south.`,
       ],
       [
         has("r6"),
         `[calm] I keep waiting to be cold.
         > And?
-        [warm] There’s a goat on my foot. There’s always a goat on my foot.`,
+        [warm] There is a goat on my foot. There is always a goat on my foot.`,
       ],
       [
         has("pk"),
-        `[happy] There was a second card! Right at the bottom! I gave it to the woman on the hill!
+        `[happy] There was a second card! Stuck to the first one! I gave it to the woman on the hill!
         > Was it her birthday?
         [laughing] NO! In JUNE! She cried anyway!`,
       ],
     ],
     asks: [
       [
-        "Do you remember any of it?",
-        `[sad] Being cold, and being sure. The sure was worse.`,
+        "Do you remember much of it?",
+        `[calm] White. And the street names. I got as far as yours, each time, and then I began again.`,
       ],
       [
-        "Are you angry with Ciri?",
-        `[surprised] With her? She ran for her life, and I chased her because someone told me I was late. If she ever wants to shout at me, I’ve told her where I’ll be standing.`,
+        "Did you see him? The rider?",
+        `[sad] He went past me as if I were a tree. I have never been so glad to be nobody.`,
       ],
       [
         "What’s your name?",
-        `[calm] I’m trying them on. I’ve been Tomas since Monday. It’s a bit tight in the shoulders.`,
+        `[shy] You know, in all these years, people have only ever asked if there is anything for them. ... Ask me again some time. I would like to get used to the question.`,
       ],
     ],
     rest: [
-      [but("pk-on", "pk-won"), "The oak. In threes, then fours. Swing wide."],
-      [null, "I’m on gate duty. I LIKE gate duty."],
+      [but("pk-on", "pk-won"), "The big oak. Three, then four, then the rest. Please be careful."],
+      [but("r6-won", "r6-home"), "Slowly is quite all right."],
+      [null, "I am holding the gate. I LIKE holding the gate."],
     ],
   },
 };
@@ -1354,7 +1299,7 @@ export const overheard = {
   street: [
     [
       but("r2", "r4-met"),
-      `cook: [worried] Where are you taking my shouter?
+      `cook: [worried] Where are you taking my best customer?
       ciri: [laughing] For a WALK!
       cook: [scared] With a SWORD?
       sebas: It’s a long walk.`,
@@ -1365,12 +1310,12 @@ export const overheard = {
       cook: [excited] For my table? There’s ALWAYS more!`,
     ],
     [
-      but("case-seb", "w1-in"),
+      but("w1-go", "w1-in"),
       `photographer: [surprised] Is he... going INSIDE somewhere?
       sebastian: [tired] Don’t make it weird.`,
     ],
     [
-      but("case-seb", "w1-in"),
+      but("w1-go", "w1-in"),
       `sebastian: [calm] You walk on my left. Good. That’s my bad ear.
       sebas: I didn’t know that.
       sebastian: [smug] Nobody does. It’s how I know who’s sneaking.`,

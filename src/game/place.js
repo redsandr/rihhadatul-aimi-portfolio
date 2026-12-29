@@ -1,7 +1,11 @@
 // A camera inside the town: any corner of any place, close up, at any hour,
 // with whoever was there. Films use it so they happen where they happened.
-import { DRESS, marks } from "./town/dress.js";
+import { DRESS, marks, outfit } from "./town/dress.js";
+import { drawGround, drawPools } from "./town/ground.js";
+import { caps, lying } from "./town/snow.js";
+import { drawWeather, lit as coldly } from "./town/weather.js";
 import { NIGHT } from "./town/wet.js";
+import { sheltered } from "./town/roofs.js";
 
 const HOURS = {
   night: { mul: [104, 110, 164], sky: ["#0f0f20", "#1f2446", "#2b3260"], lamps: 1 },
@@ -30,11 +34,24 @@ const glow = (r, color) => {
   return glows[key];
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// A film about tonight happens in tonight's weather: the same snow on the same
+// ground, coming down in the same wind. A morning or a memory has its own.
+const tonight = (town, id, hour, [w, h, ox, oy]) => {
+  const scene = town.scenes[id];
+  if (hour !== "night" || !(scene.outdoor || scene.horizon)) return null;
+  return Object.assign(Object.create(town), {
+    w: Math.ceil(w), h: Math.ceil(h), origin: [ox, oy], scene, sceneId: id,
+    time: town.reduced ? 0 : performance.now() / 1000,
+    prints: town.sceneId === id ? town.prints : [],
+  });
+};
 
 export function place(b, art, set, t, voice) {
   const { town } = art;
   const { at, zoom = 2, hour = "night", cast = [], under, over, lamps, plain } = set;
   const scene = town.scenes[at[0]];
+  // How the place is at that moment, where the film knows better than the map.
+  const state = set.state ? { ...scene.state, ...set.state } : scene.state;
   const { g } = b;
   const [W, H] = [b.w, b.h];
   const [w, h] = [W / zoom, H / zoom];
@@ -54,18 +71,33 @@ export function place(b, art, set, t, voice) {
     g.fillRect(ox, 436, w + 2, 60);
   }
   g.drawImage(scene.bg, 0, 0);
+  const eye = tonight(town, at[0], hour, [w, h, ox, oy]);
+  const sky = eye?.wx;
+  if (eye) {
+    g.imageSmoothingEnabled = false;
+    g.save();
+    g.translate(ox, oy);
+    drawGround(g, eye);
+    drawPools(g, eye);
+    lying(g, eye, sky.cover);
+    g.restore();
+  }
   under?.(g, t);
   const things = [];
   for (const i of plain ? [] : scene.items) {
-    const img = typeof i.img === "function" ? i.img(scene.state, t, town) : i.img;
+    const img = typeof i.img === "function" ? i.img(state, t, town) : i.img;
     if (img && i.x + img.width / 2 > ox && i.x - img.width / 2 < ox + w)
-      things.push({ img, x: i.x - img.width / 2, y: i.y - img.height + 1 - (i.lift || 0), z: i.y + (i.above || 0) });
+      things.push({
+        img, x: i.x - img.width / 2, y: i.y - img.height + 1 - (i.lift || 0), z: i.y + (i.above || 0),
+        white: sky?.cover > 0.03 && typeof i.img !== "function" && !(scene.flat && sheltered(at[0], i.x, i.y)),
+      });
   }
   for (const p of cast) {
     if (!p || p.x === undefined) continue;
-    const plain = p.id === "sebas" ? art.me : art.guest(p.id);
-    const on = p.on || (p.id === "sebas" ? DRESS[at[0]] : marks(town.flags, p.id));
-    const sheet = on && plain.wear ? plain.wear(JSON.stringify(on), on) : plain;
+    const plain = p.id === "sebas" ? (eye && town.me.plain) || art.me : art.guest(p.id);
+    // And whoever is in it has put on what they put on for it.
+    const on = p.on || (eye ? outfit(eye, { x: p.x, y: p.y, sheet: plain }, p.id) : p.id === "sebas" ? DRESS[at[0]] : marks(town.flags, p.id));
+    const sheet = on && plain.wear && Object.values(on).some(Boolean) ? plain.wear(JSON.stringify(on), on) : plain;
     const go = p.to ? clamp((t - (p.from || 0)) / (p.sec || 2), 0, 1) : 0;
     const x = p.x + (p.to ? (p.to[0] - p.x) * go : 0);
     const y = p.y + (p.to ? (p.to[1] - p.y) * go : 0);
@@ -76,8 +108,7 @@ export function place(b, art, set, t, voice) {
     const lips = says && voice.t < voice.sec && Math.floor(voice.t * 8) % 2 === 1;
     const [m] = [says ? voice.mood || p.mood || "calm" : p.mood || "calm"];
     let img;
-    if (p.lying && sheet.lying) img = sheet.lying;
-    else if (moving) {
+    if (moving) {
       const { fine } = sheet[face];
       img = art.still ? sheet[face][0] : fine ? fine[Math.floor(t * 30) % fine.length] : sheet[face][Math.floor(t * 7) % sheet[face].length];
     }
@@ -95,13 +126,19 @@ export function place(b, art, set, t, voice) {
     }
     g.globalAlpha = q.a ?? 1;
     g.drawImage(q.img, Math.round(q.x), Math.round(q.y));
+    const top = q.white && caps(q.img);
+    if (top) {
+      g.globalAlpha *= Math.min(1, sky.cover * 1.5);
+      g.drawImage(top, Math.round(q.x), Math.round(q.y));
+    }
     g.globalAlpha = 1;
   }
   g.restore();
   // The light of the hour with the lamps in it, laid over everything at once,
   // the way the town does it: a lamp shows what is there, it doesn't cover it.
   const power = lamps ?? mood.lamps;
-  const base = hour === "night" ? (at[0] === "street" ? NIGHT : scene.film?.base || mood.mul) : hour === "room" ? scene.ambient || mood.mul : mood.mul;
+  const dim = hour === "night" ? (at[0] === "street" ? NIGHT : scene.film?.base || mood.mul) : hour === "room" ? scene.ambient || mood.mul : mood.mul;
+  const base = eye ? coldly(scene.film?.base || at[0] === "street" ? dim : scene.ambient || dim, { ...sky, day: 0, gold: 0 }) : dim;
   const map = (maps[`${w},${h}`] ||= Object.assign(document.createElement("canvas"), { width: Math.ceil(w), height: Math.ceil(h) }));
   const m = map.getContext("2d");
   m.globalCompositeOperation = "source-over";
@@ -109,7 +146,7 @@ export function place(b, art, set, t, voice) {
   m.fillStyle = `rgb(${base})`;
   m.fillRect(0, 0, map.width, map.height);
   m.globalCompositeOperation = "lighter";
-  const lit = [...(set.only ? [] : scene.lights || []), ...(set.lights || [])].filter((l) => !l.key || scene.state?.[l.key]);
+  const lit = [...(set.only ? [] : scene.lights || []), ...(set.lights || [])].filter((l) => !l.key || state?.[l.key]);
   if (power)
     for (const l of lit) {
       const r = l.r || 60;
@@ -131,6 +168,13 @@ export function place(b, art, set, t, voice) {
     }
   g.globalAlpha = 1;
   g.globalCompositeOperation = "source-over";
+  if (eye) {
+    g.save();
+    g.scale(zoom, zoom);
+    drawWeather(g, eye, { ...sky, day: 0 }, scene.horizon || 236);
+    g.restore();
+    g.globalAlpha = 1;
+  }
   over?.(b, t, [ox, oy, zoom]);
   // A tall phone only sees the middle of this, so it looks at whoever matters.
   const seen = cast.filter((p) => p && p.x > ox && p.x < ox + w);

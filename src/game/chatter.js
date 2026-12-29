@@ -591,7 +591,7 @@ export const exchanges = {
       duo("rider", "archivist"),
       `rider: [calm] This one has no street. Only "the house with the loud dog".
       archivist: [smug] Tax roll, dog licences. Third drawer.
-      rider: [surprised] ... You found it. A hundred years, and you found it.`,
+      rider: [surprised] ... You found it. I walked past that dog for years, and you found it in a drawer.`,
     ],
     [
       duo("rider", "archivist"),

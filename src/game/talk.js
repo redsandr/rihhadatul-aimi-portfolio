@@ -9,8 +9,10 @@
 //   [mood] opens a line, and @flag after an answer is remembered.
 //   ?! only when Sebas is brave tonight, ?~ only when he's shy
 //   ?x a wrong answer: they say so, and the question stands. ?x-flag or ?-flag
-//   leaves an answer out once that flag is set.
+//   leaves an answer out once that flag is set, ?+flag only shows it after.
+import { since } from "./rantang.js";
 import { arcs, outside } from "./arcs.js";
+import { ALL_SHUT, COFFEE, FOUND, KNOWS_HER, TWO_KEY, WIRES_OUT, awal, nameless, stranger } from "./awal.js";
 import { exchanges } from "./chatter.js";
 import { longer } from "./guests.js";
 import { table } from "./supper.js";
@@ -19,13 +21,14 @@ import { canPrep } from "./skewers.js";
 import { lost, standing, strange } from "./prologue.js";
 import { RAINY } from "./town/rain.js";
 import { UNDERFOOT } from "./town/ground.js";
-import { closeness, isHurt, isMet, friends, milestones, nameIn, nerveOf, offers } from "./bonds.js";
+import { ateWith, closeness, isHurt, isMet, friends, milestones, nameIn, nerveOf, offers } from "./bonds.js";
 import { lives } from "./lives.js";
 import { readers, without } from "./after.js";
 import { missed } from "./missed.js";
 import { athome, together, upstairs } from "./homes.js";
 import { fallen, later as second, low, overheard as murmurs } from "./later/index.js";
 import { MUST, early, held } from "./order.js";
+import { late } from "./pace.js";
 import { newcomers, overheard, tales } from "./tales.js";
 
 const has =
@@ -42,6 +45,8 @@ const tidy = (s) =>
     .replace(/'/g, "’")
     .replace(/"([^"]*)"/g, "“$1”");
 const NAMES = Object.keys(lives).join("|");
+// What he does or thinks himself, in brackets, isn't said by the person he's with.
+const HIS = /^(\[\w+\] ?)?\((So )?(I|I’m|I'm|I’d|I’ve|My|Last night)\b/;
 const OTHER = new RegExp(`^(${NAMES}): (.*)$`);
 // "[happy] Eat! @cook-fed" is a mood, a line, and something to remember.
 export function voiced(raw) {
@@ -58,17 +63,18 @@ export function parse(text) {
     if (line[0] === "+") out.push({ flag: line.slice(1).trim() });
     else if (line[0] === "~") out.push({ fx: line.slice(1).trim() });
     else if (line[0] === "?") {
-      const [mark, how, unless] = line.match(/^\?([!~x])?(?:-([\w-]+))?/);
+      const [mark, how, sign, flag] = line.match(/^\?([!~x])?(?:([-+])([\w-]+))?/);
       const nerve = { "!": "brave", "~": "shy" }[how];
       const [a, b] = line.slice(mark.length).split("=>");
       const last = out.at(-1);
       // The answer may come from somebody else at the table.
       const m = b.trim().match(OTHER);
-      const pick = [tidy(a), m ? { who: m[1], ...voiced(m[2]) } : voiced(b), nerve, how === "x", unless];
+      const pick = [tidy(a), m ? { who: m[1], ...voiced(m[2]) } : voiced(b), nerve, how === "x", sign === "-" ? flag : undefined, sign === "+" ? flag : undefined];
       if (last?.picks) last.picks.push(pick);
       else out.push({ picks: [pick] });
     } else if (line[0] === ">")
       out.push({ who: "sebas", ...voiced(line.slice(1)) });
+    else if (HIS.test(line)) out.push({ who: "sebas", ...voiced(line) });
     else {
       const m = line.match(OTHER);
       out.push(m ? { who: m[1], ...voiced(m[2]) } : voiced(line));
@@ -91,32 +97,11 @@ const person = (name, { key = [], chat = [], asks = [], rest = [] }) => ({
   rest: rest.map(([when, text]) => ({ when: when || any, lines: parse(text) })),
 });
 
-// The detective's first words to him. If the old fisherman sent him, he has a
-// question, and it gets the answer a man with three live wires would give.
-const castellanos = (first) => `Stay where you are. Hands where I can... No, forget it. You're just a kid with a flashlight.
-        ${first}
-        > I live here.
-        Sebastian. Castellanos. Krimson City Police.
-        > ... Sebastian. Really?
-        You say that like it's a clue.
-        > I'll tell you later. It's been a long night for coincidences. What are you doing at the end of my street?
-        Same as always. I woke up somewhere, and it wants me dead. Somebody wired this town. Tripwire charges, three of them. One of them is in your house.
-        ? In my HOUSE? => Under the window. Nice wallpaper.
-        ? Can I help? => I'd say no. But my hands shake, and yours don't.
-        + seb-met
-        There's a needle and a green mark. Stop the needle on the mark. Don't rush it. Rushing's how I got this face.`;
 export const folk = {
   // ----------------------------------------------------------- the neighbours
   cook: person("The satay cook", {
     key: [
-      [
-        (k) => but("t1-on", "t1-sate")(k) && !k.flags.has("t1-late"),
-        `Two portions? At this hour? Who is the other one for?
-        > A friend. She thinks I don't eat.
-        She's right. I've seen you order rice and forget it.
-        + t1-sate
-        Take these. Extra sauce. Tell her the cook is on her side.`,
-      ],
+      TWO_KEY,
     ],
     chat: [
       [
@@ -220,9 +205,9 @@ export const folk = {
     chat: [
       [
         null,
-        `The usual?
-        > Black, no sugar, no questions.
-        One question. Is that your third or your fifth?
+        `Black, no sugar?
+        > How did you know?
+        You have the face for it. One question. Is that your third or your fifth?
         > That's a question.`,
       ],
       [
@@ -269,7 +254,7 @@ export const folk = {
         "The guard's cup is getting cold. He won't say anything. He'll just look at it.",
       ],
       [
-        several(6),
+        late(6),
         "Sun's nearly up. That's not a reason to stop, but it's a reason.",
       ],
       [null, "Sit still and look bored. You can learn anything in here."],
@@ -502,8 +487,8 @@ export const folk = {
       [
         null,
         `Evening. Papers?
-        > You see me every night.
-        And every night you have papers. It's tradition.`,
+        > You’ve only just met me.
+        And you had papers then as well. It's tradition.`,
       ],
       [
         null,
@@ -529,6 +514,12 @@ export const folk = {
         `I saw a man in full armour at the end of the road. I asked for his papers.
         > What did he do?
         He was very polite. He had papers.`,
+      ],
+      [
+        (k) => k.flags.has("r4") && !k.flags.has("r6-won"),
+        `The postman hasn't signed back in. I keep a line in the book for him, every evening. It's still empty.
+        > Is he often late?
+        Never. That's why I've got a line.`,
       ],
     ],
     rest: [
@@ -576,7 +567,7 @@ export const folk = {
         ? Did you ever ask him? => [calm] No. He didn’t look like he wanted asking.
         ${later
           ? "[calm] That detective in the long coat was asking as well. You know him. Ask him."
-          : "[calm] There’s a man at the far end of the road. Long coat. He watches people for a living. Ask him, if you want to know.\n> Is he still up?\n[calm] He’s busy with some wires."}
+          : "[calm] There’s a man at the far end of the road. Long coat. He watches people for a living. Ask him, if you want to know.\n> Is he still up?\n[calm] He’s looking at a lamp as if it owes him money."}
         + warm-asked`,
       ]),
     ],
@@ -618,10 +609,19 @@ export const folk = {
         They're thin. Thin comes first. Then we'll see about dangerous.`,
       ],
       [
-        (k) => k.flags.has("case-flat") && !low(k),
+        (k) => k.flags.has("case-flat") && !k.flags.has("tape-off") && !low(k),
         `They came down! They're sitting at the end of the road, both of them, arguing about a spoon.
         > They cut the tape themselves.
         The girl said thank you. Then she asked if I live alone. I said I have eleven grandchildren.
+        > Do you?
+        I do now.`,
+      ],
+      [
+        (k) => k.flags.has("case-flat") && k.flags.has("tape-off") && !low(k),
+        `There's a light on in 302. I can see it under the door.
+        > They had a fuse the whole time.
+        They're sitting at the end of the road now, both of them, arguing about a spoon.
+        The girl asked if I live alone. I said I have eleven grandchildren.
         > Do you?
         I do now.`,
       ],
@@ -664,7 +664,7 @@ export const folk = {
     ],
     rest: [
       [
-        several(6),
+        late(6),
         "Go to bed, nak. The town will still be here. I'll watch it.",
       ],
       [null, "Old knees, good bench. Don't rush me."],
@@ -698,7 +698,7 @@ export const folk = {
         > Never mind.`,
       ],
       [
-        several(2),
+        late(2),
         `If I rated you as a passenger: five stars. You never talk.
         > I'm talking now.
         Four stars.`,
@@ -888,7 +888,7 @@ export const folk = {
   andrew: person("Andrew", {
     key: [
       [
-        (k) => !k.flags.has("flat-met"),
+        (k) => !k.flags.has("flat-met") && !k.flags.has("tape-off"),
         `That's far enough. Who sent you? The building? The water company?
         > Your neighbour. She thinks you stopped eating.
         ashley: Ooh, a visitor! He's got both his arms and everything!
@@ -907,7 +907,8 @@ export const folk = {
       [
         (k) =>
           ["fuse", "salt", "opener"].every((id) => k.flags.has(`flat-${id}`)) &&
-          !k.flags.has("case-flat"),
+          !k.flags.has("case-flat") &&
+          !k.flags.has("tape-off"),
         `You found all of it. In our flat. In four minutes.
         > The opener was under a pillow.
         andrew: ...Leyley.
@@ -920,6 +921,38 @@ export const folk = {
         andrew: ...Huh.
         ashley: Eleven days, Andy.
         andrew: Not one word.
+        + case-flat
+        + tape-flat
+        ashley: Take my tape! It's a good one. It's about us. Well, it isn't, but I've decided.`,
+      ],
+      // They have already been down to the street once: the third supper.
+      [
+        (k) => k.flags.has("tape-off") && !k.flags.has("flat-met"),
+        `It's open. That's new. We're still getting used to it.
+        ashley: It's SEBAS! He came UP!
+        > It's dark in here.
+        andrew: The door works. The power doesn't. And the tins won't open.
+        ashley: We came back up and it was all still like this. I thought it'd have fixed itself.
+        ? What do you need? => A fuse. Something to open a tin. Salt, if you want to be fancy about it.
+        ? What's in the pot? => Nothing. ... Don't look at me like that. Nothing you'd like to hear about.
+        + flat-met
+        ashley: It's all in this room somewhere. We looked. Well, he looked. I supervised.`,
+      ],
+      [
+        (k) =>
+          k.flags.has("tape-off") &&
+          ["fuse", "salt", "opener"].every((id) => k.flags.has(`flat-${id}`)) &&
+          !k.flags.has("case-flat"),
+        `You found all of it. In our flat. In four minutes.
+        > The opener was under a pillow.
+        andrew: ...Leyley.
+        ashley: What? It's sharp! I sleep better!
+        + flat-fed
+        > Let there be light. And noodles.
+        ashley: He cooks, he fixes things, and I read his letter out. Andy, why is he still nice?
+        andrew: I don't know. Say thank you.
+        ashley: ... Thank you.
+        andrew: We might sit outside for a bit. Now that we've seen it's there.
         + case-flat
         + tape-flat
         ashley: Take my tape! It's a good one. It's about us. Well, it isn't, but I've decided.`,
@@ -980,7 +1013,7 @@ export const folk = {
   ashley: person("Ashley", {
     key: [
       [
-        (k) => !k.flags.has("flat-met"),
+        (k) => !k.flags.has("flat-met") && !k.flags.has("tape-off"),
         `Andy! Andy, there's a man! He came through the DOOR!
         andrew: I can see him. Stop pointing.
         > Your neighbour sent me. She's worried about you.
@@ -997,7 +1030,8 @@ export const folk = {
       [
         (k) =>
           ["fuse", "salt", "opener"].every((id) => k.flags.has(`flat-${id}`)) &&
-          !k.flags.has("case-flat"),
+          !k.flags.has("case-flat") &&
+          !k.flags.has("tape-off"),
         `You FOUND them! All three! I'm going to remember your face forever.
         > That sounds like a threat.
         ashley: It can be both!
@@ -1008,6 +1042,40 @@ export const folk = {
         andrew: ...It just comes off?
         ashley: Eleven days, Andy. You said it was "sealed".
         andrew: It LOOKED sealed.
+        + case-flat
+        + tape-flat
+        ashley: Here, take my tape. It's soft, until it isn't. Like me!`,
+      ],
+      // They have already been down to the street once: the third supper.
+      [
+        (k) => k.flags.has("tape-off") && !k.flags.has("flat-met"),
+        `You came UP! Andy, he came up the STAIRS!
+        andrew: I can see him.
+        > I thought you'd have the light on.
+        ashley: So did I! We went out, we came back, and nobody'd fixed it!
+        andrew: Nobody was here, Ashley.
+        > What do you two need?
+        andrew: Light. Food. A new sister.
+        ashley: A fuse, a tin opener and salt! See, I listen.
+        + flat-met
+        ashley: It's all in here somewhere. If you find anything weird under the pillow, that's his.
+        andrew: It is not mine.`,
+      ],
+      [
+        (k) =>
+          k.flags.has("tape-off") &&
+          ["fuse", "salt", "opener"].every((id) => k.flags.has(`flat-${id}`)) &&
+          !k.flags.has("case-flat"),
+        `You FOUND them! All three! I'm going to remember your face forever.
+        > That sounds like a threat.
+        ashley: It can be both!
+        + flat-fed
+        andrew: Light's on. God. I'd forgotten what the carpet looks like.
+        ashley: Don't look at the carpet.
+        > Eat. It's getting cold.
+        ashley: ... That's what the soup lady said to you.
+        > It works on everybody.
+        andrew: We'll come down again after. To sit, I mean. It's just a door.
         + case-flat
         + tape-flat
         ashley: Here, take my tape. It's soft, until it isn't. Like me!`,
@@ -1073,34 +1141,21 @@ export const folk = {
   // ---------------------------------------------------------------- Theresa
   theresa: person("Theresa", {
     key: [
-      [
-        (k) => !k.flags.has("t1-on") && (k.flags.has("pro") || !k.flags.has("pro-on")),
-        `Mind the step, it bites. Oh, it's you. You ran off with my spoon.
-        > My cat was outside.
-        I know. You said “my cat” with your mouth full, and then there was only a door swinging. Did you find her?
-        > She was sitting by the mailbox. She was fine.
-        And you? That was half a plate of lentils, and I'll wager it's all you've had since yesterday.
-        ? I had coffee. => Coffee isn't supper. Coffee's what you have instead of admitting you've missed it.
-        ? Half a plate's a lot. => For a hen.
-        I've bread in the oven. Fetch something warm to go with it, from that smoky fellow in your town, and we'll do it again. To the END of the plate, this time.
-        > You don't have to look after me, you know.
-        I know. That's why it's called kindness and not work.
-        + t1-on`,
-      ],
+      FOUND,
       [
         but("t1", "t2-on"),
         `There. You've got a colour again. I was beginning to think you were a drawing.
         > Technically...
-        Hush. Will you do something for me, now you can stand?
-        > Anything that isn't dancing.
-        Three sacks of grain, from the cart to the stone. Uncle's back has given up and mine is considering it.
-        ? Sit down. I'll do it. => Nobody's said that to me in this yard before. All right. I'll sit.
+        Hush. Another cart's come in. Three sacks, same as last time, and the same stone at the end of it.
+        > Your uncle?
+        His back has given up, and mine is considering it. There's no hurry. They'll keep till you've nothing better to do.
+        ? Sit down. I'll do it. => You said that last time as well. All right. I'll sit.
         ? What do you do when I'm not here? => I carry them. But you asked, and that's lighter already.
         + t2-on
         The sluice is the lever by the stone. Don't put your fingers anywhere you like them.`,
       ],
       [
-        but("t2", "t3-on"),
+        but("t1", "t3-on"),
         `Listen to it turn. That's tomorrow's bread, that sound.
         > I like that it only does one job.
         You've got that crease again, here. Does your head hurt?
@@ -1189,7 +1244,7 @@ export const folk = {
         ? Whenever it gets loud. => The gate's never locked. I took the lock off after I met you.`,
       ],
       [
-        but("t2", "r1"),
+        but("t1", "r1"),
         `[happy] You're still here. Have you nobody else to bother?
         > I've got a street full of them.
         [smug] Then go and be bothered by them. Bread's in, floor's swept, and I've a thing to think about that I only think about on my own.
@@ -1271,7 +1326,7 @@ export const folk = {
       [but("t2-on", "t2"), "Bend your knees, not your back. There's a boy."],
       [
         but("t1-on", "t1"),
-        "Bread's here, sate's in your town, and there's a stool with your name on it.",
+        "Sit down before it gets cold. The stool's got your name on it.",
       ],
     ],
   }),
@@ -1279,33 +1334,8 @@ export const folk = {
   // ------------------------------------------------------------------- Ciri
   ciri: person("Ciri", {
     key: [
-      [
-        (k) => !k.flags.has("ciri-met"),
-        `Before you ask: yes, it's real, and no, you can't hold it.
-        > I was going to ask if you're lost.
-        ... That's better manners than I'm used to. A bit lost, yes. I jumped, and I landed in a street with no horses and a man selling meat on sticks.
-        > You came out of my console. I left it on.
-        I don't know what that is. But when I land hard, I tear things. There are three tears in your town now, and they'll grow.
-        ? Then let's close them. => Let's? Most people say "you should". I like you.
-        ? What happens if they grow? => Something comes through that's hungrier than I am. And I'm very hungry.
-        + ciri-met
-        They look like green candle flames standing on nothing. Touch them and mean it. One's on this street. Two are indoors.`,
-      ],
-      [
-        (k) =>
-          [0, 1, 2].every((n) => k.flags.has(`tear-${n}`)) &&
-          !k.flags.has("case-ciri"),
-        `I felt all three go. Like someone shutting windows.
-        > The archivist says you returned a missing page.
-        I'll say I meant to.
-        > What do I owe you?
-        You close holes in the world for a stranger, and you ask what you owe. People told me my whole life what I was meant for. Nobody asked if I'd eaten.
-        ? Have you eaten? => ... No. The meat on sticks smells wonderful.
-        ? What do you want to be, then? => Someone who gets to stop for supper.
-        + case-ciri
-        + tape-ciri
-        Here's my price, then. If you ever go somewhere with tombstones and a red sky, I'll be a step behind you. I'm good at that.`,
-      ],
+      KNOWS_HER,
+      ALL_SHUT,
     ],
     chat: [
       [
@@ -1350,7 +1380,7 @@ export const folk = {
       [has("case-ciri"), "Red sky, tombstones, step behind. I don't forget."],
       [
         null,
-        "Green flames, standing on nothing. Three of them. You can't miss them. Please don't miss them.",
+        "Green, and thin, and standing on nothing. One's out here, two are behind doors. You find them, I'll shut them.",
       ],
     ],
   }),
@@ -1358,38 +1388,8 @@ export const folk = {
   // -------------------------------------------------------------- Sebastian
   sebastian: person("Sebastian", {
     key: [
-      [
-        (k) => !k.flags.has("seb-met") && !k.flags.has("warm-asked"),
-        castellanos(""),
-      ],
-      [
-        (k) =>
-          [0, 1, 2].every((n) => k.flags.has(`trap-${n}`)) &&
-          !k.flags.has("case-seb"),
-        `Three out of three. You've got steady hands, kid.
-        > I do reconciliations. It's the same, with less wire.
-        You're not going to ask who did it?
-        ? Do you know? => I always know. It never helps.
-        ? You'd have told me. => ... Yeah. I would. Good read.
-        [curious] I just realised. You went into three rooms for me and I never asked. What's your name?
-        > Rihhadatul Aimi Sebastian.
-        [surprised] ... Say the last part again.
-        > Sebastian. Everybody says Sebas.
-        [laughing] You let me introduce myself like an idiot, and you just STOOD there!
-        > I said I'd tell you later.
-        [warm] Rihhadatul Aimi Sebastian. That's a good name. You could shout that down a very long corridor.
-        ~ match
-        [calm] Here. Last pack. I don't share these. I'm sharing these.
-        ? Take one. => [smug] Don't breathe all the way in. ... You breathed all the way in. @seb-smoke
-        ? I'll just hold it. Thanks. => [calm] Smartest thing I've heard all year. Keep it behind your ear. It's lucky there.
-        ~ smoke
-        [tired] You know what I haven't done in about ten years? Sat down. In a chair. With a cup.
-        > The warung's thirty steps that way. There's coffee. There's no monster in it, I looked.
-        [warm] It's been a while since anyone said that and it was true. Come on, then. Walk with me. I'm buying.
-        + case-seb
-        + tape-seb
-        A tip on the way, one Sebastian to another. If something follows you through a house that isn't yours, look at it. It hates being looked at. And when you can't look, run.`,
-      ],
+      COFFEE,
+      WIRES_OUT,
     ],
     chat: [
       [
@@ -1434,7 +1434,7 @@ export const folk = {
       ],
       [
         null,
-        "Three charges. Your place, the archive, the coffee house. Watch the needle, not the wire.",
+        "Street's clear. I checked it. Then I checked it again.",
       ],
     ],
   }),
@@ -1577,9 +1577,17 @@ export const ambient = {
   street: [
     said(
       `cook: Ten for the lady, twenty for the bike!\ndriver: Extra sauce on mine!\ncook: Extra sauce is extra respect.`,
+      has("r1"),
     ),
     said(
       `courier: Parcel for the archive?\nnurse: It's shut, try the window.\ncourier: I tried the window. It hissed.`,
+    ),
+    // Two ways up that nobody would find by looking at the road.
+    said(
+      `driver: Nobody ever wants to go up the hill.\ncook: At this hour? What's up there?\ndriver: The whole TOWN, Bang! From above!`,
+    ),
+    said(
+      `courier: I'm cutting through the back lane.\nguard: Mind the washing.\ncourier: Somebody's left a light on up there. Six chairs, and nobody in them.`,
     ),
     said(
       `fisher: Tide's late.\nnenek: You said that yesterday.\nfisher: It was late yesterday.`,
@@ -1595,9 +1603,11 @@ export const ambient = {
     ),
     said(
       `ciri: What does that sign say?\ncourier: "Notices." People ask for help.\nciri: Of course they do.`,
+      (k) => !k.flags.has("case-ciri"),
     ),
     said(
       `cook: You with the sword! Hungry?\nciri: Always.\ncook: Leave the sword on the drum.\nciri: No.\ncook: Fair enough.`,
+      (k) => !k.flags.has("r1"),
     ),
     said(
       `sebastian: That lamp's flickering.\nphotographer: It's ambience.\nsebastian: It's never ambience.`,
@@ -1617,7 +1627,7 @@ export const ambient = {
     ),
     said(`nurse: Is it still Thursday?\ncourier: It's been Thursday all week.`),
     said(
-      `cook: Bang Sebas! Eat!\nsebas: Later, I'm checking something.\ncook: The chicken's checked. Eat!`,
+      `cook: Bang Sebas! Eat!\nsebas: Later, I'm checking something.\ncook: The beef's checked. Eat!`,
     ),
     said(`photographer: Smile!\nsebas: I am smiling.\nphotographer: Oh.`),
     said(
@@ -1781,19 +1791,11 @@ for (const [id, more] of [...Object.entries(longer), ...Object.entries(table)]) 
   folk[id].rest.unshift(...rest);
 }
 // Later than all of those, for the same reason.
-folk.sebastian.key.push(
-  ...person("", {
-    key: [
-      [
-        (k) => !k.flags.has("seb-met") && k.flags.has("warm-asked"),
-        castellanos(`> The old fisherman says you watch people for a living.
-        [tired] I used to get paid for it. Who are we watching?
-        > Somebody stands by the red mailbox. Most nights.
-        [curious] Does he. ... Ask me again when nothing's about to blow up. You from around here?`),
-      ],
-    ],
-  }).key,
-);
+for (const [id, more] of Object.entries(awal)) {
+  const { key, rest } = person("", more);
+  folk[id].key.push(...key);
+  folk[id].rest.unshift(...rest);
+}
 const away = Object.fromEntries(Object.entries(outside).map(([id, more]) => [id, person("", { ...more, chat: [...(more.chat || []), ...(together[id] || [])] })]));
 // Found at home, or on the way there. Errands still come first; after that it's
 // about nothing in particular.
@@ -1805,7 +1807,7 @@ for (const [id, f] of Object.entries(folk)) {
   f.chat = weave(f.chat, talks(life.chat));
   const more = person("", { asks: life.asks });
   f.asks.push(...more.asks);
-  f.chat.push(...talks(arcs[id]?.chat || []), ...talks(longer[id]?.chat || []), ...talks(missed[id] || []).map((t) => ({ ...t, late: true })));
+  f.chat.push(...talks(arcs[id]?.chat || []), ...talks(longer[id]?.chat || []), ...talks(missed[id] || []).map((t) => ({ ...t, late: true })), ...talks(since[id] || []));
   f.do = life.do.map(([q, text]) => ({ q: tidy(q), lines: parse(text) }));
 }
 for (const [id, list] of [
@@ -1849,14 +1851,20 @@ const strangers = Object.fromEntries(
     .filter(([, s]) => s)
     .map(([id, { when, text }]) => [id, { seen: `~${id}-hello-1`, when, lines: parse(text) }]),
 );
+// And the same again, when they've already shared a grill.
+const eaten = Object.fromEntries(
+  Object.keys(friends)
+    .map((id) => [id, ateWith(id)])
+    .filter(([, s]) => s)
+    .map(([id, all]) => [id, all.map(({ when, text }) => ({ seen: `~${id}-hello-2`, when, lines: parse(text) }))]),
+);
 // The same facts, seen by one person: how well they know Sebas counts too.
 const seenBy = (id, know) => ({ ...know, bond: closeness(id, know) });
 const firstOf = (list, know) =>
   list?.find(([when]) => !when || when(know))?.[1];
 export const bondWith = closeness;
 export const nameOf = (id, flags) =>
-  // Until the helmet comes off, nobody knows there's a cold man in it.
-  id === "rider" && !flags.has("r6-won") ? "The rider" : nameIn(id, flags, folk[id].name);
+  nameless(id, flags) || nameIn(id, flags, folk[id].name);
 // "Talk to the satay cook", or to Bang Zul.
 export const callOf = (id, flags) =>
   nameOf(id, flags).replace(/^The /, "the ").replace(/^A /, "a ").replace(/,.*$/, "");
@@ -1902,7 +1910,7 @@ const HANDS = {
   cook: [{ q: "Help with the sticks", when: canPrep, go: { id: "tusuk" }, lines: [] }],
 };
 const chores = (id, know) => {
-  if (isHurt(id, know.flags) || out(id, know)) return [];
+  if (isHurt(id, know.flags) || out(id, know) || stranger(id, know.flags)) return [];
   if (home(id, know)) return (HANDS[id] || []).filter((d) => d.when(know));
   if (id === "cat") return CAT.filter((d) => d.when(know));
   if (id === "cook" && open(know)) return STALL.filter((d) => d.when(know));
@@ -1919,7 +1927,7 @@ export const doing = (id, know) => [
 // Which of the answers he has the nerve for.
 export const daring = (picks, know) => {
   const nerve = nerveOf(know);
-  return picks.filter(([, , need, , unless]) => (!need || need === nerve) && !(unless && know.flags.has(unless)));
+  return picks.filter(([, , need, , unless, after]) => (!need || need === nerve) && !(unless && know.flags.has(unless)) && (!after || know.flags.has(after)));
 };
 
 // The next thing this person has to say, given what has happened so far.
@@ -1934,7 +1942,9 @@ export function nextTalk(id, facts) {
   const later = steps[id].filter((s) => !s.seen.includes("-hello-"));
   const hello = strangers[id]?.when(know)
     ? strangers[id]
-    : steps[id].find((s) => s.seen.includes("-hello-"));
+    : eaten[id]?.some((s) => s.when(know))
+      ? eaten[id].find((s) => s.when(know))
+      : steps[id].find((s) => s.seen.includes("-hello-"));
   // The mark over their head is for people who need something, not for hello.
   const must = f.key.findIndex((t) => t.lines.some((l) => MUST.includes(l.flag)) && t.when(know));
   if (must >= 0) return { seen: `~${id}-key-${must}`, lines: f.key[must].lines, key: true };
@@ -1948,7 +1958,7 @@ export function nextTalk(id, facts) {
   const next = later.find((s) => s.when(know));
   if (next) return { ...next, key: true };
   // Somebody he has let down keeps to business.
-  for (const kind of isHurt(id, know.flags) || home(id, know) ? ["key"] : ["key", "chat"])
+  for (const kind of isHurt(id, know.flags) || home(id, know) || stranger(id, know.flags) ? ["key"] : ["key", "chat"])
     for (const [i, t] of f[kind].entries()) {
       if (kind === "chat" && wakeOf(id, know) && !t.late) continue;
       const seen = `~${id}-${kind}-${i}`;
@@ -1970,7 +1980,7 @@ export const restOf = (id, know) =>
     ? parse(friends[id].hurt[know.flags.has(`has-${id}`) ? 1 : 0])
     : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).rest.find((r) => r.when(seenBy(id, know)))?.lines || [{ text: "..." }];
 export const asksOf = (id, know) =>
-  isHurt(id, know.flags) ? [] : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).asks
+  isHurt(id, know.flags) || stranger(id, know.flags) ? [] : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).asks
     .map((a, i) => ({ ...a, seen: `~${id}-${out(id, know) ? "far" : home(id, know) ? "in" : wakeOf(id, know) ? "why" : "ask"}-${i}` }))
     .filter((a) => a.when(seenBy(id, know)));
 

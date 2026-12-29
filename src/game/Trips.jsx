@@ -69,12 +69,12 @@ const ARMS = [
 export const WORLD = [
   ["street", "The street, my place, the warung, the archive and the satay."],
   ["forest", "A camp, an old oak, a pond, and a shrine with five lanterns."],
-  ["mill", "Theresa. Bread, a stream and somewhere to sit."],
+  ["mill", "I can see the wheel from here. The road doesn’t get any nearer to it."],
   ["hill", "A bench, a telescope and the whole town at once."],
 ];
 export function Signpost({ solved, onSolve, onVisit }) {
   const [arms, setArms] = useState(
-    solved ? ARMS.map((a) => a[1]) : ["mill", "hill", "forest", "street"],
+    solved ? ARMS.map((a) => a[1]) : ["street", "hill", "forest", "mill"],
   );
   const right = arms.every((a, i) => a === ARMS[i][1]);
   const turn = (i) => {
@@ -113,8 +113,8 @@ export function Signpost({ solved, onSolve, onVisit }) {
       <p className="panel-place">The crossroad</p>
       <h2 tabIndex={-1}>Somebody turned every arm.</h2>
       <p className="panel-task" aria-live="polite">
-        Press an arm to change where it points. The map and my nose both know
-        the answer. {arms.filter((a, i) => a === ARMS[i][1]).length} of 4 are
+        Press an arm to change where it points. From the bench it was lamps,
+        trees and one small window. {arms.filter((a, i) => a === ARMS[i][1]).length} of 4 are
         right.
       </p>
       <img className="sheet" src={worldMap()} alt="My map: the forest is north of the crossroad, the mill east, the hill south and the town west" />
@@ -161,7 +161,7 @@ export function Grill({ onSolve, onClose }) {
     let last = performance.now();
     const loop = (now) => {
       frame = requestAnimationFrame(loop);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
       last = now;
       at.current += dt * (0.34 + order * 0.045) * slow.current;
       if (at.current > 1.02) {

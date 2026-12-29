@@ -27,9 +27,23 @@ function page(name, under, fresh) {
   if (!fresh) made.set(name, c);
   return c;
 }
+// His eye shut: the lid comes down to where the lower one is.
+function asleep() {
+  const c = canvas(W, H);
+  const g = c.getContext("2d");
+  g.drawImage(page("right"), 0, 0);
+  g.fillStyle = "#d49474";
+  g.fillRect(21, 18, 5, 1);
+  g.fillRect(22, 19, 4, 1);
+  g.fillStyle = "#0c0a10";
+  g.fillRect(22, 20, 4, 1);
+  made.set("sleep right", c);
+  return c;
+}
 export const hero = () =>
   figure({
-    page: (name) => page(name),
+    page: (name) => (name === "sleep right" && !made.has(name) ? asleep() : page(name)),
+    asleep: "sleep right",
     face(under, mood, blink, talk, sit) {
       const key = `face ${sit ? "sit" : "up"} ${small(mood)}${blink}${talk}`;
       return PAGES[key] ? page(key, under, true) : under;

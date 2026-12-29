@@ -5,7 +5,7 @@ import { SHOTS } from "./town/rooms.js";
 import { RECEIPTS } from "./town/scenes.js";
 import { GOOD_HERBS, TEARS, TRAPS } from "./town/worlds.js";
 import { chapters, last } from "./after.js";
-import { early, held, unfinished, whyHeld } from "./order.js";
+import { canPost, early, held, unfinished, whyHeld } from "./order.js";
 import { opening } from "./prologue.js";
 import { favours, journey, seat } from "./roads.js";
 
@@ -17,12 +17,25 @@ const claim = (id, text) => ({
 });
 export const CUPS = ["guard", "nurse", "fisher"];
 
+// The evening is over, and he has said what he had to say.
+const ready = (p) => canPost(p) && !p.flags.has("posted");
 export const main = {
   id: "main",
   kind: "main",
   title: "The night shift",
-  brief:
-    "My CV makes six claims. Check them one by one, then post the letter and let me go to bed.",
+  // Whoever came for the six claims gets the six claims. In the story it is
+  // only the work that is always there, a piece at a time.
+  brief: (p) =>
+    p.flags.has("cv-on")
+      ? "My CV makes six claims. Check them one by one, then post the letter and let me go to bed."
+      : p.flags.has("posted")
+        ? p.done.size < 6
+          ? "The letter’s gone, and the CV that was in it says six things about me. I’d like to hear somebody check the rest."
+          : "Six things about me, and every one of them checked by somebody who isn’t me."
+        : p.done.size < 6 && !ready(p)
+        ? "The work that’s always there. None of it’s urgent. I only ever mean to look at one."
+        : "There’s nothing in front of it any more. There’s only the letter.",
+  open: (p) => p.done.size > 0 || ["cv-on", "case-ciri", "posted"].some((id) => p.flags.has(id)),
   steps: [
     claim("ledger", "Go to my place and balance the books"),
     claim("fskill", "Judge the corrections at the fskill bench"),
@@ -46,7 +59,7 @@ export const lead = {
     p.flags.has("pro-fisher")
       ? "The old fisherman says somebody stands at the mailbox."
       : "The red mailbox was warm. I don’t know who’d been there.",
-  open: f("pro"),
+  open: f("w1"),
   steps: [
     {
       text: "Ask the old fisherman about it",
@@ -197,8 +210,10 @@ export const cases = [
     title: "Flat 302",
     from: "Nenek, third floor",
     scare: 2,
-    brief:
-      "The brother and sister in 302 were taped in nine days ago. I bring food. Lately they say they’re not hungry. I can hear them laughing.",
+    brief: (p) =>
+      p.flags.has("tape-off")
+        ? "They came down for supper, the two from 302, and then they went back up to the dark. The power’s still out. I can hear them laughing."
+        : "The brother and sister in 302 were taped in nine days ago. I bring food. Lately they say they’re not hungry. I can hear them laughing.",
     steps: [
       {
         text: "Go up to flat 302, at the end of the street",
@@ -327,33 +342,22 @@ export const theresa = [
     title: "Have you eaten?",
     from: "Theresa, 1 of 5",
     brief:
-      "The mill is a game I go back to when it gets loud. Theresa runs it, and she has noticed that I skip dinner.",
+      "I got up from her table in the middle of supper. Theresa runs the mill, in a game I go back to when it gets loud, and she notices when I don’t eat.",
     steps: [
       {
-        text: "Switch on the console at my place and go to the mill",
-        at: { scene: "mill" },
-        done: f("in-mill"),
-      },
-      { text: "Say hello to Theresa", at: her, done: f("t1-on") },
-      {
-        text: "Run. The best satay he has, and quickly",
+        text: "Get something warm from the satay cook, for two",
         at: { scene: "street", npc: "cook" },
-        done: (p) => !p.flags.has("t1-late") || p.flags.has("t1-sate"),
+        done: (p) => p.flags.has("t1-sate") || p.flags.has("t1"),
       },
       {
-        text: "Get something warm from the satay cook",
-        at: { scene: "street", npc: "cook" },
-        done: f("t1-sate"),
-      },
-      {
-        text: "Take her bread out of the oven",
-        at: { scene: "mill", x: 166, y: 216 },
-        done: f("t1-bread"),
+        text: "Take it to Theresa, through the console at my place",
+        at: her,
+        done: (p) => p.flags.has("t1-on") || p.flags.has("t1"),
       },
       {
         text: "Sit down and eat with her",
         at: { scene: "mill", x: 494, y: 294 },
-        done: f("t1-sit"),
+        done: (p) => p.flags.has("t1-sit") || p.flags.has("t1"),
       },
       { text: "Talk over supper", at: her, done: f("t1") },
     ],
@@ -384,7 +388,7 @@ export const theresa = [
     id: "t3",
     title: "Something for your head",
     from: "Theresa, 3 of 5",
-    needs: "t2",
+    needs: "t1",
     brief:
       "White petals with a yellow button. Toothed leaves on a square stem. Crinkled leaves that smell of lemon. No berries.",
     steps: [
@@ -446,28 +450,46 @@ export const theresa = [
     ],
   },
 ];
+// A favour he offered with his mouth full. It only takes a quiet half hour.
+export const book = {
+  id: "buku",
+  title: "The cook’s book",
+  from: "The satay cook",
+  needs: "t1",
+  brief: "His numbers and the bank’s don’t agree, and he says it’s the wind. I said I’d look.",
+  steps: [
+    { text: "Ask the cook for his book", at: { scene: "street", npc: "cook" }, done: f("buku-on") },
+    { text: "Go through it at my own desk", at: { stop: "ledger" }, done: (p) => p.done.has("ledger") || p.flags.has("buku") },
+    { text: "Bring it back to him", at: { scene: "street", npc: "cook" }, done: f("buku") },
+  ],
+};
 export const guests = [
   {
     id: "ciri",
     title: "Three green tears",
     from: "Ciri",
+    before: {
+      title: "The woman by the notice board",
+      brief: "She’s got white hair and a sword, and she was standing there before I’d lost the cat. She isn’t waiting for a bus.",
+      step: "Ask her where she came from",
+    },
     brief:
-      "I left the console on and she fell out of it. She tears things when she lands hard. The tears have to be closed.",
+      "She fell out of the air above my street. When she lands that hard, she tears things. I know the doors, and she knows how to shut them.",
     steps: [
       {
-        text: "Talk to the woman with the sword by the notice board",
+        text: "Talk to the woman by the notice board",
         at: { scene: "street", npc: "ciri" },
         done: f("ciri-met"),
       },
       {
-        text: "Close three tears around town",
+        text: "Find three tears, with Ciri",
         at: spots(tears, TEARS),
         count: some(tears),
         done: all(tears),
       },
       {
-        text: "Go back to Ciri",
-        at: { scene: "street", npc: "ciri" },
+        text: "Talk to Ciri",
+        at: { npc: "ciri" },
         done: f("case-ciri"),
       },
     ],
@@ -476,19 +498,14 @@ export const guests = [
     id: "seb",
     title: "Same name, different file",
     from: "Sebastian Castellanos",
-    // All he has until they meet is what the old fisherman said.
-    before: {
-      title: "The man in the long coat",
-      brief: "He watches people for a living, the old fisherman says. He’s busy with some wires.",
-      step: "Find him, at the far end of the road",
-    },
     brief:
-      "A detective at the end of my street with my name and much worse luck. Somebody wired three rooms.",
+      "Old wiring in three places, nearly dead. He’d do it himself, but his hands shake. He says it isn’t urgent.",
+    open: f("w1"),
     steps: [
       {
-        text: "Talk to the detective at the end of the street",
+        text: "Ask Sebastian what he’s found",
         at: { scene: "street", npc: "sebastian" },
-        done: f("seb-met"),
+        done: f("trap-ask"),
       },
       {
         text: "Disarm three traps. Stop the needle on green",
@@ -497,7 +514,7 @@ export const guests = [
         done: all(traps),
       },
       {
-        text: "Report to Sebastian",
+        text: "Tell Sebastian",
         at: { scene: "street", npc: "sebastian" },
         done: f("case-seb"),
       },
@@ -585,6 +602,7 @@ export const quests = [
   lead,
   ...chapters,
   ...theresa,
+  book,
   ...guests,
   ...journey,
   seat,
@@ -601,9 +619,12 @@ export const starts = {
   "guts-met": "gf",
   "tenma-met": "tk",
   w2: "cf",
-  "in-mill": "t1",
+  "t1-sate": "t1",
+  "t1-told": "t1",
+  "buku-on": "buku",
   "ciri-met": "ciri",
-  "seb-met": "seb",
+  "w1-go": "w1",
+  "trap-ask": "seb",
   "in-ward": "fran",
   "in-dungeon": "dungeon",
   cups: "cups",
@@ -614,7 +635,7 @@ export const isDone = (q, p) => q.steps.every((s) => s.done(p));
 // The mailbox won't take the letter while there are people he still owes an
 // evening. The tracker says who, and leads there, instead of to a shut slot.
 const lastFirst = (p) => {
-  const why = unfinished(p).find((u) => u.quest !== "main");
+  const why = unfinished(p)[0];
   let q = why && questById[why.quest];
   for (;;) {
     const wait = q && whyHeld(`${q.id}-on`, p.flags)?.quest;
@@ -626,7 +647,7 @@ const lastFirst = (p) => {
   return next && { ...next, text: `Before the letter: ${next.text}` };
 };
 export const stepOf = (q, p) => {
-  const next = q.steps.find((s) => !s.done(p));
+  const next = q === main && ready(p) ? main.steps.at(-1) : q.steps.find((s) => !s.done(p));
   return (q === main && next === main.steps.at(-1) && lastFirst(p)) || next;
 };
 export const isOpen = (q, p) =>

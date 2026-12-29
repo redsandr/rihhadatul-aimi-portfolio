@@ -3,7 +3,7 @@
 import { friends } from "../bonds.js";
 import { asked } from "../prologue.js";
 import { PUSHED, STOOL, TABLE, serve, swayOf } from "./setting.js";
-import { HELD, free, pose, walks } from "./selasa/gerak.js";
+import { HELD, all, free, pose, walks } from "./selasa/gerak.js";
 import { PAWS, kitten, kittenFrame, live } from "./kitten.js";
 import { lets, mine } from "./lyusha.js";
 
@@ -22,16 +22,12 @@ const trots = (t, c, to, pace) => (dt) => {
 };
 
 // The same thing she did on his television on Tuesday, with the same plate, to
-// the same side. Nobody says so. This time the question waits for him.
+// the same side. Nobody says so. She does it the first time he walks in himself.
 const dishOf = (t) => t.scenes.mill.items.find((i) => i.plate);
-function* supper(t) {
+export function* serving(t, her) {
   const dish = dishOf(t);
-  if (on(t, "pro-plate")) return void (dish.at = TABLE.plate[1]);
-  const her = t.people().find((p) => p.id === "theresa");
   Object.assign(dish, { at: TABLE.plate[0], down: -4 });
-  Object.assign(her, { x: TABLE.far, y: TABLE.back, face: "left", led: true, moving: false });
-  yield 0.5;
-  yield t.goes(t.me, STOOL.x - 22, STOOL.y + 14, 84);
+  Object.assign(her, { x: TABLE.far, y: TABLE.back, face: "left", moving: false });
   t.me.face = "right";
   yield 0.5;
   let k = 0;
@@ -51,8 +47,18 @@ function* supper(t) {
   free(her);
   yield 0.3;
   her.face = "down";
-  // Long enough to see that it's his.
-  yield 1.5;
+}
+// By now it's simply there when he comes in, on his side, and still hot.
+function* supper(t) {
+  dishOf(t).at = TABLE.plate[1];
+  if (on(t, "pro-plate")) return;
+  const her = t.people().find((p) => p.id === "theresa");
+  Object.assign(her, { x: TABLE.far, y: TABLE.back, face: "left", led: true, moving: false });
+  yield 0.5;
+  yield all(t.goes(t.me, STOOL.x - 22, STOOL.y + 14, 84), t.goes(her, TABLE.near, TABLE.back, 40));
+  t.me.face = "right";
+  her.face = "down";
+  yield 0.6;
   her.led = false;
   t.on.flag("pro-plate");
   yield 0.1;
@@ -88,21 +94,27 @@ export const supperSeat = {
   act: (s, t) => (t.direct(seated), ["cloth", ""]),
 };
 function* runaway(t) {
-  const c = (t.loose = { ...kitten(), x: 226, y: 262, dir: 1 });
+  // She's nearly gone by the time he's back in his own room.
+  const c = (t.loose = { ...kitten(), x: 254, y: 318, dir: 1, view: "down" });
   Object.assign(t.me, { x: 176, y: 306, face: "right" });
   t.snap();
   t.on.sound("creak");
-  yield 1;
-  yield t.says(t.me, "Lyusha. You can’t open doors.");
-  t.me.face = "right";
-  c.dir = -1;
-  yield 1.1;
-  yield t.says(t.me, "You’ve been able to open doors this WHOLE time?");
-  t.on.sound("jump");
-  yield trots(t, c, { x: 256, y: 326 }, 150);
+  const out = trots(t, c, { x: 256, y: 328 }, 34);
+  yield (dt) => out(dt);
   t.loose = null;
-  t.on.sound("door");
+  t.on.sound("chime");
   yield 0.7;
+  yield t.says(t.me, "Hello? ... Is somebody there?");
+  yield 0.5;
+  yield t.goes(t.me, 236, 300, 70);
+  t.me.face = "down";
+  yield t.says(t.me, "Nobody. And the door’s open.");
+  // The rug, the bed, the desk. It's a small room.
+  for (const way of ["up", "right", "left"]) (t.me.face = way), yield 0.5;
+  yield t.says(t.me, "Lyusha?");
+  yield 0.9;
+  t.me.face = "down";
+  yield 0.4;
   yield t.says(t.me, "No. No, no. You’re an inside cat. WE’RE inside CATS.");
   t.on.flag("pro-out");
 }

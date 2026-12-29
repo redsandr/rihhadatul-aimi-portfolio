@@ -5,6 +5,7 @@
 //   @flag after an answer        they will remember that one
 //   ~ hop / heart / flash ...    something happens in the room
 import { arrivals } from "./after.js";
+import { late } from "./pace.js";
 
 const has = (id) => (k) => k.flags.has(id);
 const not = (id) => (k) => !k.flags.has(id);
@@ -12,7 +13,7 @@ const and =
   (...fs) =>
   (k) =>
     fs.every((f) => f(k));
-const night = (n) => (k) => k.done.size >= n;
+const night = late;
 const over = (k) => k.finished;
 
 const at = (n) => (k) => k.bond >= n;
@@ -1959,6 +1960,7 @@ export const lives = {
         has("flat-met"),
         "He says he’s tired of her. He gave her the plate with more on it.",
       ],
+      [has("tape-off"), "Came down for supper once. Folded my letter on the old folds, and gave it back."],
       [null, "Behind the tape in 302. Doesn’t trust me. Good instincts."],
     ],
     hail: [
@@ -2084,6 +2086,7 @@ export const lives = {
         has("flat-met"),
         "She jokes loudest when she’s scared. She jokes all the time.",
       ],
+      [has("tape-off"), "Did the voice. Stopped doing the voice."],
       [
         null,
         "Laughing behind a taped door. I should probably be more worried.",
@@ -2430,7 +2433,7 @@ export const lives = {
     notes: [
       [
         has("r6"),
-        "She made a door with a frame, and she walked through it. Her sword’s by mine. By the umbrella, I mean. I haven’t got a sword.",
+        "There was a door with a stone in it, and she walked through it. Her sword’s by the umbrella. She says it’s still a loan.",
       ],
       [
         has("r5"),
@@ -2482,7 +2485,7 @@ export const lives = {
         `[curious] What does everybody here want?
         > Satay, mostly.
         [laughing] No, I mean, from you. There’s always something.
-        ? The nurse wanted an umbrella. => [surprised] And you just... gave it to her? No contract? @ciri-want
+        ? The cook wanted his book to add up. => [surprised] And you just... did it for him? No contract? @ciri-want
         ? Most of them want to be asked. => [calm] ... Huh. That’s cheaper than what they want where I’m from. @ciri-want`,
       ],
       [
@@ -3043,7 +3046,7 @@ export const lives = {
   },
   rider: {
     voice: 78,
-    temper: "Courteous, a century late, easily moved",
+    temper: "Courteous, punctual, easily moved",
     moods: [
       [has("pk"), "happy"],
       [has("r6"), "warm"],
@@ -3056,30 +3059,30 @@ export const lives = {
       ],
       [
         has("r6"),
-        "Under all that ice there was a postman. There’s a goat on his foot. He hasn’t moved for an hour so as not to wake it.",
+        "He sat in the snow and said the street names, in order, so as not to lose them. There’s a goat on his foot. He hasn’t moved for an hour so as not to wake it.",
       ],
-      [null, "He told her she was a door. He was the one who’d been shut."],
+      [null, "The postman. He was two steps off the path, and nobody knew."],
     ],
     hail: [
       ["Good evening. It IS evening?", "Careful, there’s a warm bit just there."],
-      ["Ah. The one with the stick.", "Sebas. I remembered it. The name."],
-      ["I heard hooves. It was goats!", "Come, stand by the fence. It’s a good fence."],
+      ["Ah. The window that is always on.", "Sebas. I know the name. I know the door, too."],
+      ["I heard something. It was goats!", "Come, stand by the fence. It is a good fence."],
       ["My friend. I have a word for it now.", "Nothing’s late. I checked twice."],
     ],
     chat: [
       [
         at(2),
-        `[calm] I had a wife, I think. I remember a blue door.
-        > We could look for it.
-        [sad] It’ll be somebody else’s door.
-        > Doors get repainted. People still open them.
-        [warm] ... Then I’ll knock on the blue ones first.`,
+        `[calm] There is a blue door at the end of my round. She used to have the kettle on. Now there is a young man, and he has the kettle on.
+        > Did you tell him about her?
+        [sad] No. I say, “Good morning, here is your post.”
+        > You could tell him.
+        [warm] ... Then I will knock on the blue one last.`,
       ],
     ],
     asks: [
       [
         "Is it strange, being back?",
-        `[curious] Everything glows. I asked a boy why he was whispering to a small window. He was ordering a chicken.`,
+        `[curious] People ask how I am, and then they wait for the answer. I have had to think of one.`,
       ],
     ],
     do: [

@@ -6,8 +6,11 @@ import { RAMP, random, sprite } from "./brush.js";
 import * as make from "./props.js";
 import { dance } from "./dance.js";
 import { seized } from "./caught.js";
+import { mends } from "./awal.js";
+import { tear } from "./sobek.js";
 import { flame } from "./wilds.js";
 import { supperSeat } from "./opening.js";
+import { hourOf, visiting } from "./kamis/jam.js";
 import { BASKET, STOOL, TABLE, baskets, hot, plates } from "./setting.js";
 
 const { wood, steel, red, stone } = RAMP;
@@ -114,8 +117,11 @@ const LAMPS = [
 ];
 // The first night she stands where she stood on his television.
 const first = (t) => t.flags.has("pro-on") && !t.flags.has("pro");
-const atTable = (t) =>
-  (t.flags.has("t1-empty") || t.flags.has("t1-sit")) && !t.flags.has("t2");
+// She gets up from supper once there's something else to do.
+const up = (t) => ["buku-on", "t2-on", "t3-on"].some((f) => t.flags.has(f));
+const atTable = (t) => t.flags.has("t1-sit") && !up(t);
+// And she does sit, while he carries her sacks. He said so.
+const resting = (t) => t.flags.has("t2-on") && !t.flags.has("t2");
 const soaked = (t) => t.flags.has("t1") && t.wetness > 0 && t.sceneId === "mill" && !t.me.sit;
 export function mill() {
   const W = 640;
@@ -160,7 +166,17 @@ export function mill() {
   const herbs = Object.fromEntries(HERBS.map((h) => [h.id, herb(h)]));
   const on = (t, id) => t.flags.has(id);
   const step = (t, a, z) => on(t, a) && !on(t, z);
+  const laid = (t) => on(t, "t1-bread") && !up(t);
   const sacks = (t) => [1, 2, 3].filter((n) => on(t, `t2-${n}`)).length;
+  const state = { carry: false, spin: 0 };
+  // Where he comes in: his own room's light, standing up between her gateposts.
+  const way = [0, 1, 2].map((f) => sprite(46, 42, (b) => {
+    for (let y = 0; y < 42; y++) for (let x = 0; x < 46; x++) {
+      const edge = Math.min(x, 45 - x);
+      const thick = edge < 2 ? 1 : edge < 6 ? 3 : 9;
+      if ((x * 5 + y * 11 + f * 4 + ((y >> 2) % 3) * 2) % thick === 0 && y > 3 - (edge > 3) * 3) b.r(x, y, 1, 1, edge < 2 ? "#c9fff0" : (x + y) % 2 ? "#8fd8c8" : "#5fa8a0");
+    }
+  }, null));
   return {
     w: W,
     h: H,
@@ -170,7 +186,7 @@ export function mill() {
     door: "home",
     ambient: [126, 122, 156],
     dust: "#cfe8a0",
-    state: { carry: false, spin: 0 },
+    state,
     people: [
       {
         id: "theresa",
@@ -178,20 +194,10 @@ export function mill() {
         y: 206,
         face: "down",
         // Under her own eaves, also when the rain chases her off the table.
-        when: (t) => !first(t) && (!atTable(t) || soaked(t)),
+        when: (t) => !first(t) && !visiting(t) && (!(atTable(t) || resting(t)) || soaked(t)),
       },
       { id: "theresa", x: TABLE.far, y: TABLE.back, face: "right", still: true, when: (t) => first(t) && !on(t, "pro-plate") },
       { id: "theresa", x: TABLE.near, y: TABLE.back, face: "down", reach: 46, still: true, when: (t) => first(t) && on(t, "pro-plate") },
-      // He came without the food. She stays at the table and waits.
-      {
-        id: "theresa",
-        x: 572,
-        y: 275,
-        sit: "left",
-        face: "left",
-        reach: 40,
-        when: (t) => atTable(t) && !on(t, "t1-sit"),
-      },
       // Supper is for two: she sits down as well, and she eats.
       {
         id: "theresa",
@@ -201,9 +207,9 @@ export function mill() {
         face: "left",
         reach: 40,
         eat: "bread",
-        // She stays where she is and finishes her supper while he does the sacks.
-        when: (t) => step(t, "t1-sit", "t2") && !soaked(t),
+        when: (t) => atTable(t) && !soaked(t),
       },
+      { id: "theresa", x: 572, y: 275, sit: "left", face: "left", reach: 40, when: (t) => resting(t) && !soaked(t) },
     ],
     floor: "grass",
     tune: (s, t) =>
@@ -214,6 +220,7 @@ export function mill() {
     // Her game was paused, so the sun only moves when somebody's playing.
     hour: (t) => {
       // Always the good end of the light: gold, then fire.
+      if (visiting(t)) return hourOf(t);
       if (!on(t, "t1")) return 18.5;
       if (!on(t, "t3-on")) return 6.9;
       if (!on(t, "t4-on")) return 17.3;
@@ -222,7 +229,7 @@ export function mill() {
       return [6.7, 17.3, 18.6, 21][t.hop % 4];
     },
     forecast: (s, t) =>
-      first(t) || (atTable(t) && !on(t, "t1")) || step(t, "t4-on", "t4") || step(t, "t5-on", "t5") ? "clear" : null,
+      first(t) || visiting(t) || (atTable(t) && !on(t, "t1")) || step(t, "t4-on", "t4") || step(t, "t5-on", "t5") ? "clear" : null,
     bed: { stream: 0.8, crickets: 0.5 },
     calls: ["owl", "leaves", "frog"],
     sources: [{ bed: "fire", x: 166, y: 200, r: 120 }],
@@ -252,18 +259,19 @@ export function mill() {
         { above: 12 },
       ),
       item(
-        (s, _, t) => tables[+step(t, "t1-bread", "t2")],
+        (s, _, t) => tables[+laid(t)],
         520,
         270,
         [76, 14],
       ),
-      item(make.stool(), STOOL.x, STOOL.y, null, { above: -10, hers: true }),
+      // Out from under the table, or not yet.
+      { img: make.stool(), get x() { return Math.round(state.stool ?? STOOL.x); }, y: STOOL.y, above: -10, hers: true },
       // The day's bread, at her end. It makes room when the table is laid for two.
-      item((s, _, t) => (step(t, "t1-bread", "t2") ? null : baskets[3]), BASKET.x, BASKET.y, null, { above: TABLE.z - BASKET.y, hers: true }),
+      item((s, _, t) => (laid(t) ? null : baskets[3]), BASKET.x, BASKET.y, null, { above: TABLE.z - BASKET.y, hers: true }),
       // His plate. It stays where he left it until she has told him off about it.
       {
         img: (s, time, t) => {
-          if (!on(t, "pro-on") || on(t, "t1-on")) return null;
+          if (!s.plate && (!on(t, "pro-on") || on(t, "t1-on"))) return null;
           if (on(t, "pro-eat") || (t.me.eat === "lentils" && t.me.eaten > 1)) return plates.half;
           const dish = t.scenes.mill.items.find((i) => i.plate);
           return hot(time, t.reduced ? 0 : dish.speed, dish.sway);
@@ -291,6 +299,7 @@ export function mill() {
           null,
         ),
       ),
+      item((s, time) => way[Math.floor(time * 3) % 3], 321, 414, null, { faint: true, way: true }),
       item(tree("mangga1"), 40, 208, [18, 8], { tree: true }),
       item(tree("birch"), 566, 206, [12, 8], { tree: true }),
       item(tree("semak3"), 28, 378, [30, 8]),
@@ -311,6 +320,7 @@ export function mill() {
       lit(480, 350, 100, "150,180,220", 0.4),
       lit(118, 320, 70, "150,180,220", 0.35),
       lit(620, 260, 90, "120,150,210", 0.5),
+      lit(321, 398, 56, "120,220,196", 0.55, 0.05),
     ],
     mood: (s, time) => (s.blaze ? [lit(222, 308, 104, "255,166,84", 1, 0.12)] : []),
     smoke: [[172, 154]],
@@ -327,7 +337,7 @@ export function mill() {
       if (this.state.carry) t.me.haul = { way: "carry", t: 0 };
       const next = !on(t, "t1-on")
         ? [
-            "Hay, warm bread, no notifications. I know this game. I always end up here when it gets loud.",
+            "Hay and warm bread. I left in the middle of supper.",
           ]
         : on(t, "t5")
           ? ["The pocket holds. I checked twice."]
@@ -387,27 +397,23 @@ export function mill() {
         reach: 30,
         mark: [520, 230],
         gone: (s, t) =>
-          !on(t, "t1-on") ||
+          !(on(t, "t1-on") && on(t, "t1-sate")) ||
           on(t, "t2-on") ||
+          up(t) ||
           Boolean(t.me.sit),
         verb: (s, t) =>
           on(t, "t1") ? "Sit with Theresa again" : "Sit down and eat with her",
         act: (s, t) => {
-          // No satay: he sits down anyway, and she has something to say.
-          const late = !on(t, "t1-sate");
-          t.sit(468, 275, "right", late ? null : "sate");
-          if (!late) {
-            t.on.flag("t1-bread");
-            t.on.flag("t1-sit");
-          } else if (!on(t, "t1-late")) t.on.flag("t1-empty");
-          else return ["land", "She’s waiting. The plate’s waiting. Run, Sebas."];
+          t.sit(468, 275, "right", "sate");
+          t.on.flag("t1-bread");
+          t.on.flag("t1-sit");
           if (!on(t, "t1")) {
             // She has to walk over and sit down first, like anybody.
             const her = t.people().find((p) => p.id === "theresa");
             if (her && !her.sit) t.after(0.5, () => t.cry(her, ["[warm] Sit, sit. I’m coming."]));
             t.together("theresa");
           }
-          return [late ? "land" : "bite", ""];
+          return ["bite", ""];
         },
       },
       {
@@ -1132,35 +1138,6 @@ export function dungeon() {
 }
 
 // ------------------------------------------------ Things guests left in town
-// `shut` is how far down it has been drawn together, and `gone` how much of the
-// seam that leaves has gone out, from both ends to the middle.
-const tear = (f, shut = 0, gone = 0) =>
-  sprite(
-    26,
-    60,
-    (b) => {
-      for (let y = 0; y < 52; y++) {
-        const x = 13 + Math.round(Math.sin(y / 7 + f) * 2 * (1 - shut * 0.7));
-        const below = y - shut * 52;
-        if (shut && below < 0) {
-          if (Math.abs(y - 30) < 30 * (1 - gone)) b.r(x, 4 + y, 1, 1, below > -5 || gone ? "#ffffff" : "#8ff0b0");
-          continue;
-        }
-        const w = Math.round(
-          (Math.sin((y / 52) * Math.PI) * 6 + Math.sin(y * 0.9 + f * 2) * 1.6) * (shut ? Math.min(1, below / 13) : 1),
-        );
-        if (w > 0)
-          b.r(x - w, 4 + y, w * 2, 1, "#4fbf86").r(
-            x - Math.max(0, w - 2),
-            4 + y,
-            Math.max(0, w - 2) * 2,
-            1,
-            "#c8ffd8",
-          );
-      }
-    },
-    "#1f5a44",
-  );
 const device = (live) =>
   sprite(22, 16, (b) => {
     b.r(3, 6, 16, 8, "#4b4845")
@@ -1170,42 +1147,6 @@ const device = (live) =>
       .line(1, 13, 5, 14, "#a8352a")
       .line(17, 14, 21, 12, "#5a63b0");
   });
-// He takes hold of it at the top and brings the two sides together, and it
-// doesn't want to: it pulls at his sleeve, and at whatever is lying about.
-function* mending(t, i) {
-  const [scene, x, y, text] = TEARS[i];
-  const s = t.me;
-  yield t.goes(s, x - 18, y + 1, 74);
-  s.face = "right";
-  yield 0.25;
-  t.on.sound("static");
-  t.reach(x, y - 14, null, "mend");
-  s.face = "right";
-  const m = (t.mending = { i, shut: 0.001, gone: 0 });
-  const long = s.touch?.long || 2.3;
-  let [clock, spark] = [0, 0];
-  yield (dt) => {
-    clock += dt;
-    const k = Math.min(1, clock / long);
-    const u = Math.max(0, Math.min(1, (k - 0.2) / 0.56));
-    m.shut = Math.max(0.001, u * u * (3 - 2 * u));
-    if ((spark -= dt) < 0 && k > 0.12 && u < 1) {
-      spark = 0.12;
-      t.shed(x, y - 52 + m.shut * 44, u < 0.5 ? "#8ff0b0" : "#c8ffd8", 2);
-    }
-    return u >= 1;
-  };
-  t.on.sound("chime");
-  let out = 0;
-  yield (dt) => (m.gone = Math.min(1, (out += dt) / 0.45)) >= 1;
-  t.mending = null;
-  t.on.flag(`tear-${i}`);
-  // What came through with it is still in the air.
-  t.shed(x, y - 26, { street: "#f4f7ff", archive: "#f2e4c4", gallery: "#ecd08a" }[scene], 9);
-  t.dare(0.5);
-  yield 0.5;
-  yield t.says(s, text);
-}
 export const TEARS = [
   ["street", 1120, 330, "Closed. It smelled of snow and burnt sugar."],
   [
@@ -1262,7 +1203,7 @@ export function litter(scenes) {
       gone: (s, t) => !open(t),
       verb: "Close the tear",
       act: (s, t) => {
-        t.direct((town) => mending(town, i));
+        t.direct((town) => mends(town, i, TEARS[i]));
         return [null, null];
       },
     });
@@ -1271,7 +1212,7 @@ export function litter(scenes) {
     const id = `trap-${i}`;
     scenes[scene].items.push(
       item(
-        (s, _, t) => (has(t, "seb-met") ? wired[+has(t, id)] : null),
+        (s, _, t) => (has(t, "trap-ask") ? wired[+has(t, id)] : null),
         x,
         y,
         null,
@@ -1283,7 +1224,7 @@ export function litter(scenes) {
       y: y + 4,
       reach: 26,
       mark: [x, y - 18],
-      gone: (s, t) => !has(t, "seb-met") || has(t, id),
+      gone: (s, t) => !has(t, "trap-ask") || has(t, id),
       verb: "Disarm the trap",
       open: `trap:${i}`,
     });

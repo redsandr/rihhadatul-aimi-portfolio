@@ -23,7 +23,12 @@ const KNOWS = {
   // He got up from her table in the middle of supper.
   t1: (p) => p.flags.has("pro"),
   warm: (p) => p.flags.has("pro"),
-  seb: (p) => p.flags.has("warm-asked"),
+  buku: (p) => p.flags.has("t1"),
+  // She has been standing by the notice board the whole time.
+  ciri: (p) => p.flags.has("buku"),
+  w1: (p) => p.flags.has("r2"),
+  // One thing at a time: from the coffee on, everything leads out of town.
+  sp2: (p) => p.flags.has("w1"),
   cf: (p) => p.flags.has("w2"),
   receipts: (p) => p.receipts.size > 0,
   // His own promise, and his own motorbike.
@@ -72,8 +77,8 @@ export const spots = (around, p) =>
     : [];
 
 // The thread everything hangs on, for an evening with nothing in the notes.
-const THREAD = ["warm", "seb", "w1", "ciri", "sp1", "sp2", "sp3", "al", "kn", "sp4", "sk", "sp5", "w2", "cf"];
-const STORY = new Set([...THREAD, "t1", "t2", "t3", "t4", "t5", "t6", "t7", "r1", "sa", "r2", "r3", "r4", "r5", "wt", "r6"]);
+const THREAD = ["ciri", "w1", "sp2", "tins", "warm", "sp3", "kn", "sp4", "sk", "sp5", "w2", "cf"];
+const STORY = new Set([...THREAD, "t1", "buku", "t3", "t4", "t5", "t6", "t7", "r1", "r2", "r3", "r4", "r5", "wt", "r6"]);
 export function wander(p) {
   if (!p.flags.has("pro") || [...noted(p), ...noticed(p).map((n) => n.q)].some((q) => STORY.has(q.id))) return null;
   const id = THREAD.find((q) => isOpen(questById[q], p) && !isDone(questById[q], p));

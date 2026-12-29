@@ -198,7 +198,7 @@ export const THEMES = {
       on("choir", 0.1, "2_______________", { k: 2 }),
     ],
   },
-  // Iron, and a very long round.
+  // A satchel, and a very long round.
   rider: {
     bpm: 58, root: 45, scale: MINOR, chords: [0, 0, 5, 4, 0, 0, 3, 0], passes: 2,
     parts: [

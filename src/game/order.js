@@ -1,15 +1,11 @@
 // What has to have happened first. One table, so the order of the story can be
 // read in one place, and nobody can reach the last page from the middle.
-import { claims } from "./content.js";
-
-const total = claims.length;
 // Starting something on the left needs everything on the right.
 const FIRST = {
-  "case-ciri": ["t1"],
-  "ciri-met": ["t1"],
-  "r1-on": ["t1"],
-  "r2-on": ["t2"],
-  "r6-on": ["t3", "sp3"],
+  "buku-on": ["t1"],
+  "ciri-met": ["buku"],
+  "t2-on": ["case-ciri"],
+  "r2-on": ["sa"],
   // Nor does she tell him everything in one sitting. Something else has to
   // happen between her herbs, her candles and her dance.
   "t3-on": ["r1"],
@@ -18,12 +14,12 @@ const FIRST = {
 };
 const WHY = {
   t1: ["t1", "Eat something warm with Theresa first"],
-  t2: ["t2", "Theresa needs a hand at the mill first"],
-  sp3: ["sp3", "One more supper at the satay stall first"],
-  t3: ["t3", "Learn from Theresa which herbs heal first"],
+  buku: ["buku", "See to the cook’s book first"],
+  "case-ciri": ["ciri", "Close the three tears with Ciri first"],
+  sa: ["r1", "Have supper with Ciri first"],
   r1: ["r1", "Share a plate with Ciri first"],
   r3: ["r3", "Walk a bit of the road with Ciri first"],
-  r5: ["r5", "Get Ciri her medicine first"],
+  r5: ["r5", "Get the nurse to Ciri first"],
   r6: ["r6", "See Ciri home first"],
 };
 // While Ciri is lying in the forest, nobody starts on anything else.
@@ -32,10 +28,12 @@ export const held = (flag, flags) =>
   !flags.has(flag) &&
   ((/^t[3-7]-on$/.test(flag) && hurt(flags) && "r5") || FIRST[flag]?.find((f) => !flags.has(f)));
 // Said before anything else, by whoever it is said to.
-export const MUST = ["r4-met", "r4", "r5-iron", "r6-rider"];
+export const MUST = ["r4-met", "r4", "r5-nurse", "r5-iron", "r6-rider", "r6-told"];
 // No small talk with these people right now: there's something in front of them.
 export const urgent = (id, flags) =>
   (id === "ciri" && flags.has("r4-met") && !flags.has("r4")) ||
+  (id === "ciri" && flags.has("r6-ask") && !flags.has("r6")) ||
+  (id === "nurse" && flags.has("r5-nurse") && hurt(flags)) ||
   (id === "theresa" && flags.has("r5-iron") && hurt(flags));
 export const whyHeld = (flag, flags) => {
   const f = held(flag, flags);
@@ -45,8 +43,8 @@ export const whyHeld = (flag, flags) => {
 // Someone who has already begun, in an older save as well, keeps going.
 export const AFTER = {
   so: "t1", box: "t1", flat: "t1",
-  gr: "case-ciri", name: "case-ciri", night: "case-seb",
-  fran: "t2", xp: "t2", fs: "r1", pg: "w1", sg: "w1",
+  gr: "sa", name: "case-ciri", night: "w1",
+  fran: "sa", xp: "sa", fs: "r1", pg: "w1", sg: "w1",
   ft: "t3", pl: "t3", dungeon: "r3", ph: "r3", rd: "r3", st: "r4", owl: "r5",
   cc: "r5", pt: "r3", tp: "r3",
 };
@@ -58,6 +56,7 @@ export const early = (flag, flags) => {
   return Boolean(need) && ![need, flag, `go-${id}`, BEGUN[id]].some((f) => flags.has(f));
 };
 // A letter like this one can’t be posted by somebody who skipped the reasons.
+// The claims in his CV aren’t one of them: they stay true when nobody has looked.
 const REASONS = [
   ["t5", "Stay until the end of Theresa’s evening"],
   ["t7", "Show Theresa the street she’s been hearing about"],
@@ -67,7 +66,6 @@ const REASONS = [
   ["cf", "Tell Theresa what’s in the pocket"],
 ];
 export const unfinished = (p) => [
-  ...(p.done.size < total ? [{ quest: "main", text: `Check the last ${total - p.done.size} of ${total} claims` }] : []),
   // Saves from before the evening off have already been to the café.
   ...REASONS.filter(([id]) => !p.flags.has(id) && !(/^(t7|sp5)$/.test(id) && p.flags.has("cf"))).map(([quest, text]) => ({ quest, text })),
 ];

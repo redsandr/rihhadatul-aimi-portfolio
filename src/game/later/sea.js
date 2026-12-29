@@ -462,7 +462,7 @@ export const photographer = {
       > What have you got of mine?
       [laughing] Nineteen! You're walking out of every single one! There's a shoe! There's half a jacket!
       > I don't like being in the picture.
-      [sad] No. And now I've got eleven nights of everybody laughing at something just off the edge. I know what it is. Nobody else is going to.`],
+      [sad] No. And now I've got thirty-six frames of everybody laughing at something just off the edge. I know what it is. Nobody else is going to.`],
     [has("brave-photographer"), `[shy] It's developed. The portrait. Mine.
       > The one I took.
       [shy] I look like somebody.

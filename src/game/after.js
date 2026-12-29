@@ -1,5 +1,6 @@
 // What happens once people start leaving: two who fell out of books, the nights
 // nobody mentions Ciri and everybody nearly does, and the missions in between.
+import { tins } from "./rantang.js";
 import { suppers } from "./supper.js";
 
 const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
@@ -215,7 +216,7 @@ export const without = {
   },
   guard: {
     chat: [
-      [missing, `[worried] The person with the sword. She’s in my log as “present”, eleven nights. Tonight I’ve written nothing. I don’t know what to write.
+      [missing, `[worried] The person with the sword. She’s in my log as “present”. Underlined. Tonight I’ve written nothing. I don’t know what to write.
         > Write “expected”.
         [warm] ... “Expected.” Yes. That’s allowed.`],
     ],
@@ -266,7 +267,7 @@ export const without = {
         [warm] Tell me, then. I won’t do the jumping, but I’ll listen.`],
       [missing, `[calm] You’ve got her sword by the door.
         > She’s coming back for it.
-        [warm] I know. I dusted it. I moved the umbrella, so they don’t scratch each other.`],
+        [warm] I know. I dusted it. I moved it along a bit, so the door doesn’t catch it.`],
       [missing, `[curious] What did she eat? When she came. What did she like?
         > Everything. Fast. And then slowly.
         [warm] I’ll bake something slow, then. In case.`],
@@ -297,12 +298,7 @@ const HERE = { barista: "warung", student: "warung", archivist: "archive", keepe
 
 export const chapters = [
   ...suppers,
-  {
-    id: "al", title: "Read it out loud", from: "Ashley",
-    open: (p) => has("case-flat", "ciri-met")(p) && !p.flags.has("r6"),
-    brief: "She says she’s found something in the street. She’s holding my jacket.",
-    steps: [ask("Get my jacket back from Ashley", "ashley", "al", "street")],
-  },
+  tins,
   {
     id: "kn", title: "Nobody home", from: "My own front door",
     needs: "r6",
@@ -311,7 +307,7 @@ export const chapters = [
   },
   {
     id: "w2", title: "Eleven seconds", from: "Sebastian",
-    open: (p) => has("w1", "w1-out", "sk")(p) && p.done.size >= 3,
+    open: has("w1", "w1-out", "sk", "t7"),
     brief: "He’s standing outside the coffee place, looking at it as if it might ring.",
     steps: [ask("Ask Sebastian if he wants company", "sebastian", "w2", "street")],
   },

@@ -8,7 +8,7 @@
 //
 // The names are fiction. Lines use the same marks as talk.js, plus
 //   ?! only when he's brave tonight     ?~ only when he's shy
-import { rested, settle } from "./pace.js";
+import { late, rested, settle } from "./pace.js";
 import { STAGES, bond } from "./lyusha.js";
 
 const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
@@ -81,11 +81,11 @@ export const friends = {
     helped: has("sg"),
     hello: `[calm] Black, no sugar, by the window, back to the wall.
       > Is that a coffee or a diagnosis?
-      [happy] Nine out of ten people don’t get that right. You’re the man in the black jacket. That’s what it says on your tab.
-      > It can say Sebas.
-      [warm] Sebas. ... I’ll have to buy a longer tab.
-      ? Is it a big tab? => [smug] It has a second page.
-      ?~ I was going to pay. => [warm] I know. You always walk back to say so.`,
+      [happy] It’s a guess. I’m right nine times out of ten. I’ll start you a tab. What do I write on it?
+      > Sebas.
+      [warm] Sebas. ... That’s quicker than “black jacket”.
+      ? I might not come back. => [calm] Then it’s a short tab.
+      ?~ I was going to pay. => [warm] I know. You look like somebody who’d walk back to say so.`,
     ask: "Build him a beat only he can hear",
     go: `[curious] One pair of headphones. They were his. I wear them, you press.
       > I won’t hear it.
@@ -440,7 +440,8 @@ export const friends = {
       > I live four doors away.
       [laughing] Four doors! I do four doors! Two thousand!
       > I’m Sebas. I’ve got my own bike.
-      [sad] ... Everybody’s got their own bike. [happy] But not everybody’s got ME, Sebas!`,
+      [sad] ... Everybody’s got their own bike.
+      [happy] But not everybody’s got ME, Sebas!`,
     ask: "Take him for a ride, for once",
     go: `[surprised] Me? On the BACK?
       > You sit. I drive. To the last lamp and round again.
@@ -448,7 +449,8 @@ export const friends = {
     set: "Give him the helmet",
     trust: `[laughing] It’s LOUD back there! Nobody told me it’s loud! And you see everything SIDEWAYS!
       > You said “left” eleven times. It’s a straight road.
-      [happy] It’s a reflex! ... [calm] You went past the last lamp. A bit. Two metres.
+      [happy] It’s a reflex! ...
+      [calm] You went past the last lamp. A bit. Two metres.
       [sad] I always turn before it. I tell people it’s the petrol.
       ? What is it, then? => [shy] If I go past it, I’m a man who left. If I don’t, I’m a man who could.
       ?! I’ve got one of those. It’s made of paper. => [warm] ... Ha. Yours is lighter, Bang. Mine needs an oil change.
@@ -763,13 +765,11 @@ export const friends = {
     name: "Karim",
     favour: ["pk"],
     helped: has("pk"),
-    hello: `[calm] You are the one with the wooden sword.
-      > It broke.
-      [warm] I know. I am sorry. I was not... there, when I did that.
+    hello: `[calm] You are the one from the wood. I did not say it properly then. My teeth were in the way.
       > I’m Sebas.
-      [surprised] You tell me your name. After that.
-      ? You had a cold day. => [laughing] ... A hundred years of it. Yes. That is one way to put it in the log.
-      ?~ You didn’t hit me very hard. => [sad] I did. You were brave to stand up twice.`,
+      [warm] I know. The window that is always on. I have never had anything for you, and I always look.
+      ? You had a cold night. => [laughing] ... Yes. That is one way to put it in the book.
+      ?~ I nearly walked past you. => [calm] But you did not. I have thought about that a good deal.`,
     ask: "Sort the late letters with him",
     go: `[calm] Six are left in this bag. The rain has eaten the addresses.
       > What’s left of them?
@@ -777,14 +777,14 @@ export const friends = {
     set: "Empty the bag",
     trust: `[calm] Six letters, six doors. You did not guess once.
       > They’re all late.
-      [sad] Yes. ... Do you know what I thought, all that time in the ice? Not “I am cold”. I thought, “They will think nobody wrote.”
+      [sad] Yes. ... Do you know what I thought, when I sat in that wood? Not “I am cold”. I thought, “They will think nobody wrote.”
       ? They’ll know now. => [warm] Now. Yes. It is a very small word, and I missed it so much.
       ?! What if a letter’s only late because the postman was afraid? => [calm] ... Then somebody is still waiting at the other end, Sebas. Afraid also. Two people, one letter.
       [warm] There is a seventh, which I did not put on the table. It is my own. To my mother, for her birthday. Look at the corner, for the sender.
       > “Karim. On the round.”
       + name-rider
-      [surprised] ... You read it correctly. Nobody has said that since the frost.
-      [calm] I would like to send it properly. But my stamps are a hundred years old. The king on them is dead. I would need a new one. Ask at a mailbox. They sometimes keep a sheet inside the door.`,
+      [surprised] ... You read it correctly. People say “the post is here”. They do not say that.
+      [calm] I would like to send it properly. But my own stamps are from my first year. The price on them would not carry it to the corner. I would need a new one. Ask at a mailbox. They sometimes keep a sheet inside the door.`,
     gift: {
       id: "stamps", name: "A sheet of new stamps", scene: "street", x: 498, y: 410, mark: [470, 340],
       verb: "Buy stamps at the mailbox", sound: "stamp",
@@ -792,20 +792,20 @@ export const friends = {
       note: "A small ship, very sure of itself.",
       looks: ["I bought two more than he needs. I’ve told myself it’s in case one tears."],
     },
-    give: `> No king. There’s a ship.
-      [surprised] ... It is so SMALL. And you do not have to lick it?
-      > It’s a sticker.
-      [laughing] A hundred years! And that is what they did with them!
+    give: `> There’s a ship on it.
+      [surprised] ... I have stuck ten thousand of these on for other people. I have never bought one.
+      > It’s a sticker now. You don’t have to lick it.
+      [laughing] I know! I still do! Every time!
       ~ stamp
       [warm] There. It looks like something that will arrive.
       ? Where will you send it? => [calm] To the house. Somebody lives there. They will wonder, and then they will put it on a shelf. That is also arriving.
       ?! I’ve got one of these left over. For mine. => [warm] ... I know that you do. I have carried post all my life. I can tell from how somebody stands. I will not ask. But I walk past that box each night.`,
     page: {
-      before: "He was behind the iron. I haven’t really met him.",
-      need: "What ran beside him in the ice is still running.",
+      before: "The postman. I’ve never had anything to post. I haven’t really met him.",
+      need: "He got as far as the goats. He won’t go past the wood, and I don’t blame him.",
       time: "He’s got a bag of late post, and half the addresses are gone.",
       talk: "Six letters sorted. He kept a seventh back.",
-      seek: "His stamps have a dead king on them. The red mailbox keeps a sheet of new ones.",
+      seek: "His stamps are from his first year. The red mailbox keeps a sheet of new ones.",
       have: "Twelve stamps with a ship on. He needs one.",
       end: "He walks past the mailbox every night now. He nods at it. He nods at me as well.",
       wait: "He’s warming his hands. Let him.",
@@ -852,6 +852,34 @@ export const whose = (flag) => {
   return Object.keys(friends).find((id) => friends[id].favour[0] === flag) || null;
 };
 const TABLE = new Set(["fomo", "loss", "calm", "sure"]);
+// Who has sat round the grill with him before they ever spoke. They don't meet
+// him like a stranger any more: the first lines are different, the rest isn't.
+const ATE = { nenek: "sp2", student: "sp2", nurse: "sp2", courier: "tin-courier", guard: "sp4" };
+const KNOWN = {
+  nenek: [3, `[smug] The one who eats standing up. I’ve been watching your plate, nak.
+    > I’m Sebas.
+    [laughing] I know. The whole stall knows. Bang Zul only has the one volume.`],
+  student: [3, `...
+    > We’ve eaten at the same stall.
+    [shy] You noticed? I didn’t say much. Sit. Not there, that’s the pile. ... Hi.`],
+  nurse: [1, `[tired] You’re standing again. Every time I see you, you’re standing.`],
+  courier: [2, `[scared] Name name name! Sorry! ... I know you! You’re the one who SITS DOWN! I still need a name. It’s for the form!
+    > Sebas.`],
+  guard: [1, `[calm] Halt. ... Oh. The gentleman from the stall. State your name and purpose. It’s only for the form.`],
+};
+// And she has sat him down on one of her own chairs since then.
+const SEATED = [3, `[warm] There he is. You know where the chairs are now.
+    > I never said. I’m Sebas.
+    [laughing] I know. The whole stall knows. Bang Zul only has the one volume.`];
+const greets = (id, [cut, text], when) => ({
+  when: (k) => when(k.flags) && !isMet(id, k.flags),
+  text: [text, ...friends[id].hello.split("\n").slice(cut), `+ met-${id}`].join("\n"),
+});
+export const ateWith = (id) => {
+  if (!KNOWN[id]) return null;
+  const sat = (flags) => id === "nenek" && flags.has("tins");
+  return [greets(id, SEATED, sat), greets(id, KNOWN[id], (flags) => flags.has(ATE[id]) && !sat(flags))];
+};
 // 0 a stranger, 1 knows his name, 2 trusts him, 3 closer than that.
 export function closeness(id, { flags, done, finished, vars }) {
   if (id === "cat") return flags.has("s-cat") ? bond(vars) : 0;
@@ -903,7 +931,7 @@ export function nextStep(id, k, { open, done } = {}) {
 }
 // She finds out the next time it rains, or once some of the night has passed.
 export const lateNow = (k) =>
-  k.flags.has("umbrella-back") && !k.flags.has("nurse-hurt") && (k.wet > 0 || k.done.size >= 3);
+  k.flags.has("umbrella-back") && !k.flags.has("nurse-hurt") && (k.wet > 0 || late(3)(k));
 
 // The talks that belong to a stamp, in the order they can happen.
 export function milestones(id) {

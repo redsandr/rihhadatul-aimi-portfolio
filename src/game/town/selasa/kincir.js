@@ -1,12 +1,13 @@
 // The mill, while it's still only a game on a television. It is the real mill:
 // the same yard, table and stone, and the same Theresa, behind glass. She has
-// things to do before he does. He pours one sack, she gets a table ready, and
-// then she asks him something. How she moves the plate comes back in opening.js.
+// things to do before he does. The one he steers there is Henry, who the game is
+// about; Sebas is on the rug in front of the set. Henry pours one sack, because
+// there is hardly any flour left, she gets a table ready, and then she asks him
+// something. How she moves the plate comes back in opening.js.
 import { Brush, canvas, sprite } from "../brush.js";
-import { DRESS, coatOf } from "../dress.js";
 import { puppet } from "../puppet.js";
 import { tilt } from "./gerak.js";
-import { BASKET, PUSHED, STOOL, TABLE, baskets, hot, loaf, serve, swayOf } from "../setting.js";
+import { BASKET, PUSHED, STOOL, TABLE, baskets, hot, loaf, plates, serve, swayOf } from "../setting.js";
 import { H, W } from "../bench.js";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -67,18 +68,25 @@ export function set(b, view) {
 const REST = { hand: [-1, -20], lean: 0, squash: 0 };
 const stoolOf = (mill) => mill.items.find((i) => i.hers && i.x === STOOL.x).img;
 
-export function telly(t) {
+// What there is to ask her, with supper on the table. She answers either way.
+const ASK = {
+  day: ["Ask how her day was", "“I baked. I swept. Somebody came for flour and stayed to complain. So, a good one.”"],
+  alone: ["Ask what she does when nobody comes", "“Then I put out one plate less. It’s not a sad thing, Henry. It’s only counting.”"],
+};
+// `back`: he comes back to it later the same evening, and the plate is still there.
+export function telly(t, back = false) {
   const { mill } = t.scenes;
   const her = t.guest("theresa");
   const fig = (id, sheet, at, face) => ({ id, sheet, x: at.x, y: at.y, face, step: 0, homeX: at.x });
-  const he = fig("him", coatOf(t.me, DRESS.mill.coat), START, "left");
-  const she = fig("theresa", her, { x: 530, y: TABLE.back }, "right");
+  const he = fig("him", t.guest("henry"), back ? { x: 446, y: 286 } : START, back ? "right" : "left");
+  const she = fig("theresa", her, { x: back ? TABLE.near : 530, y: TABLE.back }, back ? "down" : "right");
   const stool = stoolOf(mill);
   const arms = { hand: [13, -23], lean: 9, squash: 3 };
   const [full, feed] = [[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => sackOf(i / 8)), feedImg()];
   // Her errands, one after the other. Each says when it's done.
   const jobs = [];
-  const s = { level: 0.22, fill: 0, clock: 0, turn: 0, stage: "come", wait: 0, grain: [], dust: [], load: 1, tip: 0, rest: 0, vx: AT_TABLE, loaves: LOAVES.map(([x, y]) => ({ x, y })), stool: STOOL.tucked, plate: TABLE.plate[0], low: TABLE.y - 4, speed: 0, talk: 0, flour: [] };
+  const s = { level: 0.22, fill: 0, clock: 0, turn: 0, stage: "menu", sack: { ...SACK }, bites: 0, said: [], wait: 0, grain: [], dust: [], load: 1, tip: 0, rest: 0, vx: AT_TABLE, loaves: LOAVES.map(([x, y]) => ({ x, y })), stool: STOOL.tucked, plate: TABLE.plate[0], low: TABLE.y - 4, speed: 0, talk: 0, flour: [] };
+  if (back) Object.assign(s, { fill: 1, level: 0, load: 0, idle: true, vx: AT_TABLE, stool: STOOL.x, plate: TABLE.plate[1], low: TABLE.y, serve: 99, sack: { x: 458, y: 291 }, loaves: s.loaves.map((l) => ({ ...l, in: true })) });
   const view = canvas(GW, GH);
   const v = new Brush(1, 1);
   v.g = view.getContext("2d");
@@ -212,7 +220,7 @@ export function telly(t) {
     if (!he.on) he.step = 0;
     s.vx += (clamp(AT_TABLE - (500 - he.x) * 0.6, AT_STONE, AT_TABLE) - s.vx) * (1 - Math.exp(-dt * 3));
     const d = Math.hypot(he.x - FEED.x, he.y - FEED.y);
-    if (d < 46 && !s.hail) (s.hail = true), looks("“A little at a time. You’ve got all evening.”", 2.4);
+    if (d < 46 && !s.hail && !s.talk) (s.hail = true), looks("“A little at a time. You’ve got all evening.”", 2.4);
     if (d < 21) s.near = goes(he, HIM.x, HIM.y, 50);
   }
   // Where the scoop ends, in the yard: that is where the grain comes from.
@@ -224,22 +232,54 @@ export function telly(t) {
   const body = (p, time, nod) => {
     const n = p.sheet[p.face].fine?.length || 24;
     const k = p.on ? Math.floor(((p.step % 38) / 38) * n) % n : 0;
+    if (p.sit) return { img: p.sheet.sitRight, x: p.x, y: p.y, z: p.y };
     if (p.act && (p.face === "left" || p.face === "right")) {
       const q = puppet(p, { kind: "pose", ...p.act, time }, { sheet: p.sheet, dir: p.face === "left" ? -1 : 1, time, fine: p.on ? k + 1 : null });
       return { ...q, y: q.y + 1 };
     }
     return { img: p.on ? p.sheet[p.face].fine[k] : p.sheet[p.face][0], x: p.x, y: p.y + nod, z: p.y };
   };
-  jobs.push(...dusts(4), ...stows(s.loaves[2]), ...dusts(2), ...stows(s.loaves[1]), ...smooths(), ...stows(s.loaves[0]));
+  if (!back) jobs.push(...dusts(4), ...stows(s.loaves[2]), ...dusts(2), ...stows(s.loaves[1]), ...smooths(), ...stows(s.loaves[0]));
   const it = {
     from: { x: START.x - AT_TABLE + GX, y: START.y - VY + GY },
     say: "Forty hours in this game, and I’ve hardly touched the story. I just help at the mill.",
     hint: "",
     leave: "Switch it off",
     left: "off",
-    options: () => (s.stage === "mail" ? [["pause", "Pause"]] : s.stage === "ask" ? [["yet", "Not yet"], ["later", "Later"]] : []),
+    options() {
+      if (s.stage === "menu") return [["go", "Continue"]];
+      if (s.stage === "mail") return [["pause", "Pause"]];
+      if (s.stage === "ask") return [["yet", "Not yet"], ["sit", "Sit down"]];
+      if (s.stage === "back") return s.wait > 1.6 ? [["sit", "Sit down and eat"]] : [];
+      if (s.stage === "eat" && s.wait > 2.4 && !s.talk) return [...Object.keys(ASK).filter((k) => !s.said.includes(k)).map((k) => [k, ASK[k][0]]), ...(s.said.length ? [["bye", "Finish the plate"]] : [])];
+      return s.stage === "bye" && s.wait > 2.6 ? [["off", "Switch it off"]] : [];
+    },
     pick(id) {
-      if (id === "pause") {
+      if (id === "go") {
+        t.on.sound("click");
+        s.wait = 0;
+        s.stage = back ? "back" : "come";
+        if (back) return void looks("“There you are. It’s still warm.”", 2.2);
+        // Hers first, then what she wants, then he is let go.
+        looks("“One sack of wheat, by the stone. Would you? I’ll see to the table.”", 3.6);
+        looks("“Henry! Good. Look at that. It’s all the flour I’ve got left.”", 3.4);
+      } else if (back && id === "sit") {
+        s.stage = "sits";
+        s.off = [goes(he, STOOL.x - 12, STOOL.y + 4, 44), now(() => (Object.assign(he, { x: STOOL.x, y: STOOL.y + 1, face: "right", sit: "right", on: false }), t.on.sound("step", "wood")))];
+      } else if (ASK[id]) {
+        s.said.push(id);
+        s.wait = 0;
+        s.bites += 1;
+        t.on.sound("spoon");
+        looks(ASK[id][1], 4);
+      } else if (id === "bye") {
+        Object.assign(s, { stage: "bye", wait: 0, bites: 3 });
+        t.on.sound("spoon");
+        looks("“Same time tomorrow?”", 2.4);
+      } else if (id === "off") {
+        t.on.sound("click");
+        it.over = "ate";
+      } else if (id === "pause") {
         s.stage = "paused";
         s.wait = 0;
         it.say = "One second. I’ll be right back.";
@@ -253,6 +293,15 @@ export function telly(t) {
     },
     tick(dt, hand) {
       if (s.stage !== "paused") s.clock += dt;
+      if (s.stage === "back") s.wait += dt;
+      else if (s.stage === "sits") {
+        if (s.off[0]?.(dt)) s.off.shift();
+        if (!s.off.length) Object.assign(s, { stage: "eat", wait: 0 }), (it.say = "Henry gets to eat, anyway.");
+      } else if (/eat|bye/.test(s.stage)) {
+        const was = s.wait;
+        s.wait += dt;
+        if (s.stage === "bye" && was < 2.5 && s.wait >= 2.5) it.say = "She asks that every time. I know what comes after it, too. I still like it.";
+      }
       if (s.stage === "come") comes(dt, hand);
       else if (s.stage === "pour") {
         // In goes what is in the scoop, and not a grain more. Then back to the sack.
@@ -289,7 +338,7 @@ export function telly(t) {
           t.on.sound("good");
           Object.assign(s, { stage: "table", wait: 0 });
           Object.assign(it, { hint: "", leave: "" });
-          looks("“There. That’s somebody’s breakfast.”", 1.9);
+          looks("“There. That’s bread until Friday. Thank you, Henry.”", 2.6);
           // What isn't in the basket yet goes in first. She finishes things.
           jobs.push(...dusts(2));
           laid();
@@ -311,10 +360,13 @@ export function telly(t) {
           if (!s.talk) it.say = "";
         }
         // He leaves the stone when she's done at the stool, and stands by it.
-        if (s.clear && !s.off) s.off = [goes(he, 432, 256, 44), goes(he, 446, 286, 44), now(() => (he.face = "right"))];
+        if (s.clear && !s.off) s.off = [
+          goes(he, 432, 256, 44), goes(he, 460, 254, 44), now(() => ((he.face = "right"), (s.carry = true), t.on.sound("cloth"))), waits(0.3),
+          goes(he, 446, 286, 38), now(() => (he.face = "right")), waits(0.2), now(() => ((s.carry = false), Object.assign(s.sack, { x: 458, y: 291 }), t.on.sound("land"))),
+        ];
         if (s.off?.length && s.off[0](dt)) s.off.shift();
         // First the plate, and long enough to see whose side it's on. Then this.
-        if (s.laid && (s.laid += dt) > 1.7) {
+        if (s.laid && !s.off?.length && (s.laid += dt) > 1.7) {
           s.stage = "ask";
           s.wait = 0;
           s.talk = 2.4;
@@ -327,14 +379,16 @@ export function telly(t) {
         if (s.wait > 3.2) {
           s.stage = "mail";
           t.on.sound("chime");
-          it.say = "That’s work. At ten at night.";
+          it.say = "That’s work. “For tomorrow.” ... Only a quick look. Then tomorrow’s lighter.";
           it.hint = "";
         }
       } else if (s.stage === "paused" && (s.wait += dt) > 3.4) it.over = "paused";
-      const job = s.stage === "paused" ? null : jobs[0];
+      const still = s.stage === "menu" || s.stage === "paused";
+      const job = still ? null : jobs[0];
       if (job?.(dt)) jobs.splice(jobs.indexOf(job), 1);
       // Nothing left to do, and he's still not done: the cloth, and then herself.
       if (!jobs.length && /come|pour/.test(s.stage)) jobs.push(...smooths(), ...dusts(2), waits(1.2));
+      if (!jobs.length && s.stage === "eat") jobs.push(waits(2), ...dusts(2), goes(she, 536, TABLE.back, 40), goes(she, TABLE.near, TABLE.back, 40), now(() => (she.face = "down")));
       if (s.stage !== "paused") s.talk = Math.max(0, s.talk - dt);
       for (const p of s.flour) (p.x += p.vx * dt), (p.y += p.vy * dt), (p.vx *= 1 - dt * 2), (p.t -= dt);
       s.flour = s.flour.filter((p) => p.t > 0);
@@ -368,16 +422,16 @@ export function telly(t) {
       const pouring = s.stage === "pour" || (s.stage === "table" && !s.idle);
       const held = s.loaves.find((l) => l.held);
       if (pouring) he.act = { ...arms, paint: s.stage === "table" && s.wait > 0.7 ? null : (c, x, y, dir) => tilt(c, scoop[+(s.load > 0.15)], x, y, s.tip, 3, 5, dir) };
-      else he.act = null;
+      else he.act = s.carry && he.face !== "up" && he.face !== "down" ? { hand: [11, -20], lean: -2, squash: 0, both: true } : null;
       if (she.act) she.act.paint = held ? (c, x, y) => c.drawImage(loaf, Math.round(x - 5), Math.round(y - 5)) : null;
       const her = body(she, time, 0);
       things.push(her);
       if (she.act?.over) things.push({ ...her, img: she.over, z: TABLE.z - 0.5 });
       things.push(body(he, time, 0));
-      things.push({ img: feed, x: FEED.x, y: FEED.y, z: FEED.y }, { img: full[Math.min(8, Math.floor(s.fill * 8))], x: SACK.x, y: SACK.y, z: SACK.y });
+      things.push({ img: feed, x: FEED.x, y: FEED.y, z: FEED.y }, { img: full[Math.min(8, Math.floor(s.fill * 8))], ...(s.carry ? { x: he.x + (he.face === "left" ? -9 : he.face === "right" ? 9 : 0), y: he.y - 13, z: he.y + 1 } : { ...s.sack, z: s.sack.y }) });
       things.push({ img: stool, x: Math.round(s.stool), y: STOOL.y, z: STOOL.y - 10 }, { img: baskets[s.loaves.filter((l) => l.in).length], ...BASKET, z: TABLE.z });
       for (const l of s.loaves) if (!l.held && !l.in) things.push({ img: loaf, x: l.x, y: l.y, z: TABLE.z });
-      things.push({ img: hot(time, t.reduced ? 0 : s.speed, swayOf(s.serve || 0)), x: Math.round(s.plate), y: Math.round(s.low), z: TABLE.z + 1 });
+      things.push({ img: s.bites ? (s.bites > 2 ? plates.done : plates.half) : hot(time, t.reduced ? 0 : s.speed, swayOf(s.serve || 0)), x: Math.round(s.plate), y: Math.round(s.low), z: TABLE.z + 1 });
       // What the stone does: three marks going round, and the heap round its hole.
       things.push({ z: 226.5, draw() {
         const [x, y] = [HOLE[0] - VX, HOLE[1] - VY];
@@ -417,6 +471,14 @@ export function telly(t) {
       if (s.stage === "come" && s.wait > 5) {
         const [x, y] = [FEED.x - VX, FEED.y - 28 - VY + (Math.floor(time * 3) % 2)];
         v.r(x - 4, y, 9, 4, LINE).r(x - 3, y + 1, 7, 2, "#ffcf6b").r(x - 2, y + 4, 5, 2, LINE).r(x - 1, y + 3, 3, 2, "#ffcf6b").r(x, y + 6, 1, 1, LINE);
+      }
+      if (s.stage === "menu") {
+        f.globalAlpha = 0.62;
+        v.r(0, 0, GW, GH, "#141020");
+        f.globalAlpha = 1;
+        const [x, y] = [GW / 2 - 56, 38];
+        v.r(x - 1, y - 1, 114, 44, "#8f765f").r(x, y, 112, 42, "#1f1a26").r(x, y + 21, 112, 20, "#4a3426").r(x + 5, y + 28, 4, 5, "#ffcf6b").r(x + 9, y + 30, 2, 1, "#ffcf6b");
+        v.text("Henry, the mill", GW / 2, y + 3, 14, "#e9e6ee").text("Continue", GW / 2, y + 22, 16, "#fff0b8");
       }
       if (s.stage === "paused") {
         // Under the table, so that she and the plate are what's left on the screen.

@@ -165,8 +165,12 @@ export function drawPools(g, t) {
 // ------------------------------------------------------------- the map itself
 // Taken from the painted ground, pixel by pixel, so it always fits: only grass
 // goes yellow, only earth cracks, only what is ground gets dark with water.
+// The last two are kept: a film can be somewhere else than he is.
 let layers = null;
+let other = null;
 export function read(t) {
+  if (layers?.id === t.sceneId) return layers;
+  [layers, other] = [other, layers];
   if (layers?.id === t.sceneId) return layers;
   const bg = t.scene.bg;
   if (!bg?.getContext) return (layers = { id: t.sceneId });

@@ -35,18 +35,24 @@ const blade = (b, x, y, a, k = 1) => {
 };
 
 // ------------------------------------------------------ Ciri goes, the first time
-const camp = at((art) => {
-  const s = art.step;
-  return {
-    at: ["forest", 652, 206], zoom: 2, hour: "night",
-    lights: [{ x: 662, y: 210, r: 90, power: 1 }],
-    under: s > 1 && s < 4 ? green(584, 196, 60) : null,
+// 0 on the logs, 1 on their feet, 2 at the door, 3 she looks back, 4 she's going
+// through, 5 it has shut, 6 the camp again.
+const camp = (b, k, t, art) => {
+  const s = art.step || 0;
+  const gone = s === 4 ? ease(Math.min(1, k * 1.5)) : 0;
+  const near = s > 1 && s < 6;
+  const stays = s > 1;
+  place(b, art, {
+    at: near ? ["forest", 622, 171] : ["forest", 652, 206], zoom: 2, hour: "night",
+    state: { door: s < 5 ? 1 : 0, fire: true },
+    lights: [{ x: 662, y: 210, r: 90, power: 1 }, s < 5 && { x: 586, y: 164, r: 70, power: 0.8, color: "130,240,180" }].filter(Boolean),
+    under: s > 1 && s < 5 ? green(586, 196, 44) : null,
     cast: [
-      { id: "sebas", x: s ? 636 : 706, y: s ? 246 : 238, face: s ? "left" : "down", sit: !s, mood: "sad" },
-      s < 4 && { id: "ciri", x: s > 2 ? 594 : s ? 606 : 616, y: s ? 246 : 238, face: s > 2 ? "left" : s ? "right" : "down", sit: !s, mood: "calm" },
+      { id: "sebas", x: stays ? 634 : s ? 636 : 706, y: stays ? 212 : s ? 246 : 238, face: s ? "left" : "down", sit: !s, mood: "sad" },
+      s < 5 && { id: "ciri", x: (near ? 594 : s ? 606 : 616) - gone * 8, y: (near ? 203 : s ? 246 : 238) - gone * 7, face: s === 1 || s === 3 ? "right" : s ? "left" : "down", sit: !s, mood: "calm", alpha: () => 1 - gone },
     ],
-  };
-});
+  }, t, art.voice);
+};
 const gift = (b, k, t) => {
   b.r(0, 0, W, H, "#101422");
   glow(b, 60, 150, 150, "255,170,100", 0.3);
@@ -57,38 +63,44 @@ const gift = (b, k, t) => {
 };
 const leave = film("The one who leaves", { end: "Stay by the fire", music: "ciri" },
   reel(camp, `
-    ciri: [calm] The door’s been open since the night with the honey.
-    > ... I know.
-    ciri: [curious] You know?
-    > I saw it. When you were asleep. It had a frame. I put a log on the fire and I didn’t say anything.
-    ? I’m sorry. => ciri: [warm] Don’t be. You came and told me, just now. That’s the part I’ve never been able to do.
-    ? I wanted one more night. => ciri: [warm] So did I. Why do you think I snored so loudly?
-    > It was mine to tell, and I hid it.
-    ciri: [calm] You’ve got something in that pocket, too. I’m not asking. I only know the shape of somebody who’s putting something off.
-    ciri: [warm] I’ve been that shape since I was ten.
+    @quiet 3
+    ciri: [calm] I’m still angry.
+    > I know.
+    ciri: [sad] I’m going to go, and I’m going to be angry for a bit of the way. I wanted you to hear that from me.
+    ? Shall I walk you to the edge? => ciri: [calm] ... Yes. All right. It’s four steps.
+    ? Do you want me to leave you alone? => ciri: [calm] No. I want you to stand there and be sorry. You’re quite good at it.
     = 1
-    ciri: [calm] Everyone thinks leaving is the brave part. I’ve left everywhere, Sebas. It’s easy. You just go.
-    ciri: [sad] The brave part is telling somebody first. So. I’m telling you.
+    ciri: [calm] I’ve left everywhere I’ve ever been, Sebas. I never told anybody first. I just went.
+    ciri: [sad] So this is me telling somebody.
     > When?
-    ciri: [laughing] Now. If I sit down, I’ll never get up. It’s a very good log.`),
+    ciri: [calm] Now. If I sit down on that log I won’t get up.`),
   reel(gift, `
     ~ land
-    (She takes the silver sword from me, wipes the frost off it with her sleeve, and puts it back in my hands.)
-    ciri: [calm] That was a loan. Now you’re keeping it for me. I’ll be back for it.`),
+    (I held out the silver sword. She looked at it for a long time, and then she pushed it back.)
+    ciri: [calm] I can’t carry two. The miller’s will do me.
+    > It was a loan.
+    ciri: [calm] It still is. I’ll want it back.`),
   reel(camp, `
     = 1
-    > That’s what people say.
-    ciri: [warm] It is. But they don’t usually leave the expensive bit.
-    ? Have you got food? => ciri: [laughing] Two sticks. I hid them. ... Three.
-    ? Will you be all right? => ciri: [warm] I’ll be late, I’ll be muddy, and I’ll be all right.
+    (The light had got as far as her boots.)
+    ? Have you got food? => ciri: [shy] ... Three sticks. I hid them at supper.
+    ? Will your ribs be all right? => ciri: [calm] The nurse says four weeks. So, slowly.
     = 2
     ~ light
-    ciri: [calm] I’m going to walk through it. I always jump. I’d like to see what the floor looks like.
+    (She put one foot over, and tried the ground with it, the way you’d test ice.)
+    ciri: [calm] It’s only grass. I always jump. I’ve never looked at what I was landing on.
+    @quiet 1.6
     = 3
-    ciri: [warm] Go home before the cook gives my seat away.
+    ciri: [sad] You could have said nothing. Just now. I’d never have known.
+    > I know.
+    ciri: [calm] ... Go home, Sebas. Eat something.
     = 4
-    (It closed very quietly. She’d made it so it wouldn’t frighten the birds.)
-    (There are two logs by the fire. I sat on mine for a while.)`),
+    @quiet 2.6
+    = 5
+    @quiet 1.4
+    (It closed the same way as the first time. By itself.)
+    = 6
+    (There are two logs by the fire.)`),
 );
 
 // ------------------------------------------------------------ eleven seconds
@@ -153,7 +165,7 @@ const elevenSec = film("Eleven seconds", { end: "Put the lights on", music: "noi
     ~ neon
     = 5
     barista: [calm] ... It’s back. I’m going to put this tray down now. And then I’m going to sit down.
-    sebastian: [tired] I’ve been counting, kid. I had eleven smokes when I got here. One a night. The box is empty.
+    sebastian: [tired] I’ve been counting, kid. One smoke a night since I got here, and one I gave away. The box is empty.
     > Eleven nights.
     sebastian: [calm] I opened a file. The man at the mailbox. I’ve got a name for him. It’s Sebastian.
     > ... That’s you.
@@ -181,10 +193,10 @@ const quietTalk = film("Two cups", { end: "Drink it while it’s hot", music: "t
     ? The letter. => theresa: [calm] Yes. That one.
     ? Say nothing. => theresa: [calm] It’s in your left pocket. You hold it when it gets quiet.
     > Since when?
-    theresa: [calm] The first night. You sat there, and you’d been out in the rain, and it was dry. You’d kept your hand over it the whole way.
+    theresa: [calm] The first night. You were soaked through. I asked if there was anything in that pocket that minded, and you put your hand over it and said it was fine.
     = 1
     > It isn’t the lightning. It was, once. For one night.
-    > I go to the box every night. I stand there. It gets to 2:15, and I put it back in my pocket.
+    > I went to the box every night. I stood there. It got to 2:15, and I put it back in my pocket.
     > If I post it, the night ends. And you all go home.
     theresa: Yes.`),
   (() => {
@@ -216,7 +228,7 @@ const seventh = {
     };
     const shots = [
       ...reel(alone, `
-      > Six claims. Somebody else checked every one of them.
+      > Six claims. Anybody can check those.
       > There’s a seventh. I never wrote it down.
       ~ paper
       (I’m ready.)
@@ -225,7 +237,7 @@ const seventh = {
       ~ clock
       (2:15. My hand shook. 2:14.)
       = 3
-      > I know how to push. I’ve pushed it eleven times.
+      > I know how to push. I’ve had a lot of practice.
       @quiet 2.4
       (Across the road the cook turned a stick. He didn’t look up. He’s had one on the side, keeping warm, since ten.)
       ${f.has("cf") ? "(“It’s quiet when you all go home,” I’d said. And she’d moved her cup.)" : "(Nobody ever asked if I was ready. They asked if I’d eaten.)"}
@@ -496,7 +508,7 @@ const sunrise = film("The first sun", { skip: "Skip to this evening", end: "Put 
     = 4
     > I had friends who moved away. One at a time. They wrote. I was busy, and I thought I’d answer properly, later.
     ciri: [calm] And later?
-    > Later there was only one of them still writing. There was one on Wednesday. I’ve read it. That’s as far as I got.
+    > Later there was only one of them still writing. There was one on Wednesday. I wrote back. I still haven’t sent it.
     ciri: [calm] So write to them.
     > It’s been years. It’d have to be a very good letter.
     ciri: [warm] I’ve been late by a hundred. They still opened the door.
@@ -566,7 +578,7 @@ const bye = film("So take it", { skip: "Skip to this evening", end: "Ride home",
     ciri: [sad] ... If I leave it here, that’s still true.
     = 1
     ? It’s only true if it can happen. => ciri: [warm] It doesn’t have to happen. It only has to be true.
-    ? I’ll keep it by the door. => ciri: [warm] Next to the umbrella. I know. I’ve been picturing it.
+    ? I’ll keep it by the door. => ciri: [warm] By the door. I know. I’ve been picturing it.
     ciri: [calm] The night’s closing behind me. I can feel it. There are a thousand doors, and none of them will open on this street again.
     > I know.
     ciri: [warm] You asked me if I’d eaten. That’s all you did. You’ve no idea, have you?
@@ -671,7 +683,7 @@ const moments = {
     nurse: [surprised] It’s light. I’ve only ever seen this from the wrong side.
     > You’re going home on time.
     nurse: [warm] They gave me days. I asked, and they said, “Oh, all right.” Three years I didn’t ask.
-    (It rained a little, with the sun in it. I had her umbrella. I held it properly this time.)
+    (It rained a little, with the sun in it. She’d brought an umbrella, and I held it.)
     @hold Walk slowly|2.6
     nurse: [calm] I say their names when I get to my door. Everyone from the night. Then I leave them outside, and I go in.
     ? Say them. I’ll wait. => nurse: [calm] ... Pak Iskandar. The Wahyuni twins. Little Reza, who bites. Bu Farida.
@@ -785,10 +797,10 @@ const moments = {
     ? Leave them alone. => (I went back down the way I came. A goat saw me. It didn’t say anything.)
     ? Cough. Loudly. => keeper: [angry] There’s a PATH over there, Sebas! And it goes DOWN!`, "Go down quietly"),
   rider: moment("The late round", near("street", 520, 236, [{ id: "rider", x: 500, y: 262, face: "down", mood: "worried" }, { id: "sebas", x: 540, y: 264, face: "left" }]), `
-    rider: [worried] Two hundred and six. I’ve got them by street. Some of the streets aren’t there.
+    rider: [worried] Two hundred and six. They were behind a cupboard, at the depot. I have them by street. Some of the streets are not there.
     > Then we’ll ask.
-    rider: [shy] I’ve practised it. “Good morning. This is late. I’m sorry.” Is that enough?
-    ? That’s enough. => rider: [warm] It’s what I’d want.
+    rider: [shy] I have practised it. “Good morning. This is late. I am sorry.” Is that enough?
+    ? That’s enough. => rider: [warm] It is what I would want.
     ? Say it like you mean Thursday. => rider: [laughing] Good morning. This is VERY late.
     @hold Carry half the bag|2.4
     ~ knock
@@ -998,7 +1010,7 @@ const CREDITS = [
   ["Sebas works late", "A night in Banda Aceh, told by somebody who was up."],
   ["The street", "Bang Zul. Hamdan. Fikri. Kak Mutia. Pak Ramli. Pak Usman. Nenek Salmah."],
   ["And past the last lamp", "Laila. Yusri. Naufal. Wening. Rosna. Dian. Karim. Everybody on this street is made up."],
-  ["Theresa", "belongs to Warhorse Studios, Kingdom Come: Deliverance."],
+  ["Theresa and Henry", "belong to Warhorse Studios, Kingdom Come: Deliverance."],
   ["Ciri", "belongs to CD Projekt Red and Andrzej Sapkowski, The Witcher."],
   ["Sebastian Castellanos", "belongs to Tango Gameworks and Bethesda, The Evil Within."],
   ["Andrew and Ashley, Fran, Cahara", "belong to Nemlei, Killmonday Games and Miro Haverinen."],

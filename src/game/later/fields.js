@@ -196,20 +196,20 @@ export const rider = {
       [warm] It feels like a stair that I did not expect to be there. And you?
       > Like the other kind. When you thought there was one more.
       [sad] ... Ah. Yes. I know that stair.`],
-    [hungry, `[calm] I did not eat for a hundred years. I do not recommend it.
-      > Were you hungry?
-      [sad] No. That is how I knew, afterwards, that it was a bad thing. Take this. It is a potato. It is very hot. Complain about it.`],
+    [hungry, `[calm] In the wood I forgot to be hungry. I do not recommend it.
+      > For how long?
+      [sad] I do not know. That is how I knew, afterwards, that it was a bad thing. Take this. It is a potato. It is very hot. Complain about it.`],
     [wet, `[calm] It is only rain. I still count the seconds until I am certain.
       > Until it's not snow.
       [warm] Yes. Then I am so happy that I stand in it like a cow.`],
-    [null, `[calm] May I tell you what it was like? Behind the iron?
+    [null, `[calm] May I tell you what it was like? In the white?
       > If you want to.
-      [calm] It was not pain. It was that nothing was for anything. You ride because you are riding. Somebody speaks, and it is only a noise that a person makes.
+      [calm] It was not pain. It was that nothing was for anything. You sit because you are sitting. Somebody shouts, and it is only a noise that a person makes.
       > ...
       [worried] You have gone very still, my friend. I do not say that you are there. I say that I know the road, and I would like to walk on this side of you.`],
-    [has("r6"), `[sad] I was afraid of the day she would say, "I forgive you."
-      > Did she?
-      [calm] No. She said, "Have you got gloves?" I had not. She gave me hers.
+    [has("r6"), `[sad] I never thanked her properly. Your friend. She could hardly walk, and she walked on my other side.
+      > What did she say?
+      [calm] She said, "Have you got gloves?" I had not. She gave me hers.
       > ... That sounds like her.
       [warm] They are too small. I wear them on two fingers.`],
     [nights(1), `[calm] I have begun with the letters. I say, "I am sorry, it is late." Do you know what they say?
@@ -219,7 +219,7 @@ export const rider = {
       [calm] I stood on eleven doorsteps before I could knock on the first. You would know something about that number.`],
     [nights(1), `[curious] Your letter. Has it been answered?
       > No.
-      [calm] It has been two days. My longest was a hundred and six years.
+      [calm] It has been two days. My longest was thirty-one years. It had been behind a cupboard, at the depot.
       > Did they write back?
       [warm] Her granddaughter did. She wrote, "Grandmother always said it would come." So do not talk to me about two days.`],
     [close(1), `[calm] What do you miss the most? Say a small thing. The large ones are too heavy to lift out.
@@ -232,8 +232,8 @@ export const rider = {
       [calm] Eleven now. She used to sleep by the road. She came in on Saturday, and she walked round three times, and she lay down on my feet.
       > She's given up waiting.
       [sad] No, no. She faces the door. She has only stopped being cold while she does it.`],
-    [evening, `[calm] The lamps come on. One, and one, and one. I used to put those out as I passed.
-      > I remember.
+    [evening, `[calm] The lamps come on. One, and one, and one. I never used to look up.
+      > And now?
       [warm] Now I say good evening to each one. It takes me a very long time to get anywhere.`],
     [morning, `[calm] I still do not trust it. The sun. I stand where I can get back to the shade.
       > What do you think it'll do?
@@ -245,13 +245,13 @@ export const rider = {
       [warm] Then we will go door by door. That is how it is done. I have found worse.`],
     [nights(4), `[shy] I wrote you one. It is only short. Do not open it now.
       > What does it say?
-      [laughing] That is NOT how it works! ... It says that a man with a stick turned his sword flat, once, in the snow. And that the other man is having a potato.
+      [laughing] That is NOT how it works! ... It says that a man with a stick stopped, once, in the snow, for somebody he did not know. And that the other man is having a potato.
       > ...
       [warm] It has the ship on it. I licked it from habit. It is a sticker. It was horrible.`],
   ],
   asks: [
-    ["How did you come back from it?", `[calm] Somebody hit me very hard with silver.\n> I mean after that.\n[warm] Ah. A goat fell asleep on my arm, and I could not get up. So I was somewhere until six o'clock. It began there.`],
-    ["Do you think about the horses?", `[sad] Butter would not like the motorbikes. Tuesday would want one.`],
+    ["How did you come back from it?", `[calm] Somebody walked me home.\n> I mean after that.\n[warm] Ah. A goat fell asleep on my arm, and I could not get up. So I was somewhere until six o'clock. It began there.`],
+    ["Do you still walk past the wood?", `[calm] Every day. I say the street names. Not because I need to. They have got used to it.`],
     ["What do you do with a letter nobody can read?", `[calm] You deliver it. They will know the hand.`, nights(1)],
   ],
   rest: [

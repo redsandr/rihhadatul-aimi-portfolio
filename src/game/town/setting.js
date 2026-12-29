@@ -63,9 +63,10 @@ const dish = (left, s = 0) =>
   sprite(19, 9, (b) => {
     b.ell(9, 5, 8, 3, LINE).ell(9, 4, 8, 3, "#e7d8b8").ell(9, 4, 6, 2, "#c4ad84");
     if (left > 0.6) b.ell(9 + s, 3, 5, 2, "#8a4b2c").r(6 + s, 2, 5, 1, "#b8703f").r(11 + s * 2, 3, 2, 1, "#d98a5a").r(7 + s * 2, 4, 1, 1, "#d98a5a");
+    else if (!left) b.r(7, 4, 1, 1, "#8a4b2c").r(11, 3, 1, 1, "#8a4b2c");
     else b.ell(11, 4, 3, 1, "#8a4b2c").r(10, 3, 3, 1, "#b8703f");
   });
-export const plates = { full: dish(1), half: dish(0.5) };
+export const plates = { full: dish(1), half: dish(0.5), done: dish(0) };
 const swung = { "-1": dish(1, -1), 1: dish(1, 1) };
 // Straight from the pot. The steam is left behind a little when it moves.
 const [PW, PH] = [45, 26];

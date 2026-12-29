@@ -1,3 +1,4 @@
+import { PAID } from "./antre.js";
 import { useEffect, useState } from "react";
 import { claims, receipts } from "./content.js";
 
@@ -7,8 +8,32 @@ const KEY = LAB ? "audit-lab-v1" : "audit-progress-v1";
 const SPARE = `${KEY}-spare`;
 // What the save looks like by now. When that changes: one step from the old
 // one to the new one goes in here, under the old number.
-const VERSION = 1;
-const UPGRADES = {};
+export const VERSION = 3;
+const UPGRADES = {
+  // The evening after the prologue got a new order: the cook's book, Ciri, one
+  // long supper, the map, a coffee, and a pause before the road. Whoever was
+  // past any of that has done it.
+  1: (s) => {
+    const flags = new Set(Array.isArray(s.flags) ? s.flags : []);
+    const has = (...ids) => ids.some((id) => flags.has(id));
+    const books = Array.isArray(s.done) && s.done.includes("ledger");
+    const add = (...ids) => ids.forEach((id) => flags.add(id));
+    if (has("t1")) add("t1-sate");
+    if (has("t1") && (books || has("ciri-met", "case-ciri", "t2-on", "seb-met"))) add("buku-ask", "buku-on", "buku");
+    if (has("seb-met")) add("trap-ask");
+    if (has("case-seb", "w1-in", "w1")) add("w1-go");
+    if (has("sa", "r2-on")) add("r1", "sa-on", "sa-1", "sa");
+    if (has("sp2", "in-crossroad", "r3")) add("jeda", "prep-on", "prep-th", "prep-go");
+    return { ...s, flags: [...flags] };
+  },
+  // Three tins came in between the loud supper and the road.
+  2: (s) => {
+    const flags = new Set(Array.isArray(s.flags) ? s.flags : []);
+    if (flags.has("sa-1")) for (const id of PAID) flags.add(`q-${id}`);
+    if (["prep-on", "in-crossroad", "r3", "r4-met"].some((f) => flags.has(f))) for (const f of ["tr-back", "tin-tenma", "tin-302", "tin-courier", "tins"]) flags.add(f);
+    return { ...s, flags: [...flags] };
+  },
+};
 const claimIds = new Set(claims.map((c) => c.id));
 const receiptIds = new Set(receipts.map((r) => r.id));
 const empty = { done: [], solved: [], receipts: [], flags: [], track: null, vars: {} };

@@ -51,8 +51,8 @@ const OAK = { x: 430, y: 356 };
 // flake, and it follows whoever brought it.
 const hunted = (t) => step(t, "r3", "r4-met") || step(t, "r6-on", "r6-won") || step(t, "pk-on", "pk-won");
 // Once he has come it is winter, everywhere under this sky, and it stays winter
-// until she has gone home. No spell in between, and no thaw before then.
-export const winter = (t) => t.mode === "play" && !part(t) && step(t, "r4-met", "r6");
+// until the way he came in has shut. No spell in between, and no thaw before.
+export const winter = (t) => t.mode === "play" && !part(t) && step(t, "r4-met", "r6-won");
 const cold = (t) => {
   if (t.sceneId !== "forest") {
     if (!winter(t)) return /crossroad|hill/.test(t.sceneId) && step(t, "r3", "r4-met") ? "chill" : null;
@@ -76,7 +76,7 @@ const STORY = [
   // Nobody gets rained on in his first ten minutes.
   [(t) => !on(t, "t1"), "clear"],
   // A table in the street is laid because the evening allows it.
-  [(t) => Boolean(t.feast), "breeze"],
+  [(t) => Boolean(t.feast) || step(t, "r1-on", "r2-on") || step(t, "jeda", "sp2"), "breeze"],
   // Kak Mutia said the next time it rains.
   [(t) => brews(t), null],
   // She has gone. It isn't raining. It would be easier if it were.
