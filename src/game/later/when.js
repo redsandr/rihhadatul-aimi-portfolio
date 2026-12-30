@@ -1,6 +1,8 @@
 // When things may be said, once the last knock has been answered.
 const num = (k, key) => Number(k.vars?.[key]) || 0;
 export const low = (k) => num(k, "fri") === 7 && k.flags.has("knock");
+// The first days after the last knock. Nobody asks him for anything yet.
+export const spared = (k) => low(k) && num(k, "slept") < 3;
 export const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
 export const and = (...fs) => (k) => fs.every((f) => f(k));
 export const nights = (n) => (k) => num(k, "slept") >= n;

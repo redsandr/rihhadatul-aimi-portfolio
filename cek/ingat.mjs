@@ -1,0 +1,21 @@
+// node cek/ingat.mjs port lebar tinggi [tanda,tambahan] [siapa ke berapa] : cerita tamu yang terlewat, dari jurnal sesudah credits ke salinan dan kembali
+import { open, nap } from "./chrome.mjs"; setTimeout(() => { console.log("TERLALU LAMA"); process.exit(1); }, 56000);
+const [port, w, h, more = "", n = "0"] = process.argv.slice(2); const b = await open(+port, { w: +w, h: +h }), U = "http://127.0.0.1:5190/game/";
+await b.go(U); await b.until("document.readyState==='complete'", 30000);
+await b.ev(`const m=await import('/src/game/uji/langkah.js');const s=m.stateAt('fri',9).state;s.flags.push('fin','ciri-back',...'${more}'.split(',').filter(Boolean));localStorage.setItem('audit-progress-v1',JSON.stringify(s))`);
+const start = async () => { await b.until("window.__town&&__town.w&&document.querySelector('.btn-big:not(:disabled)')", 30000); await nap(400); };
+const press = (t) => b.ev(`const x=[...document.querySelectorAll('button')].filter(e=>e.textContent.trim().startsWith(${JSON.stringify(t)}))[0];if(!x)return 'TIDAK ADA ${t}';x.scrollIntoView({block:'center'});x.click();return 'tekan ${t}'`);
+await b.go(U); await start(); await b.ev("document.querySelector('.btn-big').click()"); await nap(900);
+const real = await b.ev("return localStorage.getItem('audit-progress-v1')");
+await press("Menu"); console.log(await press("Notebook")); await nap(500);
+await b.ev("document.querySelector('.untold')?.scrollIntoView()"); await nap(300); await b.shot(`hasil/ingat-${w}-0.png`);
+console.log(await b.ev("return [...document.querySelectorAll('.untold li')].map(e=>e.innerText.replace(/\\n/g,' / '))"));
+console.log(await b.ev(`const x=document.querySelectorAll('.untold li .btn')[${n}];x.click();return x.textContent`)); await nap(1500); await start(); await b.shot(`hasil/ingat-${w}-1.png`);
+console.log("layar mulai:", await b.ev("return document.querySelector('.title').innerText.replace(/\\n+/g,' / ')"));
+await b.ev("document.querySelector('.btn-big').click()"); await nap(1500); await b.shot(`hasil/ingat-${w}-2.png`);
+console.log("kartu:", await b.ev("return document.querySelector('.tracker')?.innerText+' | orang: '+__town.people().map(p=>p.id).join(' ')+' | jam '+__town.hour()"));
+await b.ev("document.querySelector('.tracker')&&0;__town.on.arrive('mail')"); await nap(700); console.log("kotak pos:", await b.ev("return (document.querySelector('[role=dialog]')?.innerText||'tertutup').slice(0,80)+' | '+JSON.stringify(__town.musing)+__town.bubbles.map(b=>b.text)"));
+await b.ev("__town.on.flag('ingat-coba')"); await press("Menu"); await press("Notebook"); await nap(500); await b.ev("document.querySelector('.untold')?.scrollIntoView()"); await b.shot(`hasil/ingat-${w}-3.png`);
+await press("Close"); await nap(200); await press("Missions"); await nap(500); console.log("misi:", await b.ev("return document.querySelector('[role=dialog]')?.innerText.replace(/\\n+/g,' / ').slice(0,700)"));
+await press("Close"); await press("Menu"); await press("Notebook"); await nap(400); console.log(await press("Back to how it went")); await nap(1500); await start();
+console.log("kembali:", await b.ev("return document.querySelector('.title h1').textContent"), "simpanan asli utuh:", (await b.ev("return localStorage.getItem('audit-progress-v1')")).length === real.length, "salinan:", await b.ev("return localStorage.getItem('audit-progress-v1-thinking')?.includes('ingat-coba')"), b.errors.slice(0, 3)); process.exit(0);

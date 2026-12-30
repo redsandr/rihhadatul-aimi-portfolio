@@ -26,8 +26,8 @@ import { lives } from "./lives.js";
 import { readers, without } from "./after.js";
 import { missed } from "./missed.js";
 import { athome, together, upstairs } from "./homes.js";
-import { fallen, later as second, low, overheard as murmurs } from "./later/index.js";
-import { MUST, early, held } from "./order.js";
+import { fallen, later as second, low, overheard as murmurs, spared } from "./later/index.js";
+import { MUST, early, held, isOffer } from "./order.js";
 import { late } from "./pace.js";
 import { newcomers, overheard, tales } from "./tales.js";
 
@@ -1964,7 +1964,7 @@ export function nextTalk(id, facts) {
       if (kind === "chat" && wakeOf(id, know) && !t.late) continue;
       const seen = `~${id}-${kind}-${i}`;
       // Not yet: it would start something that belongs later.
-      if (t.lines.some((l) => l.flag && (held(l.flag, know.flags) || early(l.flag, know.flags)))) continue;
+      if (t.lines.some((l) => l.flag && (held(l.flag, know.flags) || early(l.flag, know.flags) || (spared(know) && isOffer(l.flag, know.flags))))) continue;
       if (!know.flags.has(seen) && t.when(know))
         return { seen, lines: t.lines, key: kind === "key" };
     }
@@ -1976,10 +1976,16 @@ export function nextTalk(id, facts) {
   if (i >= 0) return { seen: `~${id}-low-${i}`, lines: wake[id].chat[i].lines, key: false };
   return null;
 }
+// The first thing that fits. What always fits takes turns, a day each.
+const quiet = (list, k) => {
+  const first = list.find((r) => r.when(k));
+  const same = first?.when === any ? list.filter((r) => r.when === any) : [first];
+  return same[(Number(k.vars?.slept) || 0) % same.length];
+};
 export const restOf = (id, know) =>
   isHurt(id, know.flags)
     ? parse(friends[id].hurt[know.flags.has(`has-${id}`) ? 1 : 0])
-    : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).rest.find((r) => r.when(seenBy(id, know)))?.lines || [{ text: "..." }];
+    : quiet((out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).rest, seenBy(id, know))?.lines || [{ text: "..." }];
 export const asksOf = (id, know) =>
   isHurt(id, know.flags) || stranger(id, know.flags) ? [] : (out(id, know) || home(id, know) || wakeOf(id, know) || folk[id]).asks
     .map((a, i) => ({ ...a, seen: `~${id}-${out(id, know) ? "far" : home(id, know) ? "in" : wakeOf(id, know) ? "why" : "ask"}-${i}` }))

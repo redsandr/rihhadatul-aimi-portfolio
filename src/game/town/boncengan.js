@@ -1,5 +1,6 @@
 // The nurse on the back of the motorbike, with turmeric in her lap. She could
 // walk it with him as well. She'd only rather not, with somebody lying there.
+import { collect } from "./along.js";
 import { gives } from "./duet.js";
 import { kunyit } from "./bawaan.js";
 
@@ -53,6 +54,8 @@ function* arrives(t) {
 export function riding({ street, crossroad }) {
   const { tick, saddle } = street;
   street.saddle = function (t) {
+    // She was waiting by his door, and it's her this ride is for.
+    if (!t.cut && packed(t)) collect(t, "nurse");
     if (!t.cut && packed(t) && her(t) && on(t, "bk-dead") && !on(t, "bk-fixed")) {
       t.direct(function* () {
         yield* favour(t);

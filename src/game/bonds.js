@@ -277,7 +277,7 @@ export const friends = {
       > Four doors. I’ll take the handles.
       [happy] I’ll take the torch. If anything moves, stand behind me. If it’s an owl, I’ll stand behind you.`,
     set: "Stay close to the torch",
-    trust: `[calm] Four doors, four locks. I’ve written “all quiet” three thousand times, and tonight I had a witness.
+    trust: `[calm] Four doors, four locks. I’ve written “all quiet” two thousand times, and tonight I had a witness.
       > What else is in the log?
       [shy] That’s... nothing. That’s the margin.
       > That’s the street. That’s the lamp, and the cat on the wall. You drew this?
@@ -300,7 +300,7 @@ export const friends = {
       ~ light
       [sad] ... The blue’s nearly gone. Whoever had this painted nights.
       > You’ve got a lot of those.
-      [happy] I have three THOUSAND of those! I have them numbered!
+      [happy] I have two THOUSAND of those! I have them numbered!
       ? Start with the lamp. => [warm] Leaning. I’ll do it leaning. And nobody can file a report about it.
       ?! Leave somebody in it, this time. => [shy] ... In the street? A person? ... Stand there, then. No, there. By the mailbox. You always stand there.`,
     page: {

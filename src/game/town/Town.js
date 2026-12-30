@@ -1732,15 +1732,16 @@ export class Town {
       ? prop.verb(this.scene.state, this)
       : prop.verb;
   }
-  mount() {
+  mount(here) {
     if (this.sceneId !== "street" || this.scene.saddle?.(this)) return;
     const pal = this.pillion;
-    if (pal && !this.cut && far(pal, this.bike) > 26)
+    if (pal && !here && !this.cut && far(pal, this.bike) > 26)
       // Nobody is left standing: he waits until they are at the bike.
       return this.direct(function* (t) {
         yield t.goes(pal, t.bike.x - 14, t.bike.y + 8, 130);
         t.endCut();
-        t.mount();
+        // As near as they could get is near enough. It isn't asked twice.
+        t.mount(true);
       });
     if (needsJas(this)) return this.direct(suiting);
     this.me.astride = { x: this.me.x, y: this.me.y, t: 0 };
@@ -1963,8 +1964,22 @@ export class Town {
       }
     return { x, y };
   }
-  // Breadth-first over a small grid, then cut the corners that can be cut.
+  // The way there. Somebody who's standing in among the furniture first gets out
+  // from between it: the grid is too coarse to see a gap that small.
   route(tx, ty, who = this.me) {
+    const way = this.search(tx, ty, who);
+    if (way.length || !this.boxed || who === this.me || far(who, { x: tx, y: ty }) < CELL * 3) return way;
+    for (let r = CELL * 2; r <= CELL * 8; r += CELL)
+      for (let a = 0; a < 8; a++) {
+        const out = { x: who.x + Math.cos((a * Math.PI) / 4) * r, y: who.y + Math.sin((a * Math.PI) / 4) * r };
+        if (this.blocked(out.x, out.y, false)) continue;
+        const rest = this.search(tx, ty, { ...who, ...out });
+        if (rest.length) return [out, ...rest];
+      }
+    return way;
+  }
+  // Breadth-first over a small grid, then cut the corners that can be cut.
+  search(tx, ty, who) {
     const wide = who === this.me ? undefined : false;
     const [x0, y0, x1, y1] = this.scene.bounds;
     const cols = Math.floor((x1 - x0) / CELL) + 1;
@@ -2005,6 +2020,8 @@ export class Town {
         queue.push(m);
       }
     }
+    // Nowhere to go from here at all, rather than nowhere nearer.
+    this.boxed = queue.length < 24;
     const cells = [];
     for (let n = best; from[n] !== n; n = from[n])
       cells.unshift(at(n % cols, Math.floor(n / cols)));

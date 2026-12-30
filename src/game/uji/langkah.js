@@ -6,7 +6,7 @@ import { AFTER, held } from "../order.js";
 import { BEATS } from "../pace.js";
 import { VERSION } from "../progress.js";
 import { thursday, tuesday, wednesday } from "../prologue.js";
-import { isDone, quests } from "../quests.js";
+import { cases, isDone, quests } from "../quests.js";
 import { folk } from "../talk.js";
 
 export const all = [tuesday, wednesday, thursday, ...quests.filter((q) => q.id !== "fri"), ...quests.filter((q) => q.id === "fri")];
@@ -214,6 +214,8 @@ export function stateAt(id, n = 0) {
   b.upTo(q, n);
   // Hari Jumat dihitung per bagian; yang ke-7 berjalan terus.
   if (id === "fri") Object.assign(b.p.vars, { fri: Math.min(7, n + 1) }, n > 8 && { slept: 1 });
+  // Yang dari papan pengumuman dimulai dengan mengambil kertasnya.
+  if (cases.some((c) => c.id === id)) b.p.flags.add(`go-${id}`);
   spoken(b.p.flags);
   const done = [...b.p.done];
   return {

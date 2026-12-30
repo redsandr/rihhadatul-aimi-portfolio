@@ -154,7 +154,7 @@ export const upstairs = {
       student: [worried] I know. I’m looking for the other one.
       nenek: [warm] Wear them odd, nak. Who’s checking?`],
     [any, `guard: [calm] Everything in order, Nenek?
-      nenek: [laughing] I’m eighty, it’s dark, and I’m sitting outside in my slippers. Yes.`],
+      nenek: [laughing] I’m eighty-one, it’s dark, and I’m sitting outside in my slippers. Yes.`],
     [any, `cook: [excited] Coffee! Is there coffee?
       barista: [calm] Downstairs.
       cook: [sad] That’s a long way down.

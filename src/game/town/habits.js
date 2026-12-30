@@ -135,7 +135,7 @@ const LINES = {
   snow: {
     keeper: ["[surprised] It’s coming down in BITS.", "[calm] White goats, white ground. I’m counting eyes."],
     ciri: ["[calm] Mind your feet. It hides things.", "[warm] First snow? ... It’s a pity about the company it’s brought."],
-    nenek: ["[surprised] Seventy-one years. I’d like to hold some, please.", "[laughing] I’ve put a bit in the freezer. For evidence."],
+    nenek: ["[surprised] Eighty-one years. I’d like to hold some, please.", "[laughing] I’ve put a bit in the freezer. For evidence."],
     cook: ["[excited] ICED satay! Nobody’s ever had iced satay! ... Don’t order it.", "[surprised] It hissed! It landed on the coals and it HISSED at me!"],
     courier: ["[surprised] The parcel’s got a hat on.", "[scared] No grip. No GRIP. I’m delivering sideways."],
     guard: ["[shy] I made a small guard. He’s over there. He’s on duty.", "[worried] There’s no form for this."],

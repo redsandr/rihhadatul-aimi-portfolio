@@ -392,7 +392,8 @@ export const longer = {
   ashley: {
     key: [
       [
-        calm("case-flat", "fd-on"),
+        // Unless they've been out already, on the evening the letter was read.
+        (k) => calm("case-flat", "fd-on")(k) && !k.flags.has("sp3"),
         `[scared] It’s very BIG out here, Sebby. Who left it on?
         andrew: [tired] She means the sky.
         [angry] I’m only holding his sleeve because it’s LOOSE.
@@ -596,8 +597,8 @@ export const guestQuests = [
     id: "fd", title: "Day one", from: "Ashley and Andrew", needs: "flat",
     brief: "The tape’s off. They’ve got as far as the kerb.",
     steps: [
-      ask("Talk to Ashley", "ashley", "fd-on", "street"),
-      ask("Go with them to the satay stall", "ashley", "fd", "street"),
+      ask("Talk to Ashley", "ashley", "fd-on", "street", "sp3"),
+      ask("Go with them to the satay stall", "ashley", "fd", "street", "sp3"),
     ],
   },
   {

@@ -18,7 +18,9 @@ import {
 import { ContactBlock, Evidence, Resumes } from "./Evidence.jsx";
 import { ProfilePanel } from "./Profile.jsx";
 import { puzzles } from "./puzzles.jsx";
-import { LAB, useProgress } from "./progress.js";
+import { lastThing } from "./terakhir.js";
+import { seats } from "./town/along.js";
+import { LAB, putAway, thinking, useProgress } from "./progress.js";
 import { alone, tonight } from "./malam.js";
 import { hasMusic, moment, setMusic, tune } from "./music.js";
 import { beds, engine, isMuted, mood, play, ready as stock, setMuted, space, unlock } from "./sfx.js";
@@ -152,6 +154,7 @@ const verbs = {
   sate: "Help at the satay stall",
 };
 const verb = (id, flags) =>
+  (id === "bike" && flags.has("wk-gas") && !flags.has("bk-fixed") && "Mix the oil in") ||
   verbs[id] ||
   (id.startsWith("art:") && `Look at ${artworks[id.slice(4)].name}`) ||
   (id === "npc:cat"
@@ -346,6 +349,35 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
         </p>
       </div>
     );
+  if (posted)
+    return (
+      <div>
+        <p className="panel-place">The red mailbox</p>
+        <h2 tabIndex={-1}>It’s gone.</h2>
+        <p className="panel-task">
+          There was a CV in that envelope. It says six things about me.
+        </p>
+        <ul className="six">
+          {claims.map((c) => (
+            <li key={c.id}>
+              <strong>{c.claim}</strong>
+              {progress.done.includes(c.id) ? <span>Checked</span> : (
+                <button type="button" onClick={() => onGo(c.id)}>
+                  Check it<span className="sr-only">: {c.claim}</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p>
+          <a href={website}>Read all of it on the website</a>
+        </p>
+        <h3 className="panel-sub">Write to me</h3>
+        <ContactBlock />
+        <h3 className="panel-sub">Take a CV</h3>
+        <Resumes />
+      </div>
+    );
   return (
     <div>
       <p className="panel-place">The red mailbox</p>
@@ -396,24 +428,18 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
             You also audited me in my own town, so please get a second source.
             Read the code, or ask me for a reference.
           </p>
-          {posted ? (
-            <p className="fine">The letter’s in. It’s Friday.</p>
-          ) : (
-            <>
-              <p className="panel-task">
-                The claims are checked. The letter still won’t go in. There’s
-                something I’d be leaving in the middle.
-              </p>
-              {why && (
-                <ul className="go-list">
-                  <li>
-                    <button type="button" onClick={() => onQuest(why.quest)}>
-                      {why.text}
-                    </button>
-                  </li>
-                </ul>
-              )}
-            </>
+          <p className="panel-task">
+            The claims are checked. The letter still won’t go in. There’s
+            something I’d be leaving in the middle.
+          </p>
+          {why && (
+            <ul className="go-list">
+              <li>
+                <button type="button" onClick={() => onQuest(why.quest)}>
+                  {why.text}
+                </button>
+              </li>
+            </ul>
           )}
         </>
       )}
@@ -821,6 +847,12 @@ export default function Game() {
     if (id.startsWith("npc:") && !folk[id.slice(4)]) return;
     if (id.startsWith("npc:") && world.current?.occasion(id.slice(4))) return;
     if (id.startsWith("npc:")) world.current?.turn(id);
+    // She's in town. He notices the first time, and after that it's up to him.
+    if (id === "console" && !live.current.flags.has("still-out") && seats(world.current).some((w) => w.id === "theresa")) {
+      flag("still-out");
+      return world.current.think("She’s still out. ... I’d be going in to an empty kitchen.");
+    }
+    if (id === "mail" && thinking) return world.current?.think("It’s empty. ... No. I’ve posted it already. I’m only thinking.");
     play(id.startsWith("npc:") ? "tap" : "paper");
     setHint(false);
     setRemark((r) => (r?.shown ? null : r));
@@ -949,14 +981,15 @@ export default function Game() {
       world.current.set("went", { ...vars.went, ...Object.fromEntries(moved.map((id) => [id, doors(vars)])) });
     }
     for (const f of fresh) if (PACKED[f]) world.current.give(PACKED[f]);
-    // Another stamp in the notebook.
+    // Another stamp in the notebook. It opens there, unless there were several.
+    const stamps = fresh.filter((f) => /^(met|name|brave)-/.test(f) && friends[f.split("-")[1]]);
     for (const f of fresh) {
       const [, kind, who] = f.match(/^(met|name|brave)-(\w+)$/) || [];
       if (!friends[who]) continue;
       // One plate of satay isn't a friendship. The page is there when he looks.
       if (f === "met-cook" && p.flags.has("pro") && world.current.cut) continue;
       play("stamp");
-      setPage(who);
+      setPage(stamps.length > 1 ? null : who);
       tell(
         nameOf(who, p.flags),
         { met: "Knows my name", name: "Trusts me", brave: "A real friend" }[kind],
@@ -1231,6 +1264,14 @@ export default function Game() {
       flag("tue");
     }
     begin();
+    // Not over something that starts by itself.
+    const last = !again && lastThing(p);
+    if (last)
+      world.current.after(1.4, () => {
+        const t = world.current;
+        if (t.cut || t.held || t.pending || t.bubbles.length || t.musing?.length) return;
+        t.think(last);
+      });
   };
   // The days before it, for whoever has already had them.
   const skip = () => {
@@ -1413,12 +1454,16 @@ export default function Game() {
 
       {!playing && (
         <main className="title">
-          <h1>{finished ? "Sebas can sleep now." : "Sebas works late."}</h1>
-          <p>
+          <h1>{thinking ? "Say I’d had the time." : finished ? "Sebas can sleep now." : "Sebas works late."}</h1>
+          {thinking ? <p>
+            The last night before the letter, with everybody still in it. I’m
+            only thinking it through. It has a save of its own, and the real one
+            is where I left it.
+          </p> : <p>
             I’m Rihhadatul “Sebas” Aimi. I keep books, build AI tools and make
             3D art. Walk me through my town tonight, check six claims about my
             work, and help whoever else is still awake.
-          </p>
+          </p>}
           <div className="title-actions">
             <button
               type="button"
@@ -1428,7 +1473,9 @@ export default function Game() {
             >
               {!ready
                 ? "Turning on the lamps"
-                : finished
+                : thinking
+                  ? "Sit down with it"
+                  : finished
                   ? "Back to town"
                   : started
                     ? normal
@@ -1436,7 +1483,12 @@ export default function Game() {
                       : `Continue, ${progress.done.length} of ${total} checked`
                     : "Start the night"}
             </button>
-            {started && ready && (
+            {thinking && (
+              <button type="button" className="btn-dark" onClick={putAway}>
+                Back to how it went
+              </button>
+            )}
+            {started && ready && !thinking && (
               <button
                 type="button"
                 className="btn-dark"
@@ -1448,7 +1500,7 @@ export default function Game() {
             <a className="btn-dark" href={website}>
               Read the website
             </a>
-            {started && ready && (
+            {started && ready && !thinking && (
               <button type="button" className="btn-dark" aria-expanded={ask === "save"} onClick={() => setAsk(ask === "save" ? null : "save")}>
                 Save file
               </button>
@@ -1640,7 +1692,7 @@ export default function Game() {
               >
                 <strong>{knows(quest, p) || !step?.at?.npc ? titleOf(quest, p) : nameOf(step.at.npc, p.flags)}</strong>
                 <span>
-                  {lineOf(quest, p, step)}
+                  {lineOf(quest, p, step, scene)}
                   {count && (
                     <b>
                       {" "}
@@ -2060,6 +2112,7 @@ export default function Game() {
                   />
                 )}
                 {open === "console" && <Console
+                    onNotebook={() => show("people")}
                     onLoad={(n) => {
                       close();
                       world.current.set("fri", n);
@@ -2120,7 +2173,7 @@ export default function Game() {
             goal={goal}
             playing={playing}
             start={() => start(false)}
-            show={show}
+            show={(id) => (setPage(null), show(id))}
             use={use}
             film={(id) => setReel({ id, done: () => {} })}
             spend={spend}

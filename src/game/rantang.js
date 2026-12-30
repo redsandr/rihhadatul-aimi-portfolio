@@ -90,6 +90,9 @@ export const REST = {
   hot: ["It’s HOT. I forget it’s meant to be hot. Mine’s usually been somewhere first.", "surprised"],
   rush: "What happens if you stop?",
   why: ["Then I start thinking about the ones I didn’t get to.", "tired"],
+  // Two that nobody has taken off his hands yet.
+  box: ["There’s one with no name on it. It’s WARM. I’ve been putting it at the bottom.", "scared"],
+  dungeon: ["And one that only says “dungeon”. We haven’t GOT a dungeon.", "worried"],
   time: ["... That was FOUR MINUTES!", "scared"],
   sign: ["Wait! I’ve got to sign for it!", "worried"],
 };

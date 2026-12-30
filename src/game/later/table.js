@@ -132,7 +132,7 @@ export const calm = {
       [calm] The pond's calm. The parked car isn't moving. I spent a year as a parked car. People kept telling me how serene I was.
       ? I'm the car. => [warm] Yes. I thought so. It's all right. Somebody came along and sat on my bonnet. That's usually how it goes.
       ? I don't know. => [warm] That's the first true thing anybody's said at this table since Tuesday.`],
-    [nights(3), `[calm] Wednesday was the first class. "How to read page twelve." The three of them, a woman with a pram, and the pram.
+    [nights(6), `[calm] Wednesday was the first class. "How to read page twelve." The three of them, a woman with a pram, and the pram.
       > How was it?
       [laughing] The baby asked the best question.
       > ...
@@ -210,23 +210,23 @@ export const cat_ = {
     [first, `Mrr?
       > They've gone, Lyusha.
       Mrr.
-      (It looks at the door. Then it looks at me, as if I'd put them somewhere.)`],
+      (She looks at the door. Then she looks at me, as if I'd put them somewhere.)`],
     [hungry, `MRRP.
       > I know. You first.
-      (It doesn't eat. It looks at my side of the table.)
+      (She doesn't eat. She looks at my side of the table.)
       > ... All right. Both of us.`],
     [wet, `Mrr.
       > You hate rain.
-      (It has come out anyway. It's sitting on my shoe, so that only three of its feet are wet.)`],
+      (She's come out anyway. She's sitting on my shoe, so that only three of her feet are wet.)`],
     [nights(1), `Prrr.
       > You were on my chest at three.
       Mrr.
       > I couldn't breathe.
-      (It blinks, very slowly. I think that was the idea. It gave me something else to complain about.)`],
+      (She blinks, very slowly. I think that was the idea. She gave me something else to complain about.)`],
     [nights(1), `Mrr?
       > No. She isn't in the mill. I looked.
-      (It goes and looks as well. It takes longer than I did.)`],
-    [nights(2), `(It's brought me something. It's a satay stick. It's very old.)
+      (She goes and looks as well. She takes longer than I did.)`],
+    [nights(2), `(She's brought me something. It's a satay stick. It's very old.)
       > Where did you get this?
       Mrrp.
       > ... Thank you. I'll put it with the others.`],
@@ -234,12 +234,12 @@ export const cat_ = {
       > You don't have to stay in every night, you know.
       Mrr.
       > You used to go out. You had a whole life.
-      (It turns round once, and puts its back against me, and that's the end of the conversation.)`],
+      (She turns round once, and puts her back against me, and that's the end of the conversation.)`],
   ],
   asks: [],
   rest: [
-    [null, `Prr.\n(It's here. It's been here the whole time.)`],
-    [null, `Mrr.\n(It doesn't say it'll get better. I appreciate that.)`],
+    [null, `Prr.\n(She's here. She's been here the whole time.)`],
+    [null, `Mrr.\n(She doesn't say it'll get better. I appreciate that.)`],
   ],
   do: [],
 };

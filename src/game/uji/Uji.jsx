@@ -18,6 +18,7 @@ import { OUTINGS } from "../town/outing.js";
 import { KINDS as SKIES } from "../town/weather.js";
 import { kendali } from "./kendali.js";
 import { petarung } from "./petarung.js";
+import { GUESTS as untold } from "../ingat.js";
 import { all, finish, known, now, over, placeOf, stateAt } from "./langkah.js";
 import { dropPoint, fromCode, isCode, moments, points, remember, savePoint, toCode } from "./titik.js";
 import "./uji.css";
@@ -388,6 +389,22 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
     add("Kejadian", "Pagi, semua tamu masih ada", "Temui mereka satu per satu. Sebastian yang terakhir", ending(null, { vars: { fri: 4 }, add: ["posted"] }), { words: "akhir ending perpisahan jumat" });
     add("Kejadian", "Pulang: televisi dan dua buku", "Sesudah semua tamu pergi", ending(null, { vars: { fri: 5 }, add: ["posted"], scene: "home" }), { words: "akhir ending theresa saved paused" });
     add("Kejadian", "Hari Sabtu", "Undangannya sudah dijawab. Ambil mantelnya", ending(null, { vars: { fri: 7, slept: 1, wrote: 0 }, add: ["posted", "fin", "eaten", "knock", "wrote"], scene: "home" }), { words: "akhir ending ilham mantel telepon" });
+    const after = (slept, more) => ending(() => more?.(), { vars: { fri: 7, slept, ate: 0 }, add: ["posted", "fin", "eaten", "knock", "wrote"], scene: "home" });
+    add("Kejadian", "Hari-hari sesudah tamat", "Baru dari hari ketiga warga mulai meminta tolong lagi", null, {
+      words: "akhir ending sepi tidur mimpi hari",
+      picks: [0, 1, 3, 7, 10, 14].map((n) => [n ? `Hari ${n}` : "Malam itu juga", after(n)]),
+    });
+    add("Kejadian", "Tamu yang terlewat", "Buka buku catatan sesudah tamat, lalu pilih seorang tamu. Simpanan yang asli tidak berubah", null, {
+      words: "akhir ending ulang tamu buku catatan guts fran tenma cahara andrew ashley",
+      picks: untold.map((g) => [nameOf(g.id), () => {
+        const own = [g.met, ...g.quests.flatMap((id) => [id, `case-${id}`, `go-${id}`, `told-${id}`, `${id}-on`])];
+        // Semua yang wajib sudah dijalani, kecuali apa pun tentang tamu ini.
+        const past = stateAt("main", 0).state.flags.filter((k) => !own.includes(k));
+        mark(past);
+        after(3, () => show("people"))();
+        mark([], own);
+      }]),
+    });
     for (const e of box.roads) add("Kejadian", `Di jalan: ${ROADS[e.id] || e.id}`, PLACES[e.at], () => box.encounter(e), { words: `road ${e.id}` });
     for (const [id, o] of Object.entries(OUTINGS))
       add("Kejadian", `Jalan bareng: ${nameOf(id)}`, o.title, () => (o.scene && t.sceneId !== o.scene && box.go(o.scene), spend(id)), { words: "outing" });

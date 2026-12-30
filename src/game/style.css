@@ -2983,6 +2983,76 @@ mark {
 .stamps .is-on:nth-child(3) {
   rotate: -1deg;
 }
+.six {
+  margin: 0.8rem 0 1.2rem;
+  padding: 0;
+  list-style: none;
+}
+.six li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.3rem 0;
+  border-top: 2px solid var(--line);
+}
+.six strong {
+  font: 400 1.3rem/1.15 var(--display);
+}
+.six span {
+  color: var(--teal);
+}
+.six button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  background: var(--clay);
+  border-radius: 4px;
+  font-weight: 600;
+}
+.untold li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 0.9rem;
+  align-items: center;
+  padding: 0.8rem 0 1rem;
+  border-top: 2px solid var(--line);
+}
+.untold ul {
+  margin: 0.8rem 0;
+  padding: 0;
+  list-style: none;
+}
+.untold .heads {
+  display: flex;
+  width: 62px;
+}
+.untold .heads img {
+  width: 62px;
+  height: 62px;
+  background: #49332f;
+  image-rendering: pixelated;
+}
+.untold .heads img + img {
+  margin-left: -31px;
+}
+.untold strong {
+  display: block;
+  font: 400 1.4rem/1.1 var(--display);
+}
+.untold small {
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--soft);
+}
+.untold li .btn {
+  grid-column: 2;
+  justify-self: start;
+}
+.untold strong::first-letter {
+  text-transform: uppercase;
+}
 .next-hint {
   margin-top: 1.2rem;
   padding: 0.8rem 1rem 1rem;

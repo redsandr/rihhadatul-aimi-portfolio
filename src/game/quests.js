@@ -6,7 +6,7 @@ import { SHOTS } from "./town/rooms.js";
 import { RECEIPTS } from "./town/scenes.js";
 import { GOOD_HERBS, TEARS, TRAPS } from "./town/worlds.js";
 import { chapters, last } from "./after.js";
-import { canPost, early, held, unfinished, whyHeld } from "./order.js";
+import { THINKING, canPost, early, held, unfinished, whyHeld } from "./order.js";
 import { opening } from "./prologue.js";
 import { favours, journey, seat } from "./roads.js";
 
@@ -36,7 +36,7 @@ export const main = {
         : p.done.size < 6 && !ready(p)
         ? "The work that’s always there. None of it’s urgent. I only ever mean to look at one."
         : "There’s nothing in front of it any more. There’s only the letter.",
-  open: (p) => p.done.size > 0 || ["cv-on", "case-ciri", "posted"].some((id) => p.flags.has(id)),
+  open: (p) => !p.flags.has(THINKING) && (p.done.size > 0 || ["cv-on", "case-ciri", "posted"].some((id) => p.flags.has(id))),
   steps: [
     claim("ledger", "Go to my place and balance the books"),
     claim("fskill", "Judge the corrections at the fskill bench"),

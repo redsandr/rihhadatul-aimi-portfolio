@@ -80,6 +80,13 @@ export function pulang({ home }) {
       gone: (s, t) => !back(t) || on(t, "sv-tv"),
       act: (s, t) => (t.direct(looks), [null, null]),
     },
+    // Nobody has to be asked into town any more, so there's no list of worlds to
+    // go into. It opens again on the Friday afternoon, with one in it.
+    {
+      id: "shut", x: SET.x, y: 306, reach: 30, first: true, quiet: true, verb: "Look at the television",
+      gone: (s, t) => t.mode !== "play" || !(partOf(t) === 4 || (partOf(t) === 5 && on(t, "sv-tv"))),
+      act: (s, t) => ["tap", partOf(t) === 4 ? "Not yet. They’re all still outside." : "Three of them say SAVED. The mill hasn’t said anything yet."],
+    },
     {
       id: "books", x: SHELF.x, y: SHELF.y, reach: 30, first: true, mark: [40, 26], verb: "Close the books",
       gone: (s, t) => !back(t) || !reads(t),

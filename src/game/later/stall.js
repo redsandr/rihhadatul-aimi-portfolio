@@ -35,9 +35,9 @@ export const cook = {
       [worried] Bang. Get under the cover. Get UNDER the cover.`],
     [and(cat, nights(1)), `[curious] Your cat's been fed. In case you were wondering.
       > I wasn't. ... I should have been.
-      [warm] It came by itself. It sat down and looked at the tenth stick.
-      > Did you give it to it?
-      [sad] I gave it the ninth.`],
+      [warm] She came by herself. She sat down and looked at the tenth stick.
+      > Did you give it to her?
+      [sad] I gave her the ninth.`],
     [null, `[calm] Can I ask you something? You don't have to answer.
       > That's what people say when you do.
       [sad] Do you still smell it? The bread?
@@ -146,6 +146,11 @@ export const cook = {
       [sad] My back hurts, my nephew's better than me, and I miss a girl with a sword who called my sauce "suspicious".
       > ... That's a good answer.
       [warm] It took me all morning. Go on. No hurry. I'm here till ten.`],
+    [nights(7), `[calm] I laid the table last night. By myself, after closing.
+      > For how many?
+      [sad] I stopped at fourteen. My hand had the next plate in it already.
+      > What did you do with it?
+      [warm] I ate off it, Bang. It's a plate.`],
   ],
   asks: [
     ["Does it get easier?", `[calm] What, the grill?\n> No.\n[sad] ... Oh. That.\n[calm] No. You get stronger arms. It weighs the same.`],
@@ -283,11 +288,11 @@ export const barista = {
       [curious] How?
       > ... I'm just here.
       [sad] ... Yes. That is better. I don't like it, but it's better.`],
-    [and(cat, nights(2)), `[calm] The cat waits outside when you're in here. It never used to.
-      > It's guarding the door.
+    [and(cat, nights(2)), `[calm] The cat waits outside when you're in here. She never used to.
+      > She's guarding the door.
       [calm] From what?
       > In case I go somewhere, I think.
-      [sad] ... Clever cat. Finish that, and then go out and tell it you didn't.`],
+      [sad] ... Clever cat. Finish that, and then go out and tell her you didn't.`],
     [nights(4), `[calm] I'm going to say something, and you can pretend I said it to the glass.
       > All right.
       [sad] You looked after this whole street. You fixed the signs, you carried the bags. You asked everybody what they needed. And when they'd all got it, you stood up, and you'd got nothing in your hands.
@@ -305,6 +310,11 @@ export const barista = {
       [warm] An egg! I'll put it on the board!
       > Please don't.
       [calm] I won't. ... I've written it down at the back, though. In the book where I keep things that happened.`],
+    [nights(12), `[calm] Somebody asked who the chairs at the back are for.
+      > What did you say?
+      [calm] I said, "Whoever's late."
+      > They're not late, Bang.
+      [warm] No. But it's a good thing to say about a chair.`],
   ],
   asks: [
     ["How long did you listen for him?", `[calm] For the bell? Oh, years. Then one day I noticed I hadn't looked up.\n> Was that good?\n[sad] I went into the back and had a word with myself. It felt like bad manners.`],

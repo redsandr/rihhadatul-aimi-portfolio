@@ -115,6 +115,12 @@ const free = (t, id) => {
 };
 // The story needs them somewhere else: they have got up and come along.
 export const unpark = (t, id) => waiting(t, id) && free(t, id);
+// He is about to leave from here with them, and they've been waiting in sight.
+export const collect = (t, id) => {
+  const w = waiting(t, id);
+  const p = w && sitter(t, w);
+  if (p) joins(t, p);
+};
 // Everybody who is waiting, if this is where.
 export const sitters = (t) => (t.mode === "play" && t.vars.waits ? seats(t).map((w) => sitter(t, w)).filter(Boolean) : []);
 const sitter = (t, w) => {

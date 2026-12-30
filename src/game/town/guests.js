@@ -197,7 +197,7 @@ function* six(t) {
 
 // Things that begin once he is standing in the right place.
 export const guestCues = [
-  { at: "street", when: (t) => between(t, "fd-on", "fd") && near(t, "ashley", 160), play: dayOne },
+  { at: "street", when: (t) => between(t, "fd-on", "fd") && !on(t, "sp3") && near(t, "ashley", 160), play: dayOne },
   { at: "street", when: (t) => between(t, "tk-ask", "tk-sat") && near(t, "courier", 90), play: knee },
   { at: "street", when: (t) => between(t, "gm-ask", "gm") && near(t, "guts", 110), play: hem },
 ];

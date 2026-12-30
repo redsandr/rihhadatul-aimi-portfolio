@@ -160,6 +160,7 @@ export function Straight({ head, onSolve, onClose }) {
   const [line, setLine] = useState(null);
   const [mood, setMood] = useState("calm");
   const s = useRef({ t: 0, x: 0, v: 0, held: 0 });
+  const misses = useRef(0);
   const bar = useRef(null);
   const push = (d) => (s.current.v += d * 0.42);
   useKeys({ ArrowLeft: () => push(-1), KeyA: () => push(-1), ArrowRight: () => push(1), KeyD: () => push(1) });
@@ -171,7 +172,9 @@ export function Straight({ head, onSolve, onClose }) {
       setLine(now);
       play("tap");
     }
-    q.v += (now[3] * 0.34 + q.x * 0.55 + Math.sin(q.t * 2.3) * 0.16) * dt;
+    // They ask a little less hard every time it has gone wrong.
+    const hard = 1 - Math.min(3, misses.current) * 0.2;
+    q.v += (now[3] * 0.34 + q.x * 0.55 + Math.sin(q.t * 2.3) * 0.16) * hard * dt;
     q.v *= 1 - 0.9 * dt;
     q.x += q.v * dt;
     if (bar.current) bar.current.style.left = `${50 + q.x * 50}%`;
@@ -179,6 +182,7 @@ export function Straight({ head, onSolve, onClose }) {
     if (face !== mood) setMood(face);
     if (Math.abs(q.x) >= 1) {
       play("tap");
+      misses.current++;
       setState(q.x > 0 ? "guilty" : "laughed");
     } else if (q.t > 26) {
       play("stamp");

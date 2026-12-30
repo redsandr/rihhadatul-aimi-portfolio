@@ -6,7 +6,7 @@ import { driver, fisher, nenek, photographer } from "./sea.js";
 import { archivist, student } from "./read.js";
 import { keeper, rider, stars } from "./fields.js";
 import { calm, cat_, fomo, loss, sure } from "./table.js";
-export { low } from "./when.js";
+export { low, spared } from "./when.js";
 export { overheard } from "./street.js";
 
 export const later = {

@@ -77,7 +77,8 @@ export function Stance({ town, onClose }) {
     } else if (i === 0) {
       q.sink = clamp(q.sink + (q.held ? 9 : -7) * dt, 0, 14);
       const off = q.sink - 7;
-      if (Math.abs(off) < 1.6) {
+      // The longer it takes, the less exact he is about it.
+      if (Math.abs(off) < 1.6 + Math.min(2.6, q.time * 0.07)) {
         q.kept += dt;
         tell(q.kept > 1 ? "Stay." : "There.");
       } else {
@@ -97,12 +98,13 @@ export function Stance({ town, onClose }) {
         play("wind");
         town.gust = q.wind;
       }
-      q.v += (q.wind + q.x * 1.5) * dt;
+      // And the wind drops a little every time he's been blown over.
+      q.v += (q.wind + q.x * 1.5) * (1 - Math.min(4, q.falls || 0) * 0.2) * dt;
       q.v *= 1 - dt * 0.9;
       q.x += q.v * dt;
       if (Math.abs(q.x) > 1) {
         wobble(1);
-        Object.assign(q, { x: 0, v: 0, kept: Math.max(0, q.kept - 3) });
+        Object.assign(q, { x: 0, v: 0, kept: Math.max(0, q.kept - (q.falls > 2 ? 1 : 3)), falls: (q.falls || 0) + 1 });
         tell("That’s only the wind.");
       } else {
         q.kept += dt;

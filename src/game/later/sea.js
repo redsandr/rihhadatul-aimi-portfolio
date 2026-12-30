@@ -80,7 +80,7 @@ export const fisher = {
       [calm] All of it?
       > From the ceiling, mostly.
       [calm] Come here tomorrow. It's got a ceiling here as well. It's higher up.`],
-    [nights(3), `[calm] He said a thing, the big fellow. Last night on the bench.
+    [nights(3), `[calm] He said a thing, the big fellow. His last night, on the bench.
       > What did he say?
       [calm] "It's not so bad."
       > What wasn't?
@@ -107,11 +107,14 @@ export const fisher = {
     [and(cat, nights(1)), `[calm] Cat's been here since five.
       > Without me?
       [calm] Sat where you sit. Looked at the water. Looked at me.
-      > What did it want?
+      > What did she want?
       [warm] Same as you, I expect. Not to be the only one.`],
     [fed, `[calm] You've had something hot.
       > How do you know?
       [warm] You sat down slower.`],
+    [nights(14), `Hm.
+      > Hm.
+      [warm] ... Nearly. It goes down at the end.`],
   ],
   asks: [
     ["Does the sea help?", `[calm] No.\n> Then why do you come?\n[calm] It doesn't make it worse. There's not many places you can say that about.`],
@@ -210,7 +213,7 @@ export const nenek = {
       > I didn't see you.
       [sad] I was THERE. I was the only thing on the street. I was waving a sock.
       > I'm sorry, Nek.
-      [warm] I'm not cross. I've been seventy for a long time, I'm used to it. I just didn't think it'd be you.`],
+      [warm] I'm not cross. I've been old for a long time, I'm used to it. I just didn't think it'd be you.`],
     [nights(2), `[smug] I've found you a girl.
       > No, Nek.
       [smug] She works in a bank.
@@ -239,10 +242,10 @@ export const nenek = {
       > For a while. The ceiling's got a goat on it.
       [calm] Then we'll say good morning to the goat as well. Good morning, goat. Now eat this.`],
     [and(cat, nights(1)), `[smug] That cat's getting fat.
-      > Everybody feeds it.
-      [calm] Everybody feeds IT. It knocks on doors. It cries. It lies on its back and shows people its tummy.
+      > Everybody feeds her.
+      [calm] Everybody feeds HER. She knocks on doors. She cries. She lies on her back and shows people her tummy.
       > ... Are you saying I should cry?
-      [smug] I'm saying it's getting FAT, nak.`],
+      [smug] I'm saying she's getting FAT, nak.`],
     [nights(3), `[calm] I'm knitting you something.
       > What is it?
       [calm] I don't know yet. I started a sock, and then I started a scarf, and then I thought, he'll need sleeves.
@@ -261,6 +264,11 @@ export const nenek = {
     [fed, `[surprised] You've washed a plate!
       > How on earth...
       [smug] You've got soap behind your ear. A man who's washed a plate has had something ON it. Come here. ... Good boy.`],
+    [nights(9), `[calm] It's made up its mind. It's a scarf.
+      > Is it finished?
+      [calm] It's as far as your elbow. I'm not hurrying it.
+      > I'm not in a hurry.
+      [warm] No. I've noticed. That's why it's getting so long.`],
   ],
   asks: [
     ["Nek, was it worth it?", `[calm] Which?\n> Having somebody. If you end up on the bench anyway.\n[calm] ... You go home and ask your jacket where it learned to hang up properly.`],
@@ -389,11 +397,11 @@ export const driver = {
       [excited] For the BATTERY! Yes! Purely TECHNICAL! Hold this! Hold it! Don't look so happy about it, you'll spoil it!
       > I don't look happy.
       [warm] No. But you're holding the helmet.`],
-    [and(cat, nights(1)), `[laughing] Your cat got on by itself! It sat on the seat and looked at me!
+    [and(cat, nights(1)), `[laughing] Your cat got on by herself! She sat on the seat and looked at me!
       > What did you do?
-      [happy] I drove it to the lamp and back! It didn't pay!
-      > ... Did it look for anybody?
-      [sad] It looked at the hill road the whole way. How did you know?`],
+      [happy] I drove her to the lamp and back! She didn't pay!
+      > ... Did she look for anybody?
+      [sad] She looked at the hill road the whole way. How did you know?`],
   ],
   asks: [
     ["Where do people go, after the last lamp?", `[calm] Further. That's the name of the place. It's on the map.\n> And after that?\n[warm] I ran out of petrol, Bang. I'll let you know.`],

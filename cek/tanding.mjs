@@ -13,6 +13,7 @@ await b.ev(`const m=await import('/src/game/uji/langkah.js');const p=await impor
  setInterval(()=>{for(let i=0;i<4;i++)T.update(1/30);document.querySelector('.dialogue-options:not(.is-waiting) button')?.click();document.querySelector('.dialogue p')?.click();document.querySelector('.film-skip')?.click()},50);
  setInterval(()=>{if(T.cut||T.held||T.pending||T.scene.state?.fight||T.drill)return;let a=Q.at;a=typeof a==='function'?a(P()):a;if(!a)return;if(a.scene&&a.scene!==T.sceneId)return T.visit(a.scene);
   const g=a.npc?T.people().find(p=>p.id===a.npc):a;if(!g?.x)return;if(Math.hypot(T.me.x-g.x,T.me.y-g.y)>40)T.walkTo(g.x,g.y+14);else if(a.npc)T.on.arrive('npc:'+a.npc);else{const pr=T.scene.props.find(p=>!T.gone(p)&&Math.hypot(p.x-g.x,p.y-g.y)<30);if(pr)T.use('prop:'+pr.id)}},900)`);
+if (process.env.MULAI) await b.ev(process.env.MULAI); // misalnya __town.visit('grave')
 const t0 = Date.now(); let ok = false, n = 0;
 while (Date.now() - t0 < +detik * 1000 && !(ok = await b.ev("return OK()"))) { await nap(400); if (foto && n < 40) await b.shot(`hasil/${foto}-${String(n++).padStart(2, "0")}.png`); }
 const r = await b.ev("return {log:A.log,kata:K.slice(-6),hp:__town.scene.state?.fight?.hp,main:[__town.sceneId,__town.me.x|0,__town.me.y|0]}");

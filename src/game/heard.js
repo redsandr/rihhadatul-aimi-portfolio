@@ -109,5 +109,6 @@ export const awaited = (p) =>
 const early = (q, p) => (q.before && !taken(q, p) ? q.before : null);
 export const titleOf = (q, p) => early(q, p)?.title || q.titled?.(p) || q.title;
 export const fromOf = (q, p) => (early(q, p) ? null : q.from);
-export const lineOf = (q, p, step) => early(q, p)?.step || step.text;
+// A step can read differently in the place it has led him to.
+export const lineOf = (q, p, step, here) => early(q, p)?.step || step.there?.[here] || step.text;
 export const briefOf = (q, p) => early(q, p)?.brief || (typeof q.brief === "function" ? q.brief(p) : q.brief);

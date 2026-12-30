@@ -569,7 +569,7 @@ export const tales = {
         `[calm] Nak. You’ve got legs. Come here.
         > Yes, Nek.
         [smug] I made soup. I made too much. It happens.
-        > It happened last week as well.
+        > How much is too much?
         [angry] It’s a big pot!
         [calm] That one over there, with the hat, who thinks the tide’s his. He doesn’t eat a warm thing from Monday to Friday. Not that I look.
         ? You could take it yourself. => [shy] And say what? “Here’s soup”? At my age?
@@ -588,7 +588,7 @@ export const tales = {
         > “HMM.”
         [shy] ...
         ~ hop
-        [laughing] Listen to him! At seventy! He asked me that in 1974 and then a wave came and he went to look at his BOAT!
+        [laughing] Listen to him! At his age! He asked me that in 1974 and then a wave came and he went to look at his BOAT!
         ? What should I tell him? => [smug] You tell him, “Then I’ll bring the bread.”
         ? You’re smiling, Nek. => [angry] It’s the WIND, nak. ... You tell him, “Then I’ll bring the bread.”
         [shy] And give me your hands. No, the other way up. ... I made you gloves. I left the fingers out. I’ve seen what you do with yours all night.

@@ -34,6 +34,8 @@ export const held = (flag, flags) =>
   !flags.has(flag) &&
   ((/^t[3-7]-on$/.test(flag) && hurt(flags) && "r5") || FIRST[flag]?.find((f) => !flags.has(f)) ||
     (NIGHT[flag] && flags.has("r6") && !open(NIGHT[flag], flags) && "sleep"));
+// Set in the copy of the save in which he only thinks how it would have gone.
+export const THINKING = "only-thinking";
 // Said before anything else, by whoever it is said to.
 export const MUST = ["r4-met", "r4", "r5-nurse", "r5-iron", "r6-rider", "r6-told"];
 // No small talk with these people right now: there's something in front of them.
@@ -46,17 +48,27 @@ export const whyHeld = (flag, flags) => {
   const f = held(flag, flags);
   return f ? { quest: WHY[f][0], text: WHY[f][1] } : null;
 };
-// The night in five parts, so that nobody hands him twenty-four jobs at once.
-// Someone who has already begun, in an older save as well, keeps going.
+// Nobody hands him twenty-four jobs at once: three new ones at the most between
+// two chapters, and whoever he has just got to know asks first. In the order of
+// the story. Someone who has already begun, in an older save as well, keeps going.
 export const AFTER = {
-  so: "t1", box: "t1", flat: "t1",
-  gr: "sa", name: "case-ciri", night: "w1",
-  fran: "sa", xp: "sa", fs: "r1", pg: "w1", sg: "w1",
-  ft: "t3", pl: "t3", dungeon: "r3", ph: "r3", rd: "r3", st: "r4", owl: "r5",
-  cc: "r5", pt: "r3", tp: "r3",
+  box: "t1",
+  so: "buku",
+  gr: "sa",
+  name: "r2", xp: "r2", fs: "r2",
+  pg: "w1", sg: "w1",
+  night: "t2",
+  fran: "sp2",
+  flat: "tins",
+  gt: "r3", rd: "r3", st: "r3", pt: "r3", tp: "r3",
+  ft: "t3", pl: "t3", dungeon: "t3",
+  owl: "r5", cc: "r5",
+  pk: "r6", ph: "kn",
 };
 const BEGUN = { fran: "in-ward", dungeon: "in-dungeon" };
 const whose = (flag) => flag.match(/^(\w+)-on$/)?.[1] || flag.match(/^go-(\w+)$/)?.[1];
+// Does this flag start something somebody is asking of him?
+export const isOffer = (flag, flags) => (flag === "cups" || Boolean(whose(flag))) && !flags.has(flag);
 export const early = (flag, flags) => {
   const id = whose(flag);
   const need = AFTER[id];

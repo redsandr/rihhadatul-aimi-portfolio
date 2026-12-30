@@ -82,6 +82,11 @@ export function* plaster(t) {
   yield t.says(nurse, "Not yet. If you are, that goes on FIRST. Then you carry on.", "worried");
   yield t.says(me, "Will you find your way back?");
   yield t.says(nurse, "It’s one path. I’ve got longer corridors.", "laughing");
+  // Somebody small has been looking, and not only in his television.
+  if (!on(t, "in-ward")) {
+    yield t.says(nurse, "There’s a notice up by our lift. “LOST. One cat. Very polite.” In crayon.", "curious");
+    yield t.says(nurse, "We haven’t got a children’s ward.", "calm");
+  }
   t.on.flag("r5-plaster");
   // Down the path and out, while he has the evening back.
   t.hand("nurse", 430, 690);

@@ -354,7 +354,7 @@ Arahnya disetujui Sebas, 29 Desember 2026. Kalimat dialognya masih contoh. **[su
 **Terpasang 30 Desember 2026.** Kodenya di `src/game/town/pagi/`. Yang berbeda dari rancangan:
 
 - HP bergetar di meja rumah, terdengar lewat jendela kamar, bukan di saku. HP itu memang selalu ada di meja.
-- Pemutaran ulang cerita tamu sesudah credits belum dibangun. Masuk tahap 6.
+- Pemutaran ulang cerita tamu sesudah credits ada di buku catatan, bagian *What I didn’t get round to*. Dimainkan di salinan simpanan, jadi yang asli tidak berubah.
 
 **Satu gagasan:** Sebas belajar dari Ciri. Waktu pintu Ciri terbuka, dia diam. Sekarang pintunya milik semua orang, dan kali ini dia bilang dulu.
 

@@ -109,6 +109,12 @@ export const courier = {
       [calm] I know. It says, "Sebas. Nothing. Knock anyway." Ten past nine. Every day but Sunday.
       > You'll be late for the others.
       [warm] I've asked them. They all said, "Go there first."`],
+    [nights(10), `[worried] You opened before I knocked, yesterday.
+      > I heard you running.
+      [sad] I'd got my hand up. I'd got the whole knock ready.
+      > Do you want to do it now?
+      [happy] ... Yes please.
+      ~ knock`],
   ],
   asks: [
     ["Do letters ever just get lost?", `[calm] No. They get late. "Lost" is what people call it when they stop looking.\n> That's kind of you.\n[worried] It isn't kind! It's section four!`],
@@ -230,8 +236,8 @@ export const nurse = {
       [surprised] ... Dek. Did you hear that?
       > It's different when it's a client.
       [sad] It always is.`],
-    [and(cat, nights(1)), `[warm] It's sitting on your foot.
-      > It does that now.
+    [and(cat, nights(1)), `[warm] She's sitting on your foot.
+      > She does that now.
       [calm] They do that. There's one at the hospital that isn't allowed in. It gets in. It always knows which bed.
       > ... Which bed does it pick?
       [warm] The one with somebody in it who says they're fine.`],
@@ -243,6 +249,12 @@ export const nurse = {
     [fed, `[surprised] You've eaten!
       > How can you tell?
       [warm] There's egg on your sleeve. ... Don't wipe it. Let me look at it. That's the nicest thing I've seen all shift.`],
+    [nights(11), `[calm] Nobody rang last night. I ate my lunch at lunchtime.
+      > What was it like?
+      [laughing] Warm! It was WARM, Dek!
+      > I had lunch as well.
+      [curious] At lunchtime?
+      > Near it.`],
   ],
   asks: [
     ["Is it normal, being this tired?", `[calm] You were awake for all those nights and then everybody left. What would you call it?\n> Friday.\n[sad] ... Go home, dek.`],
@@ -376,6 +388,11 @@ export const guard = {
       [calm] I used to think so. Read it again. It doesn't say why. It just says you don't stop because nothing's happening.
       > Is that supposed to cheer me up?
       [warm] No. It's supposed to get you to Tuesday.`],
+    [nights(8), `[calm] I went past yours at two. Your light was off.
+      > I was asleep.
+      [surprised] ... All of it?
+      > Till six.
+      [shy] I stood there a while. In case it was the bulb.`],
   ],
   asks: [
     ["Is everybody accounted for?", `[calm] Fourteen on the street. One cat. One owl.\n> That's all of us?\n[sad] That's all of us. I've counted it from both ends.`],

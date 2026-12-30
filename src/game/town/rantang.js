@@ -191,6 +191,8 @@ function* rests(t) {
   yield t.says(me, REST.rush);
   yield 0.8;
   yield t.says(he, ...REST.why);
+  if (!on(t, "parcel") && !on(t, "case-box")) yield t.says(he, ...REST.box);
+  if (!on(t, "in-dungeon")) yield t.says(he, ...REST.dungeon);
   yield 3.2;
   Object.assign(he, t.free(he.x, Math.min(y + 14, 416)), { sit: null, eat: null, above: 0 });
   yield t.says(he, ...REST.time);

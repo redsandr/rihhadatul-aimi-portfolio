@@ -26,7 +26,8 @@ const SEEN = {
     [warm] It went over the road. It looked both ways. Better than most of my patients.`,
   guard: `[worried] Halt. A cat. Description?
     > White. About this big. Judging you.
-    [scared] That was a CAT? I’ve written “small ghost” in the log. In PEN.`,
+    [scared] That was a CAT? I’ve written “small ghost” in the log. In PEN.
+    [calm] I’m in the gallery from midnight, if it comes in there. Nothing ever has. I guard it very well.`,
   fisher: `[calm] Hm. Cat.
     > You’ve seen it?
     [calm] By the red box. Same place as the other one.

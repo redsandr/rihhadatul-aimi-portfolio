@@ -109,11 +109,11 @@ export const student = {
       [sad] It's the same ending.
       > I noticed that.
       [calm] ... Then it's not the job that's the variable, Bang. Sorry. I can't turn it off.`],
-    [and(cat, nights(1)), `[warm] It sat on my keyboard. It wrote seven lines of the letter G.
+    [and(cat, nights(1)), `[warm] She sat on my keyboard. She wrote seven lines of the letter G.
       > Is it any good?
       [calm] It's very consistent. I left it in the appendix.
       > ...
-      [sad] It kept looking under the table, Bang. Where the sword used to be.`],
+      [sad] She kept looking under the table, Bang. Where the sword used to be.`],
   ],
   asks: [
     ["Do you think I made a mistake? Posting it?", `[calm] No. But I think you can do the right thing and have it be horrible. There's a whole literature on it.\n> Is it long?\n[sad] It's called "literature", Bang.`],

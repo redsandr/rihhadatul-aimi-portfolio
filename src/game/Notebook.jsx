@@ -6,6 +6,7 @@ import { FISH } from "./town/outing.js";
 import { STAGES, wants } from "./lyusha.js";
 import { friendOf } from "./town/pairs.js";
 import { Constellation } from "./Friends.jsx";
+import { Unfinished } from "./Ingat.jsx";
 import { lives } from "./lives.js";
 import { play } from "./sfx.js";
 import { bondWith, folk, moodOf, nameOf, noteOn } from "./talk.js";
@@ -259,6 +260,7 @@ export function Notebook({ town, p, isOpen, isDone, onLead, onFollow, first }) {
         afterwards, is what makes us friends.
       </p>
       <p className="nerve"><strong>{title}</strong> {more}</p>
+      <Unfinished town={town} p={p} onFollow={onFollow} />
       {locals.length > 0 && (
         <>
           <h3 className="page-head">From around here</h3>

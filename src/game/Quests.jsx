@@ -703,7 +703,7 @@ const shelfText = (name, text, p) =>
     : p.flags.has("r6") && !(p.vars?.fri > 0 && p.vars?.fri < 4)
       ? "She’s gone on. The field in the box is for her world too."
       : "Ciri’s out on my street. The field in the box is for her world too.";
-export function Console({ p, onVisit, onLoad }) {
+export function Console({ p, onVisit, onLoad, onNotebook }) {
   // Afterwards there is one disc in it, and one save.
   if (p.vars?.fri === 7)
     return (
@@ -723,13 +723,13 @@ export function Console({ p, onVisit, onLoad }) {
             </button>
           </li>
           <li>
-            <h3>Load: Thursday, 2:14</h3>
+            <h3>Thursday, 2:14</h3>
             <p>
-              The night the way it was, with everybody in it. For the missions I
-              didn’t finish, or because I miss them.
+              The night the way it was, with everybody in it. It’s not on the
+              disc any more. I wrote down who I didn’t get round to.
             </p>
-            <button type="button" className="btn-dark" onClick={() => onLoad(0)}>
-              Load it
+            <button type="button" className="btn-dark" onClick={onNotebook}>
+              Look in my notebook
             </button>
           </li>
         </ul>

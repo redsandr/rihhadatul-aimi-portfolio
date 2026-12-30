@@ -1,5 +1,6 @@
 // Everything after somebody says goodbye. Each film is a place, the people in
 // it, and what they say; the player holds, pulls, chews and waves.
+import { claims } from "./content.js";
 import { limb } from "./hands.js";
 import { ride } from "./town/ride.js";
 import { SLEEVES, bread, cups, photo, pushing, screen, sleeved } from "./closeups.js";
@@ -713,7 +714,7 @@ const moments = {
     const bike = riding(art, "driver", "", tt, off);
     q.img(bike, 120 + (off ? Math.min(240, (tt - art.left) * 34) : 0), 166 - bike.height * 2, bike.width * 2, bike.height * 2);
   } })(b, k, t, art), `
-    driver: [excited] I’ve told four hundred people about the view from the hill!
+    driver: [excited] I’ve told nine hundred people about the view from the hill!
     > And you’ve never gone up there for yourself.
     driver: [shy] There’s always been somebody on the back. When there isn’t, I turn round here. My hands do it.
     driver: [worried] What if it’s not as nice, with nobody to show it to?
@@ -864,6 +865,8 @@ const CREDITS = [
   ["Sebastian Castellanos", "belongs to Tango Gameworks and Bethesda, The Evil Within."],
   ["Andrew and Ashley, Fran, Cahara", "belong to Nemlei, Killmonday Games and Miro Haverinen."],
   ["Guts, and Dr. Tenma", "belong to Kentaro Miura, Berserk, and Naoki Urasawa, Monster."],
+  // What was in the envelope, two at a time.
+  ...["The CV said", "It said", "And it said"].map((who, i) => [who, claims.slice(i * 2, i * 2 + 2).map((c) => `“${c.claim}”`).join(" ")]),
   ["Lyusha", "is real, and is asleep."],
   ["Thank you", "for staying up."],
 ];

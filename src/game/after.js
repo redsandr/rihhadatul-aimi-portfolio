@@ -394,7 +394,13 @@ export const last = {
     },
     // Nothing leads him to bed.
     { text: "It’s quiet", at: { say: "Nothing on the list. ... I could sit down on the bed for a minute." }, done: phase(6) },
-    { text: "Switch the console on", at: { scene: "home", x: 172, y: 302 }, done: f("eaten") },
+    {
+      text: "Switch the console on",
+      // Once he's in there, it isn't about the console any more.
+      there: { mill: "Look round the mill" },
+      at: (p, here) => (here === "mill" ? { scene: "mill", x: 480, y: 290 } : { scene: "home", x: 172, y: 302 }),
+      done: f("eaten"),
+    },
     { text: "Go home", at: { scene: "home", x: 256, y: 300 }, done: f("knock") },
     { text: "It’s Friday afternoon. Do whatever you like", at: {}, done: (p) => Number(p.vars?.slept) > 0 },
     { text: "Another day. Nothing on the list", at: {}, done: () => false },

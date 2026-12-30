@@ -5,7 +5,7 @@ setTimeout(() => { console.log("terlalu lama"); process.exit(1); }, 55000);
 const b = await open(9790, { w: 1000, h: 620 }); await b.go("http://127.0.0.1:5190/game/"); await b.until("window.__town&&__town.scenes", 40000);
 const r = await b.ev(`
 const L=await import('/src/game/uji/langkah.js'), Q=await import('/src/game/quests.js');
-const MAIN=['tue','wed','thu','pro','t1','buku','ciri','r1','r2','w1','seb','t2','sp2','r3','t3','r4','r5','t4','wt','r6','al','kn','t5','sp4','t6','sk','t7','sp5','w2','cf','fri'];
+const MAIN=['tue','wed','thu','pro','t1','buku','ciri','r1','r2','w1','seb','t2','sp2','tins','r3','t3','r4','r5','t4','wt','sp3','r6','kn','sp4','t6','sk','t7','w2','t5','fh','sp5','cf','bl','fri'];
 const T=__town, val=(f,p)=>{try{return typeof f==='function'?f(p):f}catch{return null}};
 const set=(s)=>({flags:new Set(s.flags),done:new Set(s.done),receipts:new Set(s.receipts||[]),vars:s.vars||{}});
 const known=new Set(), first={}, rows=[];

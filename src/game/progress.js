@@ -4,8 +4,21 @@ import { claims, receipts } from "./content.js";
 
 // The test room (only on my own computer) has a save of its own.
 export const LAB = import.meta.env.DEV && new URLSearchParams(location.search).has("uji");
-const KEY = LAB ? "audit-lab-v1" : "audit-progress-v1";
-const SPARE = `${KEY}-spare`;
+const REAL = LAB ? "audit-lab-v1" : "audit-progress-v1";
+// After the credits he can sit down and think how it would have gone with the
+// guests he never got round to. That happens in a copy. It lasts as long as
+// this tab, and whoever comes back another day is in the real one.
+const COPY = `${REAL}-thinking`;
+const inCopy = () => {
+  try {
+    return sessionStorage.getItem(COPY) === "1";
+  } catch {
+    return false;
+  }
+};
+export const thinking = inCopy() && Boolean(localStorage.getItem(COPY));
+const KEY = thinking ? COPY : REAL;
+const SPARE = `${REAL}-spare`;
 // What the save looks like by now. When that changes: one step from the old
 // one to the new one goes in here, under the old number.
 export const VERSION = 3;
@@ -78,10 +91,40 @@ function write(state, key = KEY) {
 // Another save instead of this one: the page starts again with it.
 export function replace(state) {
   if (!write(clean(state))) return false;
+  forget();
   sealed = true;
   location.reload();
   return true;
 }
+// The save the story is in, and the copy, if there is one.
+export const saved = () => clean(read(thinking ? COPY : REAL));
+export const copyOf = () => {
+  const copy = read(COPY);
+  return copy && clean(copy);
+};
+export function think(state) {
+  if (!write(clean(state), COPY)) return false;
+  try {
+    sessionStorage.setItem(COPY, "1");
+  } catch {
+    return false;
+  }
+  sealed = true;
+  location.reload();
+  return true;
+}
+export function putAway() {
+  try {
+    sessionStorage.removeItem(COPY);
+  } catch {}
+  sealed = true;
+  location.reload();
+}
+const forget = () => {
+  try {
+    localStorage.removeItem(COPY);
+  } catch {}
+};
 const spare = () => {
   const now = read(KEY);
   if (now?.flags?.length) write(clean(now), SPARE);
@@ -118,6 +161,7 @@ export function useProgress() {
   const keep = (vars) => setState((s) => ({ ...s, vars }));
   const reset = () => {
     spare();
+    forget();
     setState(empty);
   };
   return { ...state, kept, add, follow, keep, change: setState, reset };

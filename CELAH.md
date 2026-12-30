@@ -1,6 +1,6 @@
 # Celah cerita
 
-Dicari 29 Desember 2026 dengan memainkan jalur utama tanpa misi sampingan dan mencatat setiap kalimat. Bagian yang tidak bisa dimainkan pencatat dibaca dari naskahnya di kode. Dari 63 celah, 61 sudah dibetulkan dan 2 belum (49, 52). Rencana untuk yang belum ada di `RENCANA.md`.
+Dicari 29 Desember 2026 dengan memainkan jalur utama tanpa misi sampingan dan mencatat setiap kalimat. Bagian yang tidak bisa dimainkan pencatat dibaca dari naskahnya di kode. Semua 63 celah sudah dibetulkan. Yang terakhir (49 dan 52) selesai 30 Desember 2026.
 
 **Berat:** 🔴 merusak cerita, 🟠 janggal dan terasa, 🟡 kecil, ✅ sudah dibetulkan. Yang belum ✅ butuh adegan baru, jadi menunggu babnya dibangun.
 
@@ -119,10 +119,10 @@ Tidak ada celah berat yang ketemu. Sebab-akibatnya nyambung dari struk sampai pi
 
 | No | Berat | Celah | Usul, atau yang sudah diubah |
 | --- | --- | --- | --- |
-| 49 | 🟠 | Dari 20 tempat (di luar tiga hari awal), **12 tidak pernah dimasuki jalur utama**: gang belakang, Flat 302, makam, bangsal, ruang bawah tanah, galeri, dan enam ruang di baliknya. | Tidak semuanya perlu wajib. Setiap tempat perlu satu orang yang menyebutnya |
+| 49 | ✅ dibangun 30 Des | Dari 20 tempat (di luar tiga hari awal), **12 tidak pernah dimasuki jalur utama**: gang belakang, Flat 302, makam, bangsal, ruang bawah tanah, galeri, dan enam ruang di baliknya. | Gang, bukit, dan Flat 302 masuk jalur utama. Tempat lain disebut orang di jalur utama: satpam (makam dan galeri), kurir (ruang bawah tanah), perawat (bangsal) |
 | 50 | ✅ | Gang belakang dan bukit tidak pernah disebut siapa pun di jalan. | Dua obrolan warga sekarang menyebutnya |
 | 51 | ✅ dibangun 29 Des | Bukit pertama kali didatangi di hari Jumat, saat adegan matahari terbit. Tidak ada kenangan di situ sebelumnya. | Ciri mengajak ke bukit untuk mencari jalan ke hutan, dan mereka duduk di bangku yang dipakai lagi hari Jumat |
-| 52 | 🟠 | Misi sampingan yang bisa dibuka melompat dari 4 ke 14 sebelum makan malam ramai, lalu 20 sesudah hutan. | Dibagi per bab. Orang yang baru dikenal menawarkan lebih dulu |
+| 52 | ✅ dibangun 30 Des | Misi sampingan yang bisa dibuka melompat dari 4 ke 14 sebelum makan malam ramai, lalu 20 sesudah hutan. | Dibagi per bab lewat tabel `AFTER` di `order.js`, paling banyak empat yang baru sekali waktu. Sesudah tamat, tiga hari pertama tidak ada yang meminta tolong |
 
 ## 13. Pace
 
@@ -155,9 +155,9 @@ Sebagian besar celah berat datang dari tiga hal:
 
 ## Yang belum diperiksa
 
-- Isi misi sampingan dan pilihan jawaban selain yang pertama.
-- Hari-hari sesudah tamat.
-- Teka-teki dan permainan kecil di misi sampingan. Pertarungan, tarian, sketsa, botol, dan adegan tangan malam 2 sampai 8 sudah bisa dimainkan pencatat.
+Misi sampingan, jawaban lain, pertarungan, permainan kecil, dan empat belas hari sesudah tamat sudah diperiksa di tahap 6. Hasilnya di `RENCANA.md` nomor 8. Yang tersisa:
+
+- Simpanan dari pemain sungguhan. Simpanan buatan dari dua versi lama sudah dicoba dan bisa diteruskan.
 - Rasa bermainnya: seru, lama, atau membosankan. Itu cuma bisa dinilai orang.
 
 ## Cara memeriksa lagi
@@ -173,6 +173,13 @@ node cek/main.mjs 9801 nama w2:0-4   satu misi dimainkan, dengan foto kalau FOTO
 node cek/malam.mjs       malam keberapa di setiap langkah sesudah Ciri pergi
 node cek/jejak.mjs 9802 w2:1    tanda cerita yang sudah ada dan yang bolong di satu keadaan uji
 node cek/simpanan.mjs    simpanan uji untuk setiap langkah masih benar
+node cek/samping.mjs so,gr     misi sampingan dimainkan satu per satu
+node cek/khusus.mjs 9811 foto  misi yang butuh cara main sendiri: struk, payung, motor, buntut, lentera, bekal, foto
+node cek/tanding.mjs 9812 grave:1 0.6   pertarungan, dengan pemain yang lengah
+node cek/kabur.mjs 9813 kubur  lari dari pertarungan, lalu kembali
+node cek/sesudah.mjs           empat belas hari sesudah tamat
+node cek/tidur.mjs 9814 1 5    tidur berturut-turut sesudah tamat
+node cek/ingat.mjs             cerita tamu yang terlewat, diputar ulang
 node cek/pos.mjs         suratnya bisa masuk dengan satu klaim
 node cek/bekal.mjs       roti Theresa masuk tas
 node cek/film.mjs eleven diam   satu film diputar tanpa menekan apa pun

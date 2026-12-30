@@ -173,9 +173,9 @@ Masalah yang diselesaikan: di ending Sebas berpisah dengan tujuh tamu dan hampir
 
 Ini menggantikan enam malam di bagian 5. Telepon pindah ke malam mati lampu, jadi pekerjaan "mematikan semua yang berbunyi" tidak dipakai: listriknya memang sudah mati.
 
-## 7. Eksplorasi
+## 7. Eksplorasi ✅
 
-Menutup nomor 49 dan 52. Dari 20 tempat, 12 tidak pernah dilewati jalur utama.
+Menutup nomor 49 dan 52. Dulu, dari 20 tempat, 12 tidak pernah dilewati jalur utama.
 
 | Tempat | Usul |
 | --- | --- |
@@ -187,9 +187,11 @@ Menutup nomor 49 dan 52. Dari 20 tempat, 12 tidak pernah dilewati jalur utama.
 | Ruang bawah tanah | Tetap pilihan. Kurir punya paket yang alamatnya tidak ada |
 | Galeri dan enam ruang di baliknya | Tetap pilihan. Fotografer yang menyebutnya |
 
-**Misi sampingan dibagi per bab.** Sekarang yang terbuka melompat dari 4 ke 14. Usulnya paling banyak tiga misi baru sekali waktu, dan orang yang baru dikenal menawarkan lebih dulu.
+**Misi sampingan dibagi per bab.** Dulu yang terbuka melompat dari 4 ke 14. Sekarang setiap misi menunggu bab yang cocok (tabel `AFTER` di `src/game/order.js`), dan orang yang baru dikenal menawarkan lebih dulu.
 
-## 8. Pemeriksaan yang belum dilakukan
+## 8. Pemeriksaan ✅
+
+Sudah dijalankan di tahap 6, 30 Desember 2026. Tabel ini rencananya, hasilnya di bawahnya.
 
 | Bagian | Jumlahnya | Cara memeriksa | Batasnya |
 | --- | --- | --- | --- |
@@ -198,6 +200,14 @@ Menutup nomor 49 dan 52. Dari 20 tempat, 12 tidak pernah dilewati jalur utama.
 | Pertarungan | Kuburan, dua kali di hutan, kawanan anjing | Pemain otomatis yang membaca keadaan musuh lalu menekan tombol. Dicoba menang, kalah, dan kabur | Tahu bisa selesai atau tidak, tidak tahu seru atau tidak |
 | Permainan kecil | Enam klaim, lima permainan milik orang, dan misi di jalan | Sama, satu pemain otomatis untuk tiap permainan | Sama |
 | Hari sesudah tamat | Tidak ada ujungnya | Empat belas hari dijalankan berturut-turut. Dicari kalimat berulang dan orang yang lupa ceritanya sudah selesai | Rasa sepinya harus dirasakan orang |
+
+| Bagian | Hasilnya |
+| --- | --- |
+| Misi sampingan | Semua bisa diselesaikan. Yang tidak bisa dimainkan pencatat umum diuji sendiri di `cek/khusus.mjs`: kamera, sel, botol, struk, payung, membuntuti, lentera, batu dan kerang, foto. Pengejaran di gudang dan rasi bintang dibaca dari kodenya dan dari permainan sebelumnya |
+| Jawaban lain | Dibaca semua. Angka yang tidak sama dan kalimat yang mendahului ceritanya sudah dibetulkan |
+| Pertarungan | Menang dan kalah dicoba. Kabur dicoba di keempat jenis pertarungan, dan sesudahnya bisa diulang dari awal |
+| Permainan kecil | Menahan muka dan latihan kuda-kuda dulu hampir mustahil untuk yang refleksnya lambat. Sekarang makin sering gagal, makin longgar |
+| Hari sesudah tamat | Empat belas hari dan lima belas malam. Tiga hari pertama tidak ada yang meminta tolong, dan kalimat pendeknya sekarang bergantian |
 
 Seru atau tidaknya cuma bisa dinilai Sebas, lewat ruang uji.
 
@@ -208,13 +218,13 @@ Diurutkan dari yang paling memengaruhi cerita.
 1. **CV-nya hampir tidak terlihat.** Ini game portofolio, tetapi jalur utama cuma melewati satu dari enam klaim. Orang yang mau merekrut bisa tamat tanpa tahu lima lainnya. Usul: tambah dua yang tempatnya memang sudah dilewati. *I make AI show its source* waktu mencari peta di arsip, dan *I can hear a bad trade coming* di warung kopi. Tiga sisanya tetap pilihan. Semua enam ditampilkan sesudah credits, dengan tautan ke `/web/`.
 2. **Titik berhenti.** Jalur utamanya sekitar 50 menit membaca, belum termasuk bermain. Usul: setiap kali tidur jadi tempat berhenti yang enak, dan waktu game dibuka lagi ada satu kalimat Sebas tentang yang terakhir terjadi.
 3. **Konsol dimatikan waktu Theresa sedang di kota.** Belum ada aturannya. Usul: Sebas menolak sekali, *"She's still out."*
-4. **Tamu yang ceritanya belum selesai waktu ending.** Mereka tetap pergi, dan ceritanya bisa dibuka lewat jurnal sesudah credits. Sudah dirancang, belum dibangun.
+4. **Tamu yang ceritanya belum selesai waktu ending.** Mereka tetap pergi, dan ceritanya bisa dibuka lewat jurnal sesudah credits.
 5. **Pertemanan.** Aturannya selesai, baru dua dari empat belas warga yang memakainya.
 6. **Cuaca dan pakaian.** Hujannya terlalu sebentar, dan pemain belum bisa memilih pakaian.
 7. **Memancing bebas.** Empat macam air sudah dirancang di `PETA.md`.
 8. **Rumah dan kebiasaan delapan warga**, Dermaga Lama, dan Lorong Rusun C.
 
-Nomor 1 sampai 4 sebaiknya ikut dibangun bersama ceritanya. Nomor 5 sampai 8 sesudah tamatnya beres.
+**Nomor 1 sampai 4 sudah dibangun, 30 Desember 2026.** Nomor 5 sampai 8 berikutnya, sesudah diputuskan Sebas.
 
 ## 10. Urutan kerja
 
@@ -225,7 +235,7 @@ Nomor 1 sampai 4 sebaiknya ikut dibangun bersama ceritanya. Nomor 5 sampai 8 ses
 | 3 ✅ | Makan malam ketiga dan surat | 18, 19, 30 | Butuh tahap 1 |
 | 4 ✅ | Delapan malam sesudah Ciri pergi, dengan *Lights out* dan *Far from home* | 21, 37, 38, 53, 54, 56, 61, 63 | Paling banyak perubahan pace |
 | 5 ✅ | Kotak pos sampai epilog | 32 | Butuh semua yang di atas |
-| 6 (berikutnya) | Misi sampingan, jawaban lain, pertarungan, hari sesudah tamat | 49, 52 | Diperiksa sesudah ceritanya tidak berubah lagi |
+| 6 ✅ | Misi sampingan, jawaban lain, pertarungan, hari sesudah tamat | 49, 52 | Diperiksa sesudah ceritanya tidak berubah lagi |
 
 **Tahap 1 selesai dan dimainkan ulang, 29 Desember 2026.** Yang harus dibawa ke tahap 3: kalau kasus *Flat 302* belum diselesaikan, pintu rusun masih dilakban (Andrew bilang mereka tidak bisa turun), jadi makan malam ketiga harus menjelaskan kapan lakban itu lepas.
 
@@ -236,6 +246,18 @@ Nomor 1 sampai 4 sebaiknya ikut dibangun bersama ceritanya. Nomor 5 sampai 8 ses
 **Tahap 4 selesai, 30 Desember 2026.** Semua langkah dari malam pertama sampai dua cangkir dimainkan pencatat. Yang harus dibawa ke tahap 5: kalimat Theresa *Tell them first. Before the box.* belum dipasang, karena adegan "Bilang dulu" di warung belum ada. Yang belum dilakukan: satu permainan penuh tanpa putus dari awal, dan mencoba simpanan pemain lama yang sungguhan.
 
 **Tahap 5 selesai, 30 Desember 2026.** *Bilang dulu* di warung, melepas surat dengan mengangkat jari, satu malam lagi, Ciri kembali, pagi di jalan, pulang, Theresa, rumah sepi, dan hari Sabtu. Yang dibawa ke tahap 6: pemutaran ulang cerita tamu sesudah credits, dan satu permainan penuh tanpa putus dari awal.
+
+**Tahap 6 selesai, 30 Desember 2026.** Misi sampingan dibagi per bab, dan cerita tamu yang terlewat bisa diputar ulang dari buku catatan sesudah credits. Pemutaran ulang memakai salinan simpanan, jadi yang sebenarnya terjadi tidak berubah. Yang ditemukan dan dibetulkan waktu memainkan semuanya:
+
+- Tiga hari pertama sesudah semua orang pulang, tidak ada lagi yang meminta tolong.
+- Sesudah semua tamu pulang, konsol tidak lagi menawarkan dunia mereka.
+- Penjual sate tidak lagi menyambut Ashley dan Andrew sebagai wajah baru kalau mereka sudah pernah makan di sana.
+- Menahan muka dan latihan kuda-kuda melonggar kalau sering gagal.
+- Perawat ikut naik motor walau ia sedang menunggu di dekat pintu. Dulu Sebas bisa berangkat tanpa dia, dan di ujung jalan tidak terjadi apa-apa.
+- Sesudah Sebas masuk ke penggilingan yang kosong, petunjuknya mengarah ke meja di sana. Dulu kartunya masih menyuruh menyalakan konsol, dan *Take me there* membawanya pulang lagi.
+- Orang yang berdiri terjepit di antara meja dan gerobak bisa keluar sendiri. Dulu ia diam di tempat, dan adegannya menunggu tanpa akhir.
+
+Simpanan yang dibuat dua versi lama dibuka di versi sekarang (`cek/lama.mjs`), dan semuanya masih bisa diteruskan sampai suratnya terkirim.
 
 ## 11. Yang disetujui Sebas, 29 Desember 2026
 
