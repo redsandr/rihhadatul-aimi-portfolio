@@ -28,7 +28,7 @@ export const main = {
   // only the work that is always there, a piece at a time.
   brief: (p) =>
     p.flags.has("cv-on")
-      ? "My CV makes six claims. Check them one by one, then post the letter and let me go to bed."
+      ? "My CV makes six claims. Check them one by one, in whatever order you like."
       : p.flags.has("posted")
         ? p.done.size < 6
           ? "The letter’s gone, and the CV that was in it says six things about me. I’d like to hear somebody check the rest."
@@ -46,7 +46,8 @@ export const main = {
     claim("sate", "Help the satay cook put his menu online"),
     {
       text: "Post the letter in the red mailbox",
-      at: { stop: "mail" },
+      // Once he has told them, nobody leads him there. He knows where it is.
+      at: (p) => (canPost(p) ? { say: "It’s across the road from my door. I know where it is. ... When I’m ready." } : { stop: "mail" }),
       done: f("posted"),
     },
   ],
@@ -641,7 +642,7 @@ const lastFirst = (p) => {
   const now = tonight(p.flags);
   const soon = now && now !== "kn" ? stepOf(questById[now], p) : null;
   if (now) return soon && { ...soon, text: `Before the letter: ${soon.text}` };
-  const why = unfinished(p)[0];
+  const why = unfinished(p);
   let q = why && questById[why.quest];
   for (;;) {
     const wait = q && whyHeld(`${q.id}-on`, p.flags)?.quest;

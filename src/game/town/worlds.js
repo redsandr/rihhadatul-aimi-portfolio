@@ -236,7 +236,7 @@ export function mill() {
     sources: [{ bed: "fire", x: 166, y: 200, r: 120 }],
     items: [
       item(
-        (s, time) => wheels[s.spin ? Math.floor(time * 7) % 4 : 0],
+        (s, time) => wheels[s.spin ? Math.floor(s.wheel ?? time * 7) % 4 : 0],
         420,
         178,
         null,
@@ -268,7 +268,7 @@ export function mill() {
       // Out from under the table, or not yet.
       { img: make.stool(), get x() { return Math.round(state.stool ?? STOOL.x); }, y: STOOL.y, above: -10, hers: true },
       // The day's bread, at her end. It makes room when the table is laid for two.
-      item((s, _, t) => (laid(t) ? null : baskets[3]), BASKET.x, BASKET.y, null, { above: TABLE.z - BASKET.y, hers: true }),
+      item((s, _, t) => (laid(t) || Number(t.vars.fri) === 7 ? null : baskets[3]), BASKET.x, BASKET.y, null, { above: TABLE.z - BASKET.y, hers: true }),
       // His plate. It stays where he left it until she has told him off about it.
       {
         img: (s, time, t) => {

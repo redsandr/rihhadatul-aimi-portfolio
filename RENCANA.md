@@ -6,19 +6,19 @@ Sudah disetujui Sebas: satu malam sepi sesudah Ciri pergi, dan telepon Sebastian
 
 ## 1. Ceritanya sudah sampai mana
 
-Rancangannya sudah lengkap sampai epilog. Yang tertinggal adalah gamenya: empat bab masih memakai versi lama.
+Rancangan dan gamenya sudah versi baru sampai epilog.
 
 | Bab | Rancangan | Di game |
 | --- | --- | --- |
 | Selasa, Rabu, Kamis, sebelas malam, prolog | selesai | sudah versi baru |
-| Malam pertama di kota: sate, buku, Ciri, tiga retakan, peta, kopi | selesai | sudah versi baru, **antreannya belum digambar** |
-| Makan malam ramai | selesai (`BEDAH.md`) | **versi lama** |
+| Malam pertama di kota: sate, buku, Ciri, tiga retakan, peta, kopi | selesai | sudah versi baru, dengan antreannya |
+| Makan malam ramai | selesai (`BEDAH.md`) | sudah versi baru |
 | Persimpangan, hutan, kemah, pulang | selesai | sudah versi baru |
-| Makan malam ketiga dan surat | selesai (`BEDAH.md`) | **versi lama** |
+| Makan malam ketiga dan surat | selesai (`BEDAH.md`) | sudah versi baru |
 | Pamit pertama Ciri | selesai | sudah versi baru |
-| Sesudah pamit sampai dua cangkir | selesai (`tambahan cerita.md`), urutannya dirapikan di bagian 5 | **versi lama** |
-| Kotak pos sampai epilog | selesai dan disetujui (`BEDAH.md`) | **versi lama** |
-| Hari-hari sesudah tamat | satu tanda kecil sesudah beberapa hari | sudah ada, tanda kecilnya belum |
+| Sesudah pamit sampai dua cangkir | selesai (`tambahan cerita.md`), urutannya dirapikan di bagian 5 | sudah versi baru |
+| Kotak pos sampai epilog | selesai dan disetujui (`BEDAH.md`) | sudah versi baru |
+| Hari-hari sesudah tamat | satu tanda kecil sesudah beberapa hari | sudah ada, dengan bantal kedua sesudah tiga malam |
 
 Alurnya sudah utuh. Bab baru di bagian 6b mengisi yang masih tipis: para tamu dan warga, yang di jalur utama hampir tidak pernah ditemui.
 
@@ -224,8 +224,8 @@ Nomor 1 sampai 4 sebaiknya ikut dibangun bersama ceritanya. Nomor 5 sampai 8 ses
 | 2 ✅ | Bukit, Persimpangan, kemah, motor, dua klaim CV | 39, 43, 44, 47, 51, 55, 60, 62 | Mengubah jalan yang dipakai sampai hari Jumat |
 | 3 ✅ | Makan malam ketiga dan surat | 18, 19, 30 | Butuh tahap 1 |
 | 4 ✅ | Delapan malam sesudah Ciri pergi, dengan *Lights out* dan *Far from home* | 21, 37, 38, 53, 54, 56, 61, 63 | Paling banyak perubahan pace |
-| 5 (berikutnya) | Kotak pos sampai epilog | 32 | Butuh semua yang di atas |
-| 6 | Misi sampingan, jawaban lain, pertarungan, hari sesudah tamat | 49, 52 | Diperiksa sesudah ceritanya tidak berubah lagi |
+| 5 ✅ | Kotak pos sampai epilog | 32 | Butuh semua yang di atas |
+| 6 (berikutnya) | Misi sampingan, jawaban lain, pertarungan, hari sesudah tamat | 49, 52 | Diperiksa sesudah ceritanya tidak berubah lagi |
 
 **Tahap 1 selesai dan dimainkan ulang, 29 Desember 2026.** Yang harus dibawa ke tahap 3: kalau kasus *Flat 302* belum diselesaikan, pintu rusun masih dilakban (Andrew bilang mereka tidak bisa turun), jadi makan malam ketiga harus menjelaskan kapan lakban itu lepas.
 
@@ -234,6 +234,8 @@ Nomor 1 sampai 4 sebaiknya ikut dibangun bersama ceritanya. Nomor 5 sampai 8 ses
 **Tahap 3 selesai, 29 Desember 2026.** Kalau *Flat 302* belum dimainkan, penjual sate naik dan mencabut lakbannya sebelum makan malam. Ashley dan Andrew ikut makan, lalu pulang ke kamar yang masih gelap. Misi *Flat 302* tetap bisa dimainkan sesudah itu, dengan percakapan yang cocok. *Read it out loud* bukan misi lagi, tapi bagian dari makan malamnya.
 
 **Tahap 4 selesai, 30 Desember 2026.** Semua langkah dari malam pertama sampai dua cangkir dimainkan pencatat. Yang harus dibawa ke tahap 5: kalimat Theresa *Tell them first. Before the box.* belum dipasang, karena adegan "Bilang dulu" di warung belum ada. Yang belum dilakukan: satu permainan penuh tanpa putus dari awal, dan mencoba simpanan pemain lama yang sungguhan.
+
+**Tahap 5 selesai, 30 Desember 2026.** *Bilang dulu* di warung, melepas surat dengan mengangkat jari, satu malam lagi, Ciri kembali, pagi di jalan, pulang, Theresa, rumah sepi, dan hari Sabtu. Yang dibawa ke tahap 6: pemutaran ulang cerita tamu sesudah credits, dan satu permainan penuh tanpa putus dari awal.
 
 ## 11. Yang disetujui Sebas, 29 Desember 2026
 

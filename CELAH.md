@@ -1,6 +1,6 @@
 # Celah cerita
 
-Dicari 29 Desember 2026 dengan memainkan jalur utama tanpa misi sampingan dan mencatat setiap kalimat. Bagian yang tidak bisa dimainkan pencatat dibaca dari naskahnya di kode. Dari 63 celah, 60 sudah dibetulkan dan 3 belum (32, 49, 52). Rencana untuk yang belum ada di `RENCANA.md`.
+Dicari 29 Desember 2026 dengan memainkan jalur utama tanpa misi sampingan dan mencatat setiap kalimat. Bagian yang tidak bisa dimainkan pencatat dibaca dari naskahnya di kode. Dari 63 celah, 61 sudah dibetulkan dan 2 belum (49, 52). Rencana untuk yang belum ada di `RENCANA.md`.
 
 **Berat:** 🔴 merusak cerita, 🟠 janggal dan terasa, 🟡 kecil, ✅ sudah dibetulkan. Yang belum ✅ butuh adegan baru, jadi menunggu babnya dibangun.
 
@@ -80,7 +80,7 @@ Tidak ada celah berat yang ketemu. Sebab-akibatnya nyambung dari struk sampai pi
 | No | Berat | Celah | Usul, atau yang sudah diubah |
 | --- | --- | --- | --- |
 | 31 | ✅ | Kotak pos minta semua klaim dan daftar alasan. | Klaim tidak lagi dibutuhkan. Dites: satu klaim saja, suratnya masuk dan Jumat datang |
-| 32 | 🔴 | Pagi Jumat menampilkan 13 momen warga. Sebagian besar orangnya tidak pernah wajib ditemui. | Sudah diputuskan digabung sambil berjalan |
+| 32 | ✅ dibangun 30 Des | Pagi Jumat menampilkan 13 momen warga. Sebagian besar orangnya tidak pernah wajib ditemui. | Digabung sambil berjalan, tanpa hitungan di jurnal. Hanya yang dekat yang memanggil nama Sebas. Tamu yang belum dikenal pergi sendiri, dilihat dari jauh |
 | 33 | ✅ | Waktu matahari terbit Sebas bilang pesan Ilham cuma dibaca. Padahal hari Rabu dia menulis balasan dan menyimpannya. | *“I wrote back. I still haven’t sent it.”* |
 
 ## 9. Gameplay

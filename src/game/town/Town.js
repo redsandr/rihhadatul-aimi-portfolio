@@ -42,7 +42,7 @@ import { fellows } from "./band.js";
 import { noted, owes } from "./handover.js";
 import { gathering } from "./supper.js";
 import { queueing } from "./antre.js";
-import { HOURS, absent, cueFor, lateness, occasion, partOf } from "./friday.js";
+import { hourOf, absent, cueFor, lateness, occasion, partOf } from "./friday.js";
 import { kept, open as openNight, wakes } from "./opening.js";
 import { calls, table as stall } from "./piring.js";
 import { hails, opens, threshold, visitors } from "./visitors.js";
@@ -502,7 +502,7 @@ export class Town {
     const { hour } = this.scene;
     if (this.night?.dream) return this.night.dream.hour;
     if (hour) return hour(this);
-    return HOURS[partOf(this)] ?? this.clock;
+    return hourOf(this) ?? this.clock;
   }
   climate(dt, still) {
     if (partOf(this) === 7 && this.mode === "play" && !this.night) {

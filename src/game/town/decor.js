@@ -72,12 +72,12 @@ function home(scene) {
     for (let i = 0; i < 6; i++) b.r(8 - i, 1 + i, 2 + i * 2, 1, i ? c : a);
     b.r(2, 7, 14, 1, "#efe2c2").line(8, 1, 3, 6, a).r(10, 3, 3, 2, m);
   });
-  const reading = (t) => t.flags.has("wed-end") && !(Number(t.vars.fri) >= 6);
+  const reading = (t) => t.flags.has("wed-end") && !(Number(t.vars.fri) >= 6) && !t.flags.has("sv-books");
   when(face("#4a4656", "#23202c", "#a8352a"), 30, 40, reading, 90);
   when(face("#f2ead8", "#c9bfa6", "#4b6a8a"), 50, 40, reading, 90);
   const cushion = (a, c) => sprite(34, 16, (b) => b.ell(17, 9, 15, 5, a).ell(17, 7, 14, 5, c).r(10, 5, 9, 1, "#f2ead83c").r(16, 7, 3, 2, a));
   when(cushion("#5a2a34", "#96433a"), 236, 252, (t) => lived(t) > 3);
-  when(cushion("#23413f", "#3f6a5f"), 290, 256, (t) => lived(t) > 3 && !alone(t));
+  when(cushion("#23413f", "#3f6a5f"), 290, 256, (t) => (lived(t) > 3 && !alone(t)) || t.flags.has("cushion"));
   when(sprite(36, 18, (b) => { b.ell(18, 11, 16, 5, "#573b37").ell(18, 10, 15, 4, "#8a5f42"); for (const x of [10, 21]) b.r(x, 5, 6, 5, "#e9dfc6").r(x, 5, 6, 1, "#3b2a26").r(x + 6, 6, 1, 3, "#e9dfc6"); }), 263, 246, (t) => lived(t) > 3 && !alone(t));
   when(sprite(26, 18, (b) => { b.ell(13, 11, 11, 5, "#573b37").ell(13, 10, 10, 4, "#8a5f42").r(10, 5, 6, 5, "#e9dfc6").r(10, 5, 6, 1, "#3b2a26").r(16, 6, 1, 3, "#e9dfc6"); }), 263, 246, alone);
   // Lyusha's corner

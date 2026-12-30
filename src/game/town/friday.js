@@ -1,6 +1,5 @@
 // Where the later chapters happen: who is still in town, what he can sit down
 // on, and which film starts when somebody is spoken to.
-import { MOMENTS } from "../after.js";
 import { isMet } from "../bonds.js";
 import { aside, waiting } from "./along.js";
 import { BIKE_START } from "./scenes.js";
@@ -24,12 +23,21 @@ import { awake, jauh, lendsRod } from "./malam/jauh.js";
 import { darkCues, padam, upstairs } from "./malam/padam.js";
 import { witness } from "./malam/mantel.js";
 import { bakes } from "./malam/roti.js";
+import { again } from "./pagi/semalam.js";
+import { returns } from "./pagi/kembali.js";
+import { celah } from "./pagi/celah.js";
+import { due, elsewhere, farewell, jalan, nobodyLeft, risen } from "./pagi/jalan.js";
+import { comes, pulang, ready } from "./pagi/pulang.js";
+import { sabtu } from "./pagi/sabtu.js";
+
+export { again };
 
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
 const on = (t, f) => t.flags.has(f);
 export const partOf = (t) => Number(t.vars.fri) || 0;
 // 2:15, and then it’s later. The seventh part has a clock of its own.
-export const HOURS = [2.2, 2.3, 4.9, 5.4, 7.2, 9, 10.5];
+const HOURS = [2.2, 2.3, 4.9, 5.4, 7.2, 9, 10.5];
+export const hourOf = (t) => (partOf(t) === 4 ? risen(t) : HOURS[partOf(t)]);
 const GUESTS = new Set(["theresa", "ciri", "sebastian", "andrew", "ashley", "fran", "cahara", "guts", "tenma"]);
 // The town after everybody’s gone home. She was already gone before that.
 export const absent = (t, id) => {
@@ -43,6 +51,7 @@ export const absent = (t, id) => {
   if (id === "tenma" && on(t, "fr-doc") && !on(t, "fr")) return t.sceneId !== "ward";
   if (id === "andrew" && working(t)) return true;
   if (GUESTS.has(id) && part > 4) return true;
+  if (elsewhere(t, id)) return true;
   // Whoever said they'd wait somewhere is there, and nowhere else.
   const w = waiting(t, id);
   return Boolean(w && w.scene !== t.sceneId);
@@ -74,8 +83,9 @@ export function* post(t) {
     return;
   }
   t.set("fri", 1);
-  yield* shows(t, "ten", () => onward(t, 2, "street", [BIKE_START[0] + 70, BIKE_START[1] + 40]));
+  yield* returns(t, supper);
 }
+const supper = (t) => shows(t, "ten", () => onward(t, 2, "street", [BIKE_START[0] + 70, BIKE_START[1] + 40]));
 function* morning(t) {
   yield* shows(t, "iron", () => onward(t, 3, "hill", [250, 300]));
 }
@@ -87,19 +97,6 @@ function* sunrise(t) {
     if (id === "tensec") t.on.flag("has-photo");
   }
   onward(t, 4, "street", [470, 300]);
-}
-function* leaving(t) {
-  t.sit(446, 219, "front");
-  yield 1;
-  yield* shows(t, "goodbyes", () => onward(t, 5, "home"));
-}
-function* herself(t) {
-  yield 0.5;
-  const r = t.shows("iknow");
-  yield r.done;
-  t.set("fri", 6);
-  Object.assign(t.me, t.free(200, 290), { face: "down" });
-  t.hum();
 }
 function* sleeps(t) {
   const night = t.shows("asleep");
@@ -133,8 +130,8 @@ const CUES = [
   { at: "forest", when: learns, play: twig },
   { at: "forest", when: (t) => on(t, "r6-told") && !on(t, "r6"), play: leaves },
   { at: "street", when: (t) => lettered(t) && !partOf(t), play: aloud },
-  { at: "street", when: (t) => partOf(t) === 1, play: function* (t) { yield* shows(t, "ten", () => onward(t, 2, "street", [BIKE_START[0] + 70, BIKE_START[1] + 40])); } },
-  { at: "home", when: (t) => partOf(t) === 5, play: herself },
+  { at: "street", when: (t) => partOf(t) === 1, play: (t) => (on(t, "ways") ? supper(t) : returns(t, supper)) },
+  { at: "home", when: ready, play: comes },
   { at: "home", when: (t) => partOf(t) === 7 && on(t, "eaten") && !on(t, "knock"), play: knock },
   ...darkCues,
   ...guestCues,
@@ -147,10 +144,12 @@ export function occasion(t, id) {
   const part = partOf(t);
   if (part === 2 && id === "ciri") return morning;
   if (part === 3 && id === "ciri") return sunrise;
-  if (part === 4) {
+  const bye = farewell(t, id);
+  if (bye) return bye;
+  if (part === 4 || part === 5) {
     if (["fomo", "loss", "calm", "sure"].includes(id) && !on(t, "fri-investors")) return once("m-investors", "fri-investors");
     const who = id === "stars" ? "keeper" : id;
-    if (MOMENTS.includes(who) && isMet(id, t.flags) && !on(t, `fri-${who}`)) return once(`m-${who === "keeper" ? "hill" : who}`, `fri-${who}`);
+    if (due(t, who) && isMet(id, t.flags)) return once(`m-${who === "keeper" ? "hill" : who}`, `fri-${who}`);
   }
   if (part) return null;
   const alone = lonely(t, id);
@@ -181,21 +180,6 @@ export function lateness(scenes, make) {
   );
   hill.people.push({ id: "ciri", x: 338, y: 262, face: "left", reach: 46, when: at(3) });
   archive.people.push({ id: "tenma", x: 262, y: 176, face: "down", reach: 34, when: (t) => !(on(t, "tenma-met") && on(t, "case-name")) });
-
-  (street.props ||= []).push({
-    id: "see-off",
-    x: 446,
-    y: 226,
-    reach: 34,
-    first: true,
-    mark: [446, 172],
-    gone: (s, t) => partOf(t) !== 4 || Boolean(t.me.sit),
-    verb: "Sit down, and see the guests off",
-    act: (s, t) => {
-      t.direct(leaving);
-      return ["sit", ""];
-    },
-  });
 
   // Her sword, by the door, next to the umbrella. It stays for good.
   home.items.push(item((s, _, t) => (swordHere(t) && !(partOf(t) > 1 && partOf(t) < 4) ? make.sword() : null), 292, 318, null));
@@ -228,6 +212,16 @@ export function lateness(scenes, make) {
   jauh(scenes);
   cangkir(scenes);
   bedroom(scenes);
+  celah(scenes);
+  jalan(scenes);
+  pulang(scenes);
+  sabtu(scenes);
+  const { begin: enters } = home;
+  home.begin = function (t, s) {
+    enters?.call(home, t, s);
+    // Everybody he could see off has gone, and nobody was left to tell him so.
+    if (partOf(t) === 4 && nobodyLeft(t)) t.set("fri", 5);
+  };
   const quietly = (scene, when, name) => {
     const { tune } = scene;
     scene.tune = (s, t) => (when(t) ? name : typeof tune === "function" ? tune(s, t) : tune);
@@ -238,14 +232,14 @@ export function lateness(scenes, make) {
 
   // The mill after her. A table for two, one loaf, and a note.
   mill.items.push(
-    item((s, _, t) => (partOf(t) === 7 ? make.supper() : null), 520, 250, null, { above: 16 }),
+    item((s, _, t) => (partOf(t) === 7 ? make.supper(on(t, "eaten")) : null), 520, 259, null, { above: 14 }),
   );
   mill.props.push(
     {
       id: "note", x: 520, y: 290, reach: 34, mark: [520, 224],
       gone: (s, t) => partOf(t) !== 7 || Boolean(t.me.sit),
       verb: "Read the note",
-      act: () => ["paper", "“You’ll be hungry by now. Sit down first.”"],
+      act: (s, t) => ["paper", on(t, "eaten") ? "“You’ll be hungry by now. Sit down first.” ... I know it by heart. I still read it." : "“You’ll be hungry by now. Sit down first.”"],
     },
     {
       id: "hertable", x: 480, y: 290, reach: 34, first: true, mark: [468, 236],
@@ -254,17 +248,26 @@ export function lateness(scenes, make) {
       act: (s, t) => {
         t.sit(468, 275, "right");
         s.supper = 0;
-        return ["sit", ""];
+        return ["sit", on(t, "eaten") ? "It’s cold. I had some anyway." : ""];
       },
     },
   );
   const { tick, begin } = mill;
   mill.begin = function (t, s) {
     if (partOf(t) !== 7) return begin?.call(mill, t, s);
-    t.muse(["Theresa?", "The wheel’s still turning.", "The loaf’s warm. It’s still warm."]);
+    // The first time it is as if she had only just gone out of the door.
+    const been = on(t, "eaten");
+    Object.assign(s, { spin: 1, wheel: 0, pace: been ? 0 : 7 });
+    t.muse(been ? ["The wheel isn’t turning. ... No. It wouldn’t be."] : ["Theresa?", "The wheel’s still turning.", "The loaf’s warm. It’s still warm."]);
   };
   mill.tick = function (t, s, dt) {
     if (partOf(t) !== 7) return tick?.call(mill, t, s, dt);
+    // Nobody’s holding it back. It only takes a long time to stop.
+    if (on(t, "eaten") && s.pace > 0) {
+      s.pace = Math.max(0, s.pace - dt * 0.75);
+      if (!s.pace) t.think("It’s stopped.");
+    }
+    s.wheel = (s.wheel || 0) + dt * (s.pace || 0);
     if (!t.me.sit || on(t, "eaten")) return;
     // He only says it if he stays long enough.
     s.supper = (s.supper || 0) + dt;

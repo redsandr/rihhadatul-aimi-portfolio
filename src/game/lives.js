@@ -1731,7 +1731,7 @@ export const lives = {
     ],
     hail: [
       [
-        "Good evening. The chair’s free. So is the advice, which is to read.",
+        "There you are. The chair’s free. So is the advice, which is to read.",
         "Evening.",
       ],
       [

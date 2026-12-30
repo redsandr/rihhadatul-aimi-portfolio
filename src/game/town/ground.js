@@ -333,7 +333,7 @@ export const UNDERFOOT = {
       courier: [sad] All of it.`],
     [muddy, `photographer: [happy] The puddles have joined up. I’ve got a lake now.
       sebastian: [tired] Congratulations. It’s in my shoe.`],
-    [muddy, `fisher: Good water tonight.
+    [muddy, `fisher: Good water, this.
       nenek: [laughing] Everybody else looks at the sky. He looks at the drain.
       fisher: Hm. That’s where supper comes out.`],
     [white, `guard: [worried] What do I write? Nobody’s ever reported this.

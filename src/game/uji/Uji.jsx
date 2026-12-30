@@ -12,6 +12,7 @@ import { replace, VERSION } from "../progress.js";
 import { FRIEND } from "../prologue.js";
 import { airs, play, solo, soundbook } from "../sfx.js";
 import { folk } from "../talk.js";
+import { again as oneMore, post } from "../town/friday.js";
 import { KINDS as FOES } from "../town/foes.js";
 import { OUTINGS } from "../town/outing.js";
 import { KINDS as SKIES } from "../town/weather.js";
@@ -370,6 +371,23 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
       t.set("lost", 1);
       setTimeout(() => box.go("home"), 300);
     }, { words: "prolog kucing rumah" });
+    // Akhir cerita. Malamnya sudah sampai sana, dan semua tamu sudah dikenal.
+    const GUESTS = ["guts-met", "guts-fed", "tenma-met", "case-name", "case-flat", "case-dungeon", "case-fran", "seb-met", "met-rider"];
+    const ending = (go, { vars = {}, add: more = [], del = [], scene = "street" } = {}) => () => {
+      mark(["pro", "s-cat", "wed-end", "ciri-met", "r6", "cf", "bl", ...GUESTS, ...more], [...f].filter((k) => /^(bye|sv|fri|left|ways|posted|fin|knock|eaten|wrote|sat|cushion)(-|$)/.test(k) && !more.includes(k)).concat(del));
+      for (const [k, v] of Object.entries({ fri: 0, slept: 0, ...vars })) t.set(k, v);
+      if (t.sceneId === scene) box.go(scene === "home" ? "street" : "home");
+      box.go(scene);
+      setTimeout(() => go?.(), 500);
+    };
+    add("Kejadian", "Satu malam lagi", "Ia membawa pulang suratnya lagi", null, {
+      words: "akhir ending kotak pos surat",
+      picks: [["Pertama", ending(() => t.direct(oneMore), { vars: { nights: 11 } })], ["Kedua", ending(() => t.direct(oneMore), { vars: { nights: 12 } })], ["Sesudahnya", ending(() => t.direct(oneMore), { vars: { nights: 13 } })]],
+    });
+    add("Kejadian", "Melepas suratnya", "Kotak pos, lalu Ciri kembali", ending(() => t.direct(post)), { words: "akhir ending 2:15 seventh" });
+    add("Kejadian", "Pagi, semua tamu masih ada", "Temui mereka satu per satu. Sebastian yang terakhir", ending(null, { vars: { fri: 4 }, add: ["posted"] }), { words: "akhir ending perpisahan jumat" });
+    add("Kejadian", "Pulang: televisi dan dua buku", "Sesudah semua tamu pergi", ending(null, { vars: { fri: 5 }, add: ["posted"], scene: "home" }), { words: "akhir ending theresa saved paused" });
+    add("Kejadian", "Hari Sabtu", "Undangannya sudah dijawab. Ambil mantelnya", ending(null, { vars: { fri: 7, slept: 1, wrote: 0 }, add: ["posted", "fin", "eaten", "knock", "wrote"], scene: "home" }), { words: "akhir ending ilham mantel telepon" });
     for (const e of box.roads) add("Kejadian", `Di jalan: ${ROADS[e.id] || e.id}`, PLACES[e.at], () => box.encounter(e), { words: `road ${e.id}` });
     for (const [id, o] of Object.entries(OUTINGS))
       add("Kejadian", `Jalan bareng: ${nameOf(id)}`, o.title, () => (o.scene && t.sceneId !== o.scene && box.go(o.scene), spend(id)), { words: "outing" });

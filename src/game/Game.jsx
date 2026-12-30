@@ -54,7 +54,7 @@ import { dance } from "./town/dance.js";
 import { preps } from "./town/dagangan.js";
 import { plate, returned, wraps } from "./town/piring.js";
 import Film from "./Film.jsx";
-import { post } from "./town/friday.js";
+import { again, post } from "./town/friday.js";
 import { FILMS } from "./films.js";
 import { canPost, unfinished, whyHeld } from "./order.js";
 import { Notebook } from "./Notebook.jsx";
@@ -317,10 +317,12 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
         <p className="panel-place">The red mailbox</p>
         <h2 tabIndex={-1}>It’s still in my pocket.</h2>
         <p className="panel-task">
-          {left.length
-            ? "There’s a CV in there with six claims in it. Not all of them have been checked. They’re still true."
-            : "Every claim’s been checked, by somebody who isn’t me."}{" "}
-          Nobody’s waiting for me to finish a sentence. There’s only this.
+          {left.length === 1
+            ? "There’s a CV in there with six claims in it, and there’s one nobody’s checked. ... It’s still true."
+            : left.length
+              ? "There’s a CV in there with six claims in it. Not all of them have been checked. ... They’re still true."
+              : "There’s a CV in there with six claims in it. Every one of them’s been checked by somebody who isn’t me."}{" "}
+          I’ve told them. There’s only this.
         </p>
         <div className="panel-foot">
           <button type="button" className="btn" onClick={onPost}>
@@ -330,6 +332,18 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
             One more night
           </button>
         </div>
+      </div>
+    );
+  // She asked him for one thing first, and he hasn’t done it yet.
+  if (!posted && p.flags.has("cf"))
+    return (
+      <div>
+        <p className="panel-place">The red mailbox</p>
+        <h2 tabIndex={-1}>Not before I’ve said it.</h2>
+        <p className="panel-task">
+          “Tell them first,” she said. “It’s their supper as well.” They’ll be
+          at the satay stall. They’re always at the satay stall.
+        </p>
       </div>
     );
   return (
@@ -387,18 +401,18 @@ function MailboxPanel({ progress, p, onGo, onPost, onWait, onQuest }) {
           ) : (
             <>
               <p className="panel-task">
-                The claims are checked. The letter still won’t go in. There are
-                things I’d be leaving in the middle.
+                The claims are checked. The letter still won’t go in. There’s
+                something I’d be leaving in the middle.
               </p>
-              <ul className="go-list">
-                {why.map((u) => (
-                  <li key={u.quest}>
-                    <button type="button" onClick={() => onQuest(u.quest)}>
-                      {u.text}
+              {why && (
+                <ul className="go-list">
+                  <li>
+                    <button type="button" onClick={() => onQuest(why.quest)}>
+                      {why.text}
                     </button>
                   </li>
-                ))}
-              </ul>
+                </ul>
+              )}
             </>
           )}
         </>
@@ -1920,9 +1934,7 @@ export default function Game() {
                     }}
                     onWait={() => {
                       close();
-                      const w = world.current;
-                      w.set("nights", (Number(w.vars.nights) || 11) + 1);
-                      w.think("One more night. Nobody’s counting. ... I’m counting.");
+                      world.current?.direct(again);
                     }}
                   />
                 )}

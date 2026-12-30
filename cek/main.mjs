@@ -35,25 +35,28 @@ const load = async (q, i) => {
    const b=T.bench?.b;if(b&&b.over===undefined){b.sejak??=T.time;const hasil=T.bench.b.auto;if(hasil&&T.time-b.sejak>5){add('  [adegan tangan]',b.say);b.over=hasil}return}
    const kotak=[...document.querySelectorAll('[role=dialog]')].at(-1);if(kotak&&panel(kotak,add))return;
    if(T.asked){add('  tombol:',T.asked.label);T.press();return}
-   if(${!!process.env.LEWATI}){const x=[...document.querySelectorAll('.film button')].find(e=>/^(Skip|Keep)/.test(e.textContent));if(x){x.click();return}}const pick=document.querySelector('.film-pick');if(pick){pick.click();return}const hold=document.querySelector('.film-hold');if(hold){hold.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
+   if(${!!process.env.LEWATI}){const x=[...document.querySelectorAll('.film button')].find(e=>/^(Skip|Keep)/.test(e.textContent));if(x){x.click();return}}const pick=document.querySelector('.film-pick');if(pick){pick.click();return}const hold=document.querySelector('.film-hold');if(hold){if(/Lift your finger/.test(hold.textContent)){window.dispatchEvent(new PointerEvent('pointerup'));return}hold.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
    },190)`);
 };
 // Yang bertarung dan menangkis dikerjakan pemain otomatis dari ruang uji.
 const juara = () => b.ev("const p=await import('/src/game/uji/petarung.js');window.A||=p.petarung(__town)");
 const FOTO = +process.env.FOTO || 0; let nth = 0, last = 0, saved = 0;
-const photo = async () => { if (FOTO && Date.now() - last > FOTO && nth < 60) { last = Date.now(); await b.shot(`hasil/foto-${name}-${String(nth++).padStart(2, "0")}.png`); } };
+const photo = async () => { if (FOTO && Date.now() - last > FOTO && nth < 99) { last = Date.now(); await b.shot(`hasil/foto-${name}-${String(nth++).padStart(2, "0")}.png`); } };
 const pull = async () => { const l = await b.ev("const l=window.log||[];window.log=[l.at(-1)].filter(Boolean);return l"); for (const x of l) if (out.at(-1) !== x) out.push(x); };
 for (const part of list.split(",")) {
   const [q, r = "0"] = part.split(":"); let [from, to] = r.split("-").map(Number); to ??= from; await load(q, from); await juara();
   for (let i = from; i <= to; i++) {
     const info = await b.ev(`const m=await import('/src/game/uji/langkah.js');const q=m.all.find(x=>x.id==='${q}'),s=q.steps[${i}];window.QS=[q,s];window.P=()=>{const T=__town;return {flags:T.flags,done:T.done,receipts:T.receipts||new Set(),vars:T.vars}};const v=(f)=>typeof f==='function'?f(P()):f;return [v(q.title),v(q.brief),v(s.text)]`);
     out.push("", `@@@ ${q}.${i} | ${info[0]} | ${info[2]}`); if (i === from) out.push(`    (brief) ${info[1]}`);
-    await b.ev('mulai()'); const t0 = Date.now(); let used = 0, ok = false, size = '', moved = Date.now();
+    await b.ev('mulai()'); if (process.env.AWAL && i === from) await b.ev(process.env.AWAL); const t0 = Date.now(); let used = 0, ok = false, size = '', moved = Date.now();
     while (Date.now() - t0 < 200000 && Date.now() - moved < STEP) {
       await photo(); const z = await b.ev("return String(window.log?.length)+(document.querySelector('.film p,.dialogue p')?.textContent||'')"); if (z !== size) { size = z; moved = Date.now(); }
       ok = await b.ev(`const T=__town;let y=false;try{y=!!QS[1].done(P())}catch{}return y&&!T.cut&&!T.held&&!document.querySelector('.film,.dialogue')`); if (ok) break;
       if (Date.now() - used > 1500) { used = Date.now();
-        await b.ev(`const T=__town;if(T.cut||T.held||T.pending||document.querySelector('.film,.dialogue,[role=dialog]'))return;const ch=T.feast&&T.scene.props.find(p=>p.id==='his-chair');if(ch){if(!T.gone(ch))T.use('prop:his-chair');return}let a=QS[1].at;a=typeof a==='function'?a(P()):a;const g=[a?.npc&&'npc:'+a.npc,a?.prop&&'prop:'+a.prop].filter(Boolean)[0];
+        await b.ev(`const T=__town;if(T.cut||T.held||T.pending||document.querySelector('.film,.dialogue,[role=dialog]'))return;const ch=T.feast&&T.scene.props.find(p=>p.id==='his-chair');if(ch){if(!T.gone(ch))T.use('prop:his-chair');return}let a=QS[1].at;a=typeof a==='function'?a(P()):a;
+        // Dua langkah tidak menunjuk ke mana-mana: kotak pos, dan pagi di jalan.
+        if(window.DIAM)return;if(a?.say&&QS[0].id==='main'){const m=await import('/src/game/town/friday.js');T.direct(m.post);return}
+        if(a?.say&&T.vars.fri===4){const s=['guts','fran','cahara','tenma','andrew','sebastian'].find(x=>!T.flags.has('bye-'+x));if(s)a={npc:s,scene:s==='sebastian'?'warung':'street'}}const g=[a?.npc&&'npc:'+a.npc,a?.prop&&'prop:'+a.prop].filter(Boolean)[0];
         if(a?.scene&&a.scene!==T.sceneId){T.visit(a.scene);return}
         const pp=g?.startsWith('npc:')?T.people().find(p=>p.id===a.npc):null;const at=pp||(a?.x?a:null);window.tries=(window.tries||0)+1;
         if(at&&Math.hypot(T.me.x-at.x,T.me.y-at.y)>60){if(window.tries%5===4)Object.assign(T.me,T.free(at.x+30,at.y+26));else T.walkTo(at.x+(pp?34:0),at.y+(pp?14:10));return}

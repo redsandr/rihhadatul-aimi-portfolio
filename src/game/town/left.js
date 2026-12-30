@@ -77,12 +77,16 @@ const SENT = [
   "That’s all right. I know how long that takes. I know exactly how long that takes.",
   "Nothing yet. I’ve left it face up.",
 ];
+// Once she has gone he can. Whether he does is up to him.
+const rings = (t) => partOf(t) === 6 || (partOf(t) === 7 && on(t, "knock"));
 function* answer(t) {
+  const slept = Number(t.vars.slept) || 0;
   const ask = (t.message = {
     place: `Four messages from ${FRIEND}`,
     title: "What do you say, after two years?",
-    text: ["“Are you alive?”", "“We got a table for four and there’s three of us, it looks stupid.”", "“OK. Well. I hope it’s because you’re busy.”", "“Saturday. My place. The wobbly one’s yours. Stay over, I’ll pick you up. Which train?”"],
-    options: [["late", "“It’s Sebas. I’m sorry I’m late.”"], ["eaten", "“Have you eaten?”"], ["chair", "“Is there still a chair?”"], ["no", "Put it down again"]],
+    text: ["“Are you alive?”", "“We got a table for four and there’s three of us, it looks stupid.”", "“OK. Well. I hope it’s because you’re busy.”", "“Saturday. My place. The wobbly one’s yours. Stay over, I’ll pick you up. Which train?”", slept > 1 ? "That was Saturday. It’s been and gone." : slept ? "That’s today. It’s too late for the train." : "That’s tomorrow."],
+    // After he has slept on it, it isn’t tomorrow any more.
+    options: [["late", "“It’s Sebas. I’m sorry I’m late.”"], ...(slept ? [] : [["eaten", "“Have you eaten?”"], ["chair", "“Is there still a chair?”"]]), ["no", "Put it down again"]],
     picked: null,
   });
   t.on.arrive("note");
@@ -94,6 +98,7 @@ function* answer(t) {
     return;
   }
   t.set("sent", ask.picked);
+  t.set("wrote", slept);
   t.on.flag("wrote");
   yield 1;
   t.think({ late: "I had four paragraphs of reasons. I took them all out.", eaten: "It’s a stupid thing to send after two years. It’s the only thing I’ve got that works.", chair: "I looked at the question mark for a while. Then I let go of it." }[ask.picked]);
@@ -152,7 +157,7 @@ export function leftovers({ street, hill, home }) {
     {
       id: "unread", x: 354, y: 278, reach: 24, mark: null, quiet: true,
       gone: (s, t) => partOf(t) === 6 && !s.twocups,
-      verb: (s, t) => (on(t, "wrote") ? "Look at the phone" : partOf(t) === 7 && on(t, "knock") ? "Turn the phone over" : "Look at the old phone"),
+      verb: (s, t) => (on(t, "wrote") ? "Look at the phone" : rings(t) ? "Turn the phone over" : "Look at the old phone"),
       act: (s, t) => {
         if (on(t, "wrote")) {
           // It's never the next one just because he looked again.
@@ -164,7 +169,7 @@ export function leftovers({ street, hill, home }) {
           }
           return ["tap", SENT[Math.max(1, n) - 1]];
         }
-        if (partOf(t) === 7 && on(t, "knock")) {
+        if (rings(t)) {
           t.direct(answer);
           return ["tap", ""];
         }
@@ -202,7 +207,7 @@ export function leftovers({ street, hill, home }) {
   };
 }
 
-// Eleven nights it stopped here. He's the only one who still looks up.
+// All those nights it stopped here. He's the only one who still looks up.
 export function past214(t) {
   if (!on(t, "fin", "knock") || on(t, "late") || t.held || t.cut || t.pending) return;
   const h = t.clock % 24;

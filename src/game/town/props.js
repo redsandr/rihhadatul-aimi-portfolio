@@ -856,10 +856,12 @@ export const sword = () =>
   (hers ||= sprite(14, 44, (b) => {
     b.r(5, 0, 4, 30, "#2a2a3c").r(6, 1, 2, 29, "#c9d6e2").r(6, 1, 1, 29, "#ffffff").r(1, 29, 12, 3, "#8b91a0").r(1, 29, 12, 1, "#e9e6ee").r(5, 32, 4, 9, "#49332f").r(5, 41, 4, 3, "#8b91a0");
   }));
-let laid;
-export const supper = () =>
-  (laid ||= sprite(74, 22, (b) => {
+// For two, with a whole loaf; and afterwards, with half of one.
+const laid = {};
+export const supper = (eaten = false) =>
+  (laid[eaten] ||= sprite(74, 22, (b) => {
     for (const x of [14, 60]) b.ell(x, 14, 11, 4, "#2a1a20").ell(x, 13, 10, 3, "#e9e6ee").ell(x, 13, 6, 2, "#c9c4d2");
     b.ell(37, 12, 12, 7, "#4a2a1c").ell(37, 11, 11, 6, "#b06a34").ell(36, 9, 8, 3, "#e0a860").r(30, 7, 3, 1, "#f6dba8").r(37, 6, 3, 1, "#f6dba8");
+    if (eaten) b.r(38, 3, 12, 12, "#e9e6ee").r(37, 5, 1, 11, "#4a2a1c").r(38, 6, 2, 9, "#f6e3bd").r(38, 15, 12, 5, "#2a1a20").ell(14, 13, 3, 1, "#d18d4c");
     b.r(44, 17, 9, 4, "#fff7e4").r(45, 18, 6, 1, "#8f765f");
   }));

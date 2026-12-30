@@ -245,7 +245,7 @@ export const nurse = {
       [warm] There's egg on your sleeve. ... Don't wipe it. Let me look at it. That's the nicest thing I've seen all shift.`],
   ],
   asks: [
-    ["Is it normal, being this tired?", `[calm] You were awake for eleven nights and then everybody left. What would you call it?\n> Friday.\n[sad] ... Go home, dek.`],
+    ["Is it normal, being this tired?", `[calm] You were awake for all those nights and then everybody left. What would you call it?\n> Friday.\n[sad] ... Go home, dek.`],
     ["What did you do, the day after March?", `[sad] I went to work. It was the wrong thing.\n> What was the right thing?\n[calm] There wasn't one. But there was a softer chair.`, close(1)],
     ["Do you think they'll remember us?", `[calm] I've held a lot of hands. People forget my name before the lift comes.\n> That's bleak.\n[warm] They don't forget the hand.`],
     ["Will you tell me if I get worse?", `[calm] Yes.\n> Just like that?\n[warm] Just like that. Now you don't have to check. That's one job off your list.`, nights(1)],

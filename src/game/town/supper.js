@@ -5,6 +5,7 @@ import { isMet } from "../bonds.js";
 import { pays, reads, sits, SPOTS } from "./surat.js";
 import { breaks } from "./malam/cangkir.js";
 import { passes } from "./malam/kursi.js";
+import { tells } from "./pagi/bilang.js";
 
 const on = (t, f) => t.flags.has(f);
 const all = (walks) => {
@@ -24,12 +25,13 @@ const CAST = {
   sp4: ["nenek", "courier", "guard", "nurse", "fisher", "sebastian"],
   sp5: ["theresa", "nenek", "sebastian", "ashley", "fran", "andrew", "fisher", "courier", "guts", "tenma", "nurse", "student"],
   sp6: ["nenek", "courier", "fisher", "guard", "nurse"],
+  bl: ["nenek", "sebastian", "courier", "fran", "tenma", "guts", "ashley", "nurse", "andrew", "cahara", "guard"],
 };
 // They have to have got as far as this street first.
-const HERE = { ashley: "case-flat", andrew: "case-flat", fran: "fr", guts: "guts-fed", tenma: "tenma-met", sebastian: "seb-met" };
+const HERE = { ashley: "case-flat", andrew: "case-flat", fran: "fr", guts: "guts-fed", tenma: "tenma-met", sebastian: "seb-met", cahara: "case-dungeon" };
 const comes = (t, id, must) => must.includes(id) || (HERE[id] ? on(t, HERE[id]) || (/^(ashley|andrew)$/.test(id) && on(t, "tape-off")) : isMet(id, t.flags));
 // Anybody with something to say in the talk has to be sitting there.
-const SAYS = { sp3: ["ciri", "nurse", "nenek", "sebastian", "fisher", "ashley", "andrew", "student", "courier"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "courier"], sp6: ["nenek", "courier", "fisher"] };
+const SAYS = { sp3: ["ciri", "nurse", "nenek", "sebastian", "fisher", "ashley", "andrew", "student", "courier"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "courier"], sp6: ["nenek", "courier", "fisher"], bl: ["nenek", "sebastian", "courier"] };
 
 // Four lines of eight. It's in G, and it doesn't hurry.
 const TUNE = [
@@ -70,6 +72,7 @@ const SHOUT = {
   sp4: "Bang Sebas. ... I’ve got it warm. If you’re passing.",
   sp5: "EVERYBODY’S here, Bang Sebas! I counted! I counted TWICE!",
   sp6: "Bang Sebas. ... The chairs are out.",
+  bl: "Bang Sebas! Nobody’s gone HOME yet! Come and not go home!",
 };
 const guestsOf = (t, id) => {
   let n = 0;
@@ -187,9 +190,12 @@ export function supper(id) {
       eats();
       yield 1.2;
     }
-    yield t.hears("cook");
-    yield () => !t.held;
-    if (on(t, id)) {
+    if (id === "bl") yield* tells(t, { cook, ...crowd });
+    else {
+      yield t.hears("cook");
+      yield () => !t.held;
+    }
+    if (on(t, id) && SINGS[id]) {
       // An empty chair needs a while. The next one isn’t laid until he’s been away.
       t.set("fed", 0);
       yield 0.6;

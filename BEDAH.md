@@ -349,7 +349,12 @@ Setiap malam satu bab, ditutup dengan tidur. Kodenya di `src/game/malam.js` (uru
 
 ## Sesudah dua cangkir: kotak pos sampai epilog
 
-Arahnya disetujui Sebas, 29 Desember 2026. Kalimat dialognya masih contoh. **[sudah]** berarti sudah diputuskan lebih dulu atau sudah ada di game. Belum dibangun.
+Arahnya disetujui Sebas, 29 Desember 2026. Kalimat dialognya masih contoh. **[sudah]** berarti sudah diputuskan lebih dulu atau sudah ada di game.
+
+**Terpasang 30 Desember 2026.** Kodenya di `src/game/town/pagi/`. Yang berbeda dari rancangan:
+
+- HP bergetar di meja rumah, terdengar lewat jendela kamar, bukan di saku. HP itu memang selalu ada di meja.
+- Pemutaran ulang cerita tamu sesudah credits belum dibangun. Masuk tahap 6.
 
 **Satu gagasan:** Sebas belajar dari Ciri. Waktu pintu Ciri terbuka, dia diam. Sekarang pintunya milik semua orang, dan kali ini dia bilang dulu.
 

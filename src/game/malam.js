@@ -55,3 +55,10 @@ export const tonight = (flags) => {
 // A step that used to be another one. An older save may already have the flag
 // that comes later; `real` is what does it for anybody who plays it now.
 export const unless = (real, ...later) => Object.assign((p) => real(p) || later.some((id) => p.flags.has(id)), { real });
+// How often he has carried it to the box and home again. Eleven before the
+// lightning, and one for every “one more night” since.
+const NUMBERS = ["Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+export const nights = (vars) => {
+  const n = Number(vars?.nights) || 11;
+  return NUMBERS[n - 11] || String(n);
+};

@@ -125,6 +125,7 @@ const ALSO = {
   t5: ["eve-6"],
   fh: ["eve-7"],
   sp5: ["eve-8"],
+  posted: ["bl"],
 };
 const ASKED = ["met-cook", "met-guard"];
 function builder(from) {

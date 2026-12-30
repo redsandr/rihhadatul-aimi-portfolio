@@ -1,4 +1,4 @@
-// The satay stall, six times. The same corner, the same song, and never the
+// The satay stall, seven times. The same corner, the same song, and never the
 // same number of chairs. This is where the street becomes somewhere to miss.
 import { open } from "./malam.js";
 
@@ -18,6 +18,8 @@ export const SUPPERS = [
   { id: "sp4", when: (k) => has("r6", "kn")(k) && open(2, k.flags) && !k.flags.has("cf") },
   { id: "sp5", when: (k) => has("sp4", "t6", "t7", "sk", "w2")(k) && open(8, k.flags) && !k.flags.has("cf") },
   { id: "sp6", when: (k) => part(k) === 7 && k.flags.has("knock") },
+  // The one where he puts his plate down and says it: town/pagi/bilang.js.
+  { id: "bl", when: (k) => k.flags.has("cf") && !k.flags.has("posted") && !part(k) },
 ];
 export const laid = (k) => (part(k) && part(k) !== 7 ? null : SUPPERS.find((s) => !k.flags.has(s.id) && s.when(k)));
 

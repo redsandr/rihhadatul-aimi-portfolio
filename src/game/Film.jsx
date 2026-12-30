@@ -25,7 +25,9 @@ export default function Film({ id, town, onDone, onSkip }) {
   const shot = shots[n];
   const quiet = town.reduced;
   const said = reply || shot;
-  const busy = Boolean((shot.hold || shot.tap || shot.pick) && !reply);
+  const busy = Boolean((shot.hold || shot.tap || shot.pick || shot.drop) && !reply);
+  // Some things are done by lifting a finger, and not by pressing.
+  const ripe = Boolean(shot.drop && force >= 100);
   const over = useRef(false);
   const go = () => {
     if (n + 1 < shots.length) {
@@ -79,7 +81,7 @@ export default function Film({ id, town, onDone, onSkip }) {
       }
     };
     // Nothing moves for him, but a hand that pushes should still see it.
-    if (quiet && !shot.hold && !shot.tap && !shot.mute) {
+    if (quiet && !shot.hold && !shot.tap && !shot.drop && !shot.mute) {
       t = sec * 0.62;
       c.t += t;
       paint();
@@ -101,6 +103,10 @@ export default function Film({ id, town, onDone, onSkip }) {
         // Some things don't go any further, however long you push.
         if (cap && art.force >= top) worn += dt;
         if (art.force >= 1 || worn > 1.5) return latest.current();
+      } else if (busy && shot.drop) {
+        if (!down.current && art.force >= 1) return latest.current();
+        art.force = down.current ? Math.min(1, art.force + dt / shot.drop.n) : Math.max(0, art.force - dt * 0.5);
+        setForce(Math.round(art.force * 100));
       } else if (busy && shot.tap) {
         art.rival = shot.tap.cap ? Math.min(1, t / shot.tap.cap) : 0;
         art.force = art.count / shot.tap.n;
@@ -180,8 +186,8 @@ export default function Film({ id, town, onDone, onSkip }) {
             onKeyUp={press(false)}
             onContextMenu={(e) => e.preventDefault()}
           >
-            <span>{(shot.hold || shot.tap).label}</span>
-            <small>{shot.hold ? "Hold it down" : "Press it again and again"}</small>
+            <span>{ripe ? shot.drop.then : (shot.hold || shot.tap || shot.drop).label}</span>
+            <small>{ripe ? "Lift your finger" : shot.tap ? "Press it again and again" : "Hold it down"}</small>
           </button>
         ) : shot.mute ? null : (
           <button type="button" className="btn" ref={next} onClick={go}>

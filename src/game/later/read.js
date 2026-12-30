@@ -65,7 +65,7 @@ export const student = {
       [sad] "Who is Bayes and why does nobody stop him?"`],
     [nights(2), `[calm] I made a graph of the street. How loud it is, per hour.
       > Why?
-      [shy] I had the app. Look. That's the eleven nights. That's now.
+      [shy] I had the app. Look. That's all those nights. That's now.
       > It's flat.
       [calm] It isn't, though. Look closer. That bump's the cook. That one's the bell. There's a very small one at 2:14, every night. I don't know what it is.
       ? It's me. I put a cup down. => [sad] ... Oh. I'll label it.
@@ -191,7 +191,7 @@ export const archivist = {
       [calm] There's straw. There's a spoon. Someone's scratched a tally on the wall, and then crossed it all out, and written, "never mind, got supper".
       > ... That's his writing.
       [warm] I've put a little rope round it. I've made a card. I'm not sure what to put. "Man, happy, briefly"?`],
-    [nights(2), `[calm] I'm cataloguing the eleven nights. I'd like to get them down before we all start remembering them nicely.
+    [nights(2), `[calm] I'm cataloguing the nights when everybody was here. I'd like to get them down before we all start remembering them nicely.
       > What have you got?
       [calm] Forty-one pages. And a satay stick.
       > Who's in it?

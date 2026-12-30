@@ -62,20 +62,23 @@ export const early = (flag, flags) => {
   const need = AFTER[id];
   return Boolean(need) && ![need, flag, `go-${id}`, BEGUN[id]].some((f) => flags.has(f));
 };
-// A letter like this one can’t be posted by somebody who skipped the reasons.
-// The claims in his CV aren’t one of them: they stay true when nobody has looked.
-const REASONS = [
-  ["t5", "Stay until the end of Theresa’s evening"],
+// The letter has one condition, and it isn’t a list: he has told them. What lies
+// before that is the story itself, and of that only the next thing is ever said.
+const BEFORE = [
+  ["r6", "See Ciri home"],
   ["t6", "Take Theresa to see the sea"],
   ["t7", "Bake something with Theresa"],
-  ["r6", "See Ciri home"],
-  ["sp5", "Sit down with everybody at the stall"],
   ["w2", "Sit with Sebastian until the phone rings"],
+  ["t5", "Stay until the end of Theresa’s evening"],
   ["fh", "Sit down by the sea with the ones who can’t sleep"],
+  ["sp5", "Sit down with everybody at the stall"],
   ["cf", "Tell Theresa what’s in the pocket"],
+  ["bl", "Tell them first. Before the box"],
 ];
-export const unfinished = (p) => [
+export const canPost = (p) => p.flags.has("bl");
+export const unfinished = (p) => {
+  if (canPost(p)) return null;
   // Saves from before the evening off have already been to the café.
-  ...REASONS.filter(([id]) => !p.flags.has(id) && !(/^(t6|t7|sp5|fh)$/.test(id) && p.flags.has("cf"))).map(([quest, text]) => ({ quest, text })),
-];
-export const canPost = (p) => unfinished(p).length === 0;
+  const [quest, text] = BEFORE.find(([id]) => !p.flags.has(id) && !(p.flags.has("cf") && id !== "bl"));
+  return { quest, text };
+};

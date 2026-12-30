@@ -296,7 +296,6 @@ const ask = (text, npc, flag, scene) => ({ text, at: { npc, ...(scene && { scene
 const step = (text, scene, x, y, flag) => ({ text, at: { scene, x, y }, done: f(flag) });
 const phase = (n) => (p) => part(p) > n || part(p) === 0;
 export const MOMENTS = ["cook", "nenek", "fisher", "courier", "nurse", "guard", "photographer", "driver", "student", "barista", "archivist", "keeper", "rider"];
-const HERE = { barista: "warung", student: "warung", archivist: "archive", keeper: "hill", rider: "crossroad" };
 
 // Whoever has to be fetched when the lamps go, and where they are.
 export const FETCH = [
@@ -368,26 +367,31 @@ export const chapters = [
     brief: "“Come and sit down afterwards,” she said. She didn’t say after what.",
     steps: [{ text: "Sit down at her table", at: { scene: "mill", x: 480, y: 290 }, done: f("cf") }],
   },
+  {
+    id: "bl", title: "Before the box", from: "Theresa",
+    open: f("cf"),
+    brief: "“Tell them first,” she said. “It’s their supper as well.”",
+    steps: [{ text: "Sit down at the satay stall, and say it", at: { scene: "street", x: 880, y: 330 }, done: either("bl", "posted") }],
+  },
 ].map((q) => ({ ...q, chain: true }));
 
 export const last = {
   id: "fri", kind: "main", title: "Friday",
+  // It stays on his list after it has stopped being Friday.
+  titled: (p) => (Number(p.vars?.slept) > 0 ? "Afterwards" : null),
   brief: "The letter’s in. It’s 2:15, and then it’ll be later.",
   open: (p) => part(p) > 0,
   steps: [
     { text: "Eat. She’s back.", at: { scene: "street", x: 896, y: 400 }, done: phase(1) },
     { text: "Give Ciri the key to the bike", at: { npc: "ciri", scene: "street" }, done: phase(2) },
     { text: "Sit down next to Ciri", at: { npc: "ciri", scene: "hill" }, done: phase(3) },
+    // Nobody counts them, and nothing says where they are.
+    { text: "It’s getting light. They’re going home", at: { say: "Everybody’s out this morning. I’ll walk down the street." }, done: phase(4) },
     {
-      text: "Be there while they finish things. Then sit down outside my house",
-      at: (p) => {
-        const next = MOMENTS.find((id) => !p.flags.has(`fri-${id}`));
-        return next ? { npc: next, scene: HERE[next] || "street" } : { scene: "street", x: 446, y: 226 };
-      },
-      count: (p) => [MOMENTS.filter((id) => p.flags.has(`fri-${id}`)).length, MOMENTS.length],
-      done: phase(4),
+      text: "Go home",
+      at: (p) => ({ scene: "home", ...(p.flags.has("sv-tv") && !p.flags.has("sv-books") ? { x: 44, y: 126 } : { x: 172, y: 306 }) }),
+      done: phase(5),
     },
-    { text: "Go home. She’s waiting", at: { scene: "home", x: 206, y: 290 }, done: phase(5) },
     // Nothing leads him to bed.
     { text: "It’s quiet", at: { say: "Nothing on the list. ... I could sit down on the bed for a minute." }, done: phase(6) },
     { text: "Switch the console on", at: { scene: "home", x: 172, y: 302 }, done: f("eaten") },

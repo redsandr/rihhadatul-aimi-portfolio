@@ -3,6 +3,7 @@
 import { limb } from "./hands.js";
 import { ride } from "./town/ride.js";
 import { SLEEVES, bread, cups, photo, pushing, screen, sleeved } from "./closeups.js";
+import { nights } from "./malam.js";
 import { COAT, CRACK, H, W, WARM, clamp, clock, clockFace, during, ease, glow, rain, shade } from "./drawing.js";
 import { place, reel, voiceOf } from "./place.js";
 
@@ -176,12 +177,11 @@ const quietTalk = film("Two cups", { end: "Drink it while it’s hot", music: "t
 // ----------------------------------------------------------- the seventh claim
 const seventh = {
   title: "The seventh claim",
-  skip: "Skip to this evening",
+  skip: "Skip until I’m home",
   end: "2:15",
   music: "theresa",
   shots(art) {
     // Only him and the box. Everybody who got him here is asleep, or working.
-    const f = art.flags;
     const alone = (b, k, t, a) => {
       const s = a.step;
       const force = s === 2 ? 0.98 * (1 - during(t, 0, 1.6)) : s === 3 ? 0.5 : s === 4 ? 0.5 + a.force * 0.48 : s > 4 ? 1 : a.force;
@@ -193,7 +193,7 @@ const seventh = {
       > There’s a seventh. I never wrote it down.
       ~ paper
       (I’m ready.)
-      @hold Hold to post it|3|0.98
+      @hold Push it in|3|0.98
       = 2
       ~ clock
       (2:15. My hand shook. 2:14.)
@@ -201,12 +201,10 @@ const seventh = {
       > I know how to push. I’ve had a lot of practice.
       @quiet 2.4
       (Across the road the cook turned a stick. He didn’t look up. He’s had one on the side, keeping warm, since ten.)
-      ${f.has("cf") ? "(“It’s quiet when you all go home,” I’d said. And she’d moved her cup.)" : "(Nobody ever asked if I was ready. They asked if I’d eaten.)"}
-      ? I have, tonight. => > ... I have, tonight.
-      ? Not yet. After this. => > Not yet. After this.
+      (“It’s quiet when you all go home,” I’d said. And she’d moved her cup.)
+      > ... It isn’t the pushing. I’m still holding on to it.
       = 4
-      (So I stopped pushing. I only opened my hand.)
-      @hold Let go|2.2
+      @drop Hold the letter|1.6|Let go
       = 5
       ~ stamp
       @quiet 1.6`),
@@ -245,7 +243,7 @@ const sticks = (b, art) => {
   row(66, 172, Math.min(10, Math.floor((art.rival || 0) * 10)), "CIRI");
   row(166, 172, Math.min(10, art.count), "SEBAS");
 };
-const ten = film("Ten for the lady", { skip: "Skip to this evening", end: "Wipe your hands", music: "warung" },
+const ten = film("Ten for the lady", { skip: "Skip until I’m home", end: "Wipe your hands", music: "warung" },
   reel(stall(), `
     ~ sizzle
     cook: [excited] TEN FOR THE LADY!
@@ -360,7 +358,7 @@ const bikeRide = at((art, t) => {
     },
   };
 });
-const ironHorse = film("Iron horse", { skip: "Skip to this evening", end: "Up the hill", music: "ciri" },
+const ironHorse = film("Iron horse", { skip: "Skip until I’m home", end: "Up the hill", music: "ciri" },
   reel(bikeRide, `
     ~ jingle
     > It’s got oil in it. I checked. It’s got petrol in it. I checked twice.
@@ -446,7 +444,7 @@ const hill = (b, k, t, art) => {
   }
   shade(b, up < 0.4 ? "20,24,60" : "255,190,130", up < 0.4 ? 0.3 - up * 0.6 : 0.06);
 };
-const sunrise = film("The first sun", { skip: "Skip to this evening", end: "Put the camera on the fence", music: "ciri" },
+const sunrise = film("The first sun", { skip: "Skip until I’m home", end: "Put the camera on the fence", music: "ciri" },
   reel(hill, `
     ciri: [calm] Does it always take this long?
     > I don’t know. I’m usually asleep. Or I’m not, and I’m looking at a screen.
@@ -489,7 +487,7 @@ const camera = (b, k, t, art) => {
   for (const [x, y, dx, dy] of [[78, 20, 1, 1], [242, 20, -1, 1], [78, 160, 1, -1], [242, 160, -1, -1]]) b.r(dx > 0 ? x : x - 14, y, 14, 1, "#fffaf0").r(x, dy > 0 ? y : y - 14, 1, 14, "#fffaf0");
   if (art.step) b.text(String(left), 160, 22, 26, "#fffaf0");
 };
-const tenSec = film("Ten seconds", { skip: "Skip to this evening", end: "Keep it", music: "ciri" },
+const tenSec = film("Ten seconds", { skip: "Skip until I’m home", end: "Keep it", music: "ciri" },
   reel(camera, `
     (It’s borrowed. It has a timer. Ten seconds, and one picture left on the roll.)
     ciri: [worried] What do I do with my face?
@@ -530,7 +528,7 @@ const road = at((art, t) => {
     ],
   };
 });
-const bye = film("So take it", { skip: "Skip to this evening", end: "Ride home", music: "ciri" },
+const bye = film("So take it", { skip: "Skip until I’m home", end: "Ride home", music: "ciri" },
   reel(road, `
     > This is yours.
     ciri: [calm] I said I’d be back for it.
@@ -663,7 +661,7 @@ const moments = {
     guard: [warm] It’s the street. It’s everyone. I wanted to get it down while they were all still standing in it.
     guard: [worried] I can’t decide on your roof.
     ? Red. => guard: [happy] Red! Yes! Terrible for a disguise!
-    ? Yellow, like the window. => guard: [warm] Like the window. ... Eleven nights I walked past that window. Yes.
+    ? Yellow, like the window. => guard: [warm] Like the window. ... All those nights I walked past that window. Yes.
     ? Blue. It was night. => guard: [calm] Blue. So you can see what the lamp was for.
     guard: [warm] There. All present. I’ve counted.`),
   fisher: moment("The knot", (b, k, t, art) => at({ ...near("street", 330, 394, [{ id: "fisher", x: 308, y: 413, face: "down", mood: "calm" }, { id: "sebas", x: 350, y: 414, face: "left" }]), over: (q, tt) => {
@@ -778,118 +776,6 @@ const moments = {
     barista: [laughing] That’s the first correct thing anybody’s said at that table.`),
 };
 
-// --------------------------------------------------------- the guests go home
-const porch = (cast, more) => at((art, t) => ({ at: ["street", 500, 212], zoom: 2, hour: "day", cast: typeof cast === "function" ? cast(art, t) : cast, ...more }));
-const stairs = (cast) => at((art, t) => ({ at: ["street", 1410, 196], zoom: 2, hour: "day", cast: cast(art, t) }));
-const goodbyes = film("Everybody goes home", { skip: "Skip to this evening", end: "One left", music: "morning" },
-  // Somebody who was still looking for a door when the letter went in.
-  (art) => (has(art, "ciri-met") && !has(art, "r6") ? reel(at({ at: ["street", 884, 362], zoom: 2, hour: "day", cast: [{ id: "cook", x: 850, y: 404, mood: "sad" }, { id: "sebas", x: 942, y: 402, face: "left" }] }), `
-    (There’s nobody in Ciri’s seat. There’s a clean plate, ten sticks in a row, and a napkin with terrible handwriting on it.)
-    cook: [sad] She ran past at sunrise. She said she’d seen a door, and it was closing, and could I read?
-    (“It’s light. There’s a door in it. I’ll be quick. I’m never quick. Keep my seat. C.”)
-    cook: [warm] I’m keeping it.`) : []),
-  only("case-flat", (art) => reel(stairs((a, t) => (a.step < 2
-    ? [{ id: "ashley", x: 1384, y: 214, sit: true, mood: "calm" }, { id: "andrew", x: 1420, y: 214, sit: true, mood: "calm" }]
-    : [{ id: "andrew", x: 1420, y: 224, face: "left", to: [1330, 262], from: art.went ??= t, sec: 5 }, { id: "ashley", x: 1440, y: 224, face: "left", to: [1352, 264], from: art.went, sec: 5 }])), `
-    (The tape’s off 302. The door’s been open all night, and nothing came in but a moth.)
-    ashley: [calm] Last peach. Halves?
-    andrew: [calm] You licked it.
-    ashley: [smug] I licked MY half.
-    @quiet 2
-    ashley: [sad] You could go anywhere now, Andy.
-    andrew: [calm] I know. I looked at a map and everything.
-    ashley: [worried] ... And?
-    andrew: [warm] And it’s got two seats. Get your coat.
-    (She let go of his sleeve. He held his hand out.)
-    andrew: [shy] Don’t be weird about it.
-    ashley: [excited] I’m going to be SO weird about it!
-    = 2
-    (They walked into the morning, and not back inside. At the corner she turned round and stuck her tongue out at a door.)`)),
-  only("guts-met", (art) => reel(at({ at: ["street", 392, 382], zoom: 2, hour: "day", cast: [{ id: "guts", x: 392, y: 412, sit: true, mood: "tired" }, { id: "sebas", x: 448, y: 414, face: "left" }] }), `
-    (He woke up on Nenek’s bench with the sun on his face. He didn’t reach for it. The sword, I mean.)
-    guts: What’s that?
-    > Morning.
-    @quiet 3
-    guts: ... Never seen a night do that.
-    ${has(art, "gs") ? "(There was a form under the edge of his cloak, stamped, and folded very small. GUEST. He’d kept it dry.)" : ""}
-    (Lyusha had slept on the blade. He moved her with two fingers, as if she were the sharp thing.)
-    ? Sit a bit longer. => guts: ... Yeah. All right. A bit.
-    ? Breakfast? => guts: ... You people and your food.
-    (He left the sticks in a neat row. I went home and closed the book, with a bookmark in it. So he’d be able to stay there.)`)),
-  only("tenma-met", (art) => reel(at({ at: ["street", 940, 214], zoom: 2, hour: "day", cast: [{ id: "tenma", x: 922, y: 244, face: "right", mood: "worried" }, { id: "nurse", x: 966, y: 244, face: "left", mood: "angry" }, { id: "sebas", x: 880, y: 250, face: "right" }] }), `
-    (He already had his coat on. He nearly got past her.)
-    nurse: [angry] No. You don’t get to leave before I’ve said it.
-    tenma: [worried] There’s really no need to...
-    nurse: [warm] Thank you.
-    @quiet 3
-    (He didn’t know where to put his hands.)
-    ${has(art, "tp") ? `> Here. You said, until you know.
-    (Ginger. A drawing of a man with very long hair. A card with a footnote.)
-    tenma: [sad] I haven’t found him yet.
-    > I know. They’ll keep. They’re only heavy if you leave them behind.
-    (He took all three. It turns out that’s what hands are for.)` : ""}
-    tenma: [shy] ... You’re welcome.
-    (Then he took mine for a second, and turned it over.)
-    tenma: [warm] Steady. Good.
-    (At home I closed the other book. The bookmark’s a receipt. It’s one of mine.)`)),
-  only("case-dungeon", reel(porch([{ id: "cahara", x: 470, y: 250, mood: "smug" }, { id: "sebas", x: 524, y: 250, mood: "calm" }]), `
-    cahara: [smug] Lend me the coin. One throw, for who goes first. Heads, me.
-    ~ tap
-    > Heads.
-    cahara: [shy] ... It’s always heads. I told you this was the honest one. It’s got two of them. I’ve been asking a coin with one answer.
-    > What was the question?
-    cahara: [calm] Whether to go up some stairs and say a thing to somebody. I kept getting “go”. So I kept throwing.
-    ? Go. => cahara: [laughing] See? Even without the coin.
-    ? What’s the thing? => cahara: [shy] “I’m back.” That’s it. Two words. I robbed three countries to avoid them.
-    (He emptied his pockets on my step. Eleven spoons, a hub cap, a stamp. Everything he’d borrowed.)
-    > This one isn’t anybody’s.
-    cahara: [warm] No. That one’s a present.`)),
-  only("case-fran", reel(porch([{ id: "fran", x: 474, y: 250, mood: "happy" }, { id: "sebas", x: 524, y: 250, mood: "warm" }]), `
-    fran: [happy] I drew you the ward! It’s got a door in it.
-    > The door’s open.
-    fran: [calm] It was always open. I asked Mister Midnight. He said he was waiting for me to notice.
-    fran: [curious] Will you count things, when we’re gone?
-    ? A bit. At first. => fran: [warm] Start with the nice ones, then. That’s what I did.
-    ? I’ll try not to. => fran: [happy] You can count this! One bell! Finished!
-    (She went down the street without looking at the tiles. She jumped over one crack, remembered she didn’t have to, and laughed.)`)),
-  (art) => {
-    const seb = has(art, "w1");
-    if (!has(art, "seb-met")) return reel(porch([{ id: "sebas", x: 446, y: 219, sit: true, above: 3, mood: "sad" }]), `
-    (Everybody said congratulations.)
-    (I sat and counted the chairs. There were eleven taken. Whoever holds the door goes in last.)`);
-    const two = porch((a, t) => [{ id: "sebas", x: 432, y: 219, sit: true, above: 3, mood: "sad" }, a.step < 5 && { id: "sebastian", x: 466, y: 219, sit: true, above: 3, mood: "tired" }]);
-    return [
-      ...reel(two, `
-    (He didn’t sit across from me. He sat next to me, and looked where I was looking.)
-    sebastian: [calm] Everybody’s telling you congratulations.
-    > It’s nice of them.
-    @quiet 2.6
-    sebastian: [calm] You’re counting the chairs.
-    > ... Eleven. There were eleven taken.
-    sebastian: [sad] I did that. My kitchen. Three chairs. I counted them every night, like one of them would change its mind.
-    > Does it stop?
-    sebastian: [tired] No. You get to where you can pull one out and sit in it.
-    > I posted the letter. I did the right thing. Why does it feel like I’m the one who sent them away?
-    sebastian: [calm] Because you held the door. Whoever holds the door goes in last, kid.
-    sebastian: [warm] That isn’t a punishment. Somebody’s got to see everyone out.
-    ? Say it. => > I’m going to miss them so much.
-    ? Say nothing. => sebastian: [warm] ... I know. Me too.
-    @quiet 3
-    sebastian: [calm] One left. The mill. Don’t be clever with her. Just ask her the thing.`),
-      ...(seb ? reel(counterDay, `
-    ~ ring
-    (The phone in the warung rang again. This time it didn’t stop.)
-    sebastian: [warm] That’s for me.
-    (He gave me his lighter. It’s empty. “So one of us quits,” he said.)
-    sebastian: [calm] Sebastian.
-    > Sebastian.
-    ~ click
-    sebastian: [happy] Hey, sweetheart. ... Yeah. No, I’m on my way. Is there any left?`) : []),
-    ];
-  },
-);
-const counterDay = at({ at: ["warung", 200, 130], zoom: 2, hour: "day", cast: [{ id: "sebastian", x: 206, y: 146, face: "right", mood: "warm" }, { id: "sebas", x: 256, y: 156, face: "left", mood: "sad" }, { id: "barista", x: 110, y: 160, mood: "warm" }] });
-
 // ------------------------------------------------------------------ I know
 const home = at((art) => ({ at: ["home", 206, 262], zoom: 2, hour: "room", cast: [{ id: "theresa", x: 236, y: 286, face: art.step > 1 ? "left" : "down", mood: "calm" }, { id: "sebas", x: 196, y: 286, face: art.step > 1 ? "right" : "down", mood: "shy" }] }));
 const loaf = (b, k, t, art) => {
@@ -921,11 +807,11 @@ const hug = (b, k, t, art) => {
   glow(b, 40, 120, 170, CRACK, 0.12 + during(t, 4, 12) * 0.3);
 };
 const iKnow = film("I know", { skip: "Skip to the quiet part", end: "Turn round", music: "theresa" },
-  reel(home, `
-    theresa: [warm] I brought the last one. It’s a bit flat. I was looking out of the window.
+  (art) => reel(home, `
+    theresa: [shy] I was looking out of the window, and I forgot about it. There was a sun in the window.
     > Theresa. Have YOU eaten?
     @quiet 5.5
-    theresa: [sad] ... Eleven nights. Nobody’s ever asked me that back.`),
+    theresa: [sad] ... ${nights(art.vars)} nights. Nobody’s ever asked me that back.`),
   (art) => {
     const s = reel(loaf, `
     (It was still warm in the middle.)
@@ -940,8 +826,10 @@ const iKnow = film("I know", { skip: "Skip to the quiet part", end: "Turn round"
   },
   reel(home, `
     = 2
-    theresa: [calm] It’ll be morning there, too. I’ve never seen what’s after that night. I’ve only ever had the one.
-    ? What will you do? => theresa: [warm] Bake. And then, I don’t know. Isn’t that something? I don’t know.
+    theresa: [calm] It’ll be morning there, too. I’ve had mornings. I’ve never had one where you don’t come through after.
+    > Henry’ll be back by noon.
+    theresa: [laughing] Wanting breakfast. At NOON.
+    ? What will you do? => theresa: [warm] Bake him his breakfast. And then I don’t know. Isn’t that something? I don’t know.
     ? Are you afraid? => theresa: [calm] Yes. I’ve got something to carry, though.
     theresa: [shy] Come here, then. Before I think of something to wash up.`),
   reel(hug, `
@@ -963,7 +851,7 @@ const iKnow = film("I know", { skip: "Skip to the quiet part", end: "Turn round"
     @quiet 3
     = 1
     ~ save
-    (It said PAUSED for eleven nights. I’d stopped seeing it.)`),
+    (It had said PAUSED for so long that I’d stopped seeing it.)`),
 );
 
 // ----------------------------------------------------------------- the end
@@ -1024,7 +912,6 @@ export const endings = {
   sunrise,
   tensec: tenSec,
   bye,
-  goodbyes,
   iknow: iKnow,
   asleep: nightfall,
   credits,

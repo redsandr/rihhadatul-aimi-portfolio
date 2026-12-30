@@ -39,15 +39,16 @@ function* returns(t) {
   if (!on(t, "tr-back")) return;
   t.on.sound("tap");
 }
-const SEAT = CHAIRS[4];
+// Asked for when he sits down: this file and the lane read each other.
+const seat = () => CHAIRS[4];
 function* finishes(t) {
   const { me } = t;
   const nenek = find(t, "nenek");
   me.face = t.toward(me, nenek);
   yield* gives(t, me, nenek, rantang);
   yield* asks(t, nenek, back(given(t)));
-  yield t.goes(me, SEAT[0], SEAT[1] + 14, 62);
-  t.sit(SEAT[0], SEAT[1] + 3, "front", "sate", SEAT[1] + 4);
+  yield t.goes(me, seat()[0], seat()[1] + 14, 62);
+  t.sit(seat()[0], seat()[1] + 3, "front", "sate", seat()[1] + 4);
   Object.assign(me, { eaten: 0, bite: 1.8 });
   t.look = { x: 162, y: 200 };
   yield 3.4;

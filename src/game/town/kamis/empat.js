@@ -47,7 +47,7 @@ const LINES = {
   ],
 };
 
-export function four(t, { after = false } = {}) {
+export function four(t, { saved = false, after = saved } = {}) {
   const s = { stage: after ? "back" : "wall", c: 0, at: null, off: ["mill"], tosses: 0, coin: null, blow: null, blows: 0, bits: [], x: 60, step: 0, laps: 0, time: 0, hush: 0 };
   const go = (stage) => Object.assign(s, { stage, c: 0 });
   const view = canvas(GW, GH);
@@ -137,12 +137,12 @@ export function four(t, { after = false } = {}) {
     // A profile, worn down by thumbs.
     v.ell(x - 1, y - 2, 6, 7, "#f7dc94").r(x + 5, y - 3, 2, 3, "#f7dc94").r(x + 4, y + 1, 2, 2, "#f7dc94").spans(x - 1, y + 6, [7, 9, 13, 15], "#f7dc94").r(x + 2, y - 4, 2, 1, "#8a6230").r(x - 7, y - 7, 9, 2, "#8a6230").r(x - 8, y - 5, 3, 6, "#8a6230");
   }
-  const paused = (x, y, w, h) => {
+  const paused = (x, y, w, h, word) => {
     f.globalAlpha = 0.34;
     v.r(x, y, w, h, "#141020");
     f.globalAlpha = 1;
     const [cx, cy] = [x + w - 27, y + h - 16];
-    v.r(cx - 24, cy, 48, 14, LINE).r(cx - 23, cy + 1, 46, 12, "#e9e6ee").r(cx - 22, cy + 2, 44, 10, "#141020").text("PAUSED", cx, cy, 13, "#e9e6ee");
+    v.r(cx - 24, cy, 48, 14, LINE).r(cx - 23, cy + 1, 46, 12, "#e9e6ee").r(cx - 22, cy + 2, 44, 10, "#141020").text(word, cx, cy, 13, "#e9e6ee");
   };
   const say = (list, n) => (it.say = list[Math.min(n, list.length - 1)]);
   const toss = () => {
@@ -236,7 +236,7 @@ export function four(t, { after = false } = {}) {
       else if (s.stage === "back" && s.c > 1.9) go("look");
       else if (s.stage === "look") {
         const seen = edge && inside(hand, GX, GY, CW, CH);
-        if (!s.told && ((seen && s.c > 1.5) || s.c > 9)) (s.told = s.c), (it.say = "... Did I leave it like that?");
+        if (!s.told && ((seen && s.c > 1.5) || s.c > 9)) (s.told = s.c), (it.say = saved ? "That one still says PAUSED. She’s got her back to me." : "... Did I leave it like that?");
         if (s.told && s.c > s.told + 5) it.over = "seen";
       }
     },
@@ -255,7 +255,7 @@ export function four(t, { after = false } = {}) {
       } else
         for (const q of GAMES) {
           draws[q.id](q.small, q.x, q.y, CW, CH);
-          if (stopped(q.id)) paused(q.x, q.y, CW, CH);
+          if (stopped(q.id)) paused(q.x, q.y, CW, CH, saved && q.id !== "mill" ? "SAVED" : "PAUSED");
         }
       f.globalAlpha = 0.16;
       for (let y = 0; y < GH; y += 2) v.r(0, y, GW, 1, "#0d0b13");

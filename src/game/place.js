@@ -188,6 +188,7 @@ export function place(b, art, set, t, voice) {
 //   (text)                nobody says it         ~ sound    plays with the next line
 //   ? label => reply      a choice               @hold label|seconds|cap
 //   @tap label|n|rival seconds                   @quiet seconds
+//   @drop label|seconds|label                    held, and then let go of
 //   = n                   the picture moves on to its step n
 export function reel(draw, text) {
   const shots = [];
@@ -207,6 +208,7 @@ export function reel(draw, text) {
       const [label, n, cap] = rest.split("|");
       const last = shots[shots.length - 1];
       if (kind === "quiet") shots.push({ scene: draw, draw, step, sec: Number(label), mute: true, say: "", sound });
+      else if (kind === "drop") last.drop = { label, n: Number(n), then: cap };
       else last[kind] = { label, n: Number(n), cap: Number(cap) || 0 };
       if (kind === "quiet") sound = null;
     } else {

@@ -35,6 +35,7 @@ const KNOWS = {
   sp4: (p) => p.flags.has("kn"),
   sp5: (p) => p.flags.has("fh"),
   cf: (p) => p.flags.has("sp5"),
+  bl: (p) => p.flags.has("cf"),
   receipts: (p) => p.receipts.size > 0,
   // His own promise, and his own motorbike.
   wk: () => true,
@@ -83,7 +84,7 @@ export const spots = (around, p) =>
     : [];
 
 // The thread everything hangs on, for an evening with nothing in the notes.
-const THREAD = ["ciri", "w1", "sp2", "tins", "warm", "sp3", "eve", "sp4", "t6", "sk", "t7", "w2", "t5", "fh", "sp5", "cf"];
+const THREAD = ["ciri", "w1", "sp2", "tins", "warm", "sp3", "eve", "sp4", "t6", "sk", "t7", "w2", "t5", "fh", "sp5", "cf", "bl"];
 const STORY = new Set([...THREAD, "t1", "buku", "t3", "t4", "t5", "t6", "t7", "r1", "r2", "r3", "r4", "r5", "wt", "r6"]);
 export function wander(p) {
   if (!p.flags.has("pro") || alone(p) || [...noted(p), ...noticed(p).map((n) => n.q)].some((q) => STORY.has(q.id))) return null;
@@ -106,7 +107,7 @@ export const awaited = (p) =>
 // What an errand is called in his notes. Until it has begun, only what he could
 // know about it.
 const early = (q, p) => (q.before && !taken(q, p) ? q.before : null);
-export const titleOf = (q, p) => early(q, p)?.title || q.title;
+export const titleOf = (q, p) => early(q, p)?.title || q.titled?.(p) || q.title;
 export const fromOf = (q, p) => (early(q, p) ? null : q.from);
 export const lineOf = (q, p, step) => early(q, p)?.step || step.text;
 export const briefOf = (q, p) => early(q, p)?.brief || (typeof q.brief === "function" ? q.brief(p) : q.brief);

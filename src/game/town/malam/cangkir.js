@@ -180,7 +180,14 @@ export function* two(t) {
   const film = t.shows("quiet");
   yield film.done;
   yield 2.6;
-  yield t.says(her, "Sleep first. It’ll still be tonight when you wake up.", "warm");
+  yield t.says(her, "Tell them first. Before the box.", "calm");
+  yield 0.8;
+  yield t.says(me, "Tell them what?");
+  yield t.says(her, "That it ends. It’s their supper as well.", "calm");
+  yield 1.8;
+  yield t.says(me, "Ciri told me first. When she went. ... I had something to hold on to, afterwards.");
+  yield 1.2;
+  yield t.says(her, "There you are, then. And have a sleep, before or after. It’ll still be tonight.", "warm");
   yield 1;
   s.letter = false;
   t.on.sound("paper");

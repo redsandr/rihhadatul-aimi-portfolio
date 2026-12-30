@@ -116,6 +116,13 @@ const dims = (t, to, sec) => (dt) => {
 export function* sleeps(t) {
   const first = quiet(t);
   const n = first ? 2 : nightOf(t.flags);
+  yield* nightIn(t, first);
+  t.on.flag(wakes(n));
+  yield 0.3;
+  if (WAKING[n]) yield t.says(t.me, WAKING[n]);
+}
+// Down, dark, and up again.
+export function* nightIn(t, first = false) {
   const s = t.scene.state;
   const c = on(t, "s-cat") ? mine(t) : null;
   // The first night she stays where she is.
@@ -136,9 +143,6 @@ export function* sleeps(t) {
   yield 1;
   yield* rises(t, s, bed, { alone: first || !c });
   if (c) lets(t);
-  t.on.flag(wakes(n));
-  yield 0.3;
-  if (WAKING[n]) yield t.says(t.me, WAKING[n]);
 }
 const late = (t) => !Number(t.vars.fri) && !t.company() && !t.trip && !t.night;
 

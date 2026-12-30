@@ -1578,7 +1578,7 @@ export const ambient = {
   street: [
     said(
       `cook: Ten for the lady, twenty for the bike!\ndriver: Extra sauce on mine!\ncook: Extra sauce is extra respect.`,
-      has("r1"),
+      but("r1", "r6"),
     ),
     said(
       `courier: Parcel for the archive?\nnurse: It's shut, try the window.\ncourier: I tried the window. It hissed.`,
