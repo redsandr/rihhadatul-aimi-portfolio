@@ -13,6 +13,7 @@
 //   over             set this, and it's finished: the play gets it back
 //   press(code)      a letter was typed; with it, only the arrows move the hand
 //   world: true      no sheet: it happens in the room, `hand` is in the room too
+//   auto             how it ends for the player that plays by itself in the test room
 import { canvas } from "./brush.js";
 
 export const W = 220;

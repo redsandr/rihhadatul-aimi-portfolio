@@ -3,6 +3,8 @@
 import { laid, SONG } from "../supper.js";
 import { isMet } from "../bonds.js";
 import { pays, reads, sits, SPOTS } from "./surat.js";
+import { breaks } from "./malam/cangkir.js";
+import { passes } from "./malam/kursi.js";
 
 const on = (t, f) => t.flags.has(f);
 const all = (walks) => {
@@ -27,7 +29,7 @@ const CAST = {
 const HERE = { ashley: "case-flat", andrew: "case-flat", fran: "fr", guts: "guts-fed", tenma: "tenma-met", sebastian: "seb-met" };
 const comes = (t, id, must) => must.includes(id) || (HERE[id] ? on(t, HERE[id]) || (/^(ashley|andrew)$/.test(id) && on(t, "tape-off")) : isMet(id, t.flags));
 // Anybody with something to say in the talk has to be sitting there.
-const SAYS = { sp3: ["ciri", "nurse", "nenek", "sebastian", "fisher", "ashley", "andrew", "student", "courier"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "ashley"], sp6: ["nenek", "courier", "fisher"] };
+const SAYS = { sp3: ["ciri", "nurse", "nenek", "sebastian", "fisher", "ashley", "andrew", "student", "courier"], sp4: ["nenek", "courier", "guard"], sp5: ["theresa", "nenek", "sebastian", "courier"], sp6: ["nenek", "courier", "fisher"] };
 
 // Four lines of eight. It's in G, and it doesn't hurry.
 const TUNE = [
@@ -165,12 +167,26 @@ export function supper(id) {
     });
     yield all([...walks, t.goes(t.me, CHAIR.x, CHAIR.y, 92)]);
     t.sit(MINE[0], MINE[1], "front");
-    if (id !== "sp6") for (const p of Object.values(crowd)) if (p.sit) p.eat = "sate";
+    const eats = () => {
+      for (const p of Object.values(crowd)) if (p.sit) p.eat = "sate";
+    };
+    if (!/^sp[456]$/.test(id)) eats();
     t.look = { x: 862, y: 392 };
     t.on.sound("sit");
     t.on.flag(`${id}-on`);
     if (id === "sp3") yield* sits(t, { cook, ...crowd });
     yield id === "sp6" || id === "sp4" ? 2.4 : 0.9;
+    if (id === "sp4") {
+      yield* passes(t);
+      eats();
+      yield 1.4;
+    }
+    if (id === "sp5") {
+      yield t.says(crowd.theresa, "I’ve only got the one knife, and I’ve left it at home. Would you?", "shy");
+      yield* breaks(t);
+      eats();
+      yield 1.2;
+    }
     yield t.hears("cook");
     yield () => !t.held;
     if (on(t, id)) {
@@ -246,6 +262,8 @@ const SINGS = {
     yield 1.8;
     t.think("She was looking at my pocket.");
     yield 2.6;
+    yield t.says(theresa, "Come and sit down afterwards. At mine. I’ll put two cups out.", "warm");
+    yield 1.4;
   },
   *sp6(t, cook, { nenek }) {
     yield* sing(t, cook, "cook", [0, 1, 2, 3], 1.25);

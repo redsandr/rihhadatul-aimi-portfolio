@@ -116,14 +116,16 @@ export function tucked(t, s) {
 export function* blinks(bed, list) {
   for (const [shut, sec] of list) (bed.shut = shut), yield sec;
 }
-export function* lies(t, s) {
+// `alone`: she has something else to do, or somewhere else to look.
+export function* lies(t, s, { alone = false } = {}) {
   const { me } = t;
   const c = cat(t);
   yield t.goes(me, 424, 262, 64);
   t.sit(EDGE.x, EDGE.y, "left", null, 293);
   yield 0.8;
-  t.on.sound("switch");
+  if (!s.off) t.on.sound("switch");
   s.on = false;
+  s.off = true;
   yield 1;
   t.stand();
   const bed = beds(t, { shut: false, mood: "calm", pull: 0, grip: true });
@@ -134,13 +136,14 @@ export function* lies(t, s) {
   let k = 0;
   yield (dt) => ((k = Math.min(1, k + dt / 1.2)), (bed.pull = k * k * (3 - 2 * k)), k >= 1);
   bed.grip = false;
+  if (alone) return bed;
   yield* walks(t, 443, 315, 80);
   yield* hops(t, 458, 282, { high: 17, over: 30 });
   t.on.sound("springs");
   Object.assign(c, CURLED);
   return bed;
 }
-export function* rises(t, s, bed) {
+export function* rises(t, s, bed, { alone = false } = {}) {
   const { me } = t;
   const c = cat(t);
   bed.shut = false;
@@ -155,7 +158,9 @@ export function* rises(t, s, bed) {
   yield t.goes(me, 424, 264, 60);
   t.on.sound("switch");
   s.on = true;
+  s.off = false;
   yield 0.6;
+  if (alone) return;
   c.curl = 0;
   deed(c, "stretch");
   yield 1;

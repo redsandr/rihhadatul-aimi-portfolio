@@ -399,7 +399,7 @@ export function hand(b, pose, x, y, { skin = "his", cloth = "his", tip, ...how }
   const key = JSON.stringify([pose, skin, cloth, how]);
   let c = kept.get(key);
   if (!c) {
-    c = print(pixels(pose, how), [...SKINS[skin], ...(CLOTHS[cloth] || cloth).flat()]);
+    c = print(pixels(pose, how), [...(SKINS[skin] || skin), ...(CLOTHS[cloth] || cloth).flat()]);
     if (kept.size > 90) kept.delete(kept.keys().next().value);
     kept.set(key, c);
   }

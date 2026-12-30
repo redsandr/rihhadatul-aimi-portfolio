@@ -1,10 +1,13 @@
 // The longer arcs: what happens between the big evenings. Same small language
 // as talk.js, and everything here is written for this game.
+import { open, unless } from "./malam.js";
+
 const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
 const but = (yes, no) => (k) => [yes].flat().every((id) => k.flags.has(id)) && !k.flags.has(no);
 const part = (k) => Number(k.vars?.fri) || 0;
 const and = (...fs) => (k) => fs.every((f) => f(k));
 const no = (id) => (k) => !k.flags.has(id);
+const night = (n) => (k) => open(n, k.flags);
 // She is standing next to him right now, or she was here and isn't tonight.
 const beside = (k) => k.pal === "theresa";
 const lately = (k) => k.flags.has("th-town") && k.pal !== "theresa" && k.vars?.with !== "theresa" && !part(k);
@@ -83,31 +86,29 @@ export const arcs = {
   sebastian: {
     key: [
       [
-        and(has("w1-out"), has("t6"), no("sk-on"), no("w2")),
+        and(has("w1-out"), night(4), no("sk-on"), no("w2")),
         `[calm] Kid. You notice things for a living. Walk me through something.
         > Go on.
-        [curious] Coffee place, I hear it. Archive, I hear it again. Eleven nights in a row, some guy in a hood stands at that mailbox. Doesn’t post anything. Goes away.
+        [curious] I hear it in the coffee place. I hear it at the grill. Eleven nights in a row, some guy in a hood stands at that mailbox. Doesn’t post anything. Goes away.
         > People do all kinds of things at night.
         [smug] That’s what people say when they’ve got a theory.
         ? Maybe he likes mailboxes. => [calm] Nobody likes mailboxes.
         ? Maybe he’s shy. => [curious] ... Shy. Huh. Of a slot.
         [calm] He isn’t a threat. I know what a threat stands like. This one stands like a guy outside a hospital room.
         > And you want me to find him.
-        [calm] I want you to look at three things and tell me what you see. The box itself. The book in the archive. And whatever’s hanging by your own front door.
-        > My front door? Why?
+        [calm] I want two things. Where he stands. And one person who’s seen him. Then I’ll draw him, and we’ll see who it is.
+        > You draw?
         + sk-on
-        [calm] Because it’s got a good view of the mailbox. That’s all. That’s the only reason.`,
+        [calm] Badly. That’s why I need a witness.`,
       ],
       [
         and(has("sk-1", "sk-2", "sk-3", "sk-draw"), no("sk")),
-        `[calm] Okay. We’ve got a face. Put it in your pocket. What else have you got?
-        > Fingermarks on the slot. On the outside. None of them go in.
+        `[calm] So. You took my drawing for a walk. What have you got?
+        > Two worn places in front of the box. He stands with his feet together.
         [calm] Somebody who gets that far. Okay.
-        > The book in the archive’s got the same hand eleven times. Blue ink.
-        [curious] What colour’s your pen, kid?
-        > ... Lots of people have blue.
-        [calm] Sure. And by the door?
-        > My other coat. The one with the hood. It’s wet.
+        > The witness saw a coat, and a hood. No face.
+        [calm] Nobody ever sees a face. And the coat? Did you find one like it?
+        > ... There’s one like it at my place. On the stand. It’s wet.
         [calm] Wet from what?
         ? It’s an old coat. It holds water. => [tired] That’s the worst alibi I ever heard, and I’ve heard “I was with my twin”.
         ? I water the plants in it. => [laughing] In the DARK?
@@ -119,38 +120,44 @@ export const arcs = {
         [warm] I was passing, kid.`,
       ],
     ],
-    rest: [[but("sk-on", "sk"), "The box, the book, the coat stand. Take your time. The guy isn’t going anywhere. That’s his whole problem."]],
+    rest: [
+      [and(has("sk-draw"), no("sk-3"), no("sk")), "Hold it up against things. That’s what a drawing’s for. Take your time."],
+      [but("sk-on", "sk"), "Where he stands, and one person who saw him. Take your time. The guy isn’t going anywhere. That’s his whole problem."],
+    ],
   },
   // ---------------------------------------------------------------- Theresa
   theresa: {
     key: [
       [
-        and(has("t5"), no("t6-on"), (k) => !part(k)),
-        `[shy] I’ve been thinking about something, and I’d like to say it while my hands are busy.
-        > Say it.
-        [calm] You come here every night, and you tell me about them. The cook who shouts. The old woman with the needles. The man who only says “hm”. I know that street better than I know my own fence.
-        [shy] And I’ve run down it once. In the dark, with a shovel. I didn’t look at any of it.
-        ? You could come with me. => [surprised] Could I? Just like that? What would I wear?
-        ? Would you want to? => [curious] I’ve wanted to since the second night. You were describing a lamp post.
-        > It isn’t much. It’s one street and it’s always the same time.
-        [warm] Sebas. I live on a hill with a wheel.
-        [calm] Leave that box of yours switched on, then. I’ll come the way I came with the shovel.
-        > You’ve never asked me what it is.
-        [warm] I live in it, love. I’ve heard you put the kettle on.
+        and(night(3), has("t4"), no("t6-on"), (k) => !part(k)),
+        `[calm] There you are. Sit, or stand, whichever’s easier.
+        [worried] Did she get home?
+        > ... I saw her go in.
+        [calm] Good. That’s good. Then she’s home.
+        (She went on with what she was doing. It took her a while to say the next thing.)
+        [warm] And you?
+        ? I don’t know yet. => [calm] No. You wouldn’t, yet.
+        ? I went home and slept. => [warm] That’s two things. That’s plenty.
+        [shy] I’d like to ask you something else, and you may say no.
+        > Ask.
+        [calm] You’ve told me there’s water at the end of your street, and that you can’t see the other side of it. I’ve only ever seen water that’s on its way to a mill.
+        ? You want to see the sea. => [shy] I’d like to stand next to it. For a minute. I don’t need to do anything with it.
+        ? It’s only the sea. => [laughing] “It’s only the sea,” he says!
+        > When?
+        [calm] Tonight, if you’ve got the legs for it. I think we could both do with something that big.
         + t6-on
-        [happy] Ask me when you’re ready to go. I’ll do my hair. No, I won’t. Yes, I will.`,
+        [happy] Knock when you’re ready. Leave that box of yours switched on. I’ll come through behind you.`,
       ],
       [
         and(has("t6-home"), no("t6")),
-        `[happy] My feet hurt. I’m not used to a road that somebody’s ironed.
+        `[happy] My shoes are full of it. I’m going to stand them by the oven, and I’m going to smell them in the morning.
         > Was it all right?
-        [warm] It was LOUD! There was a man selling meat by yelling at it! A woman I’d never met told me I had good wrists!
-        [calm] And nobody asked me for anything. I kept waiting. I had my sleeves rolled up the whole evening.
-        ? They liked you. => [shy] They liked who I came with.
-        ? You can come again. => [warm] I know I can. That’s the part I’m going to lie awake over.
-        [calm] Can I tell you what I saw? You’ll say it isn’t true.
+        [warm] It didn’t want anything. All that water, and it didn’t want one thing from me. Only my shoes.
+        ? You can go again. => [warm] I know I can. That’s the part I’m going to lie awake over.
+        ? You were brave. => [shy] It was one wave, love.
+        [calm] Can I tell you what else I saw? You’ll say it isn’t true.
         > Tell me.
-        [calm] Every one of them looked up when you came past. And you looked at your shoes. Every time. As if you’d broken in.
+        [calm] We walked down that street, and people looked up when you came past. And you looked at your shoes. Every time. As if you’d broken in.
         > ... I didn’t notice.
         [warm] No. You notice pennies.
         + t6
@@ -162,7 +169,7 @@ export const arcs = {
         > (There was one plate to wash. It was mine. I’d noticed that before. I meant to say something about it.)`,
       ],
       [
-        but("t6", "t7-on"),
+        and(but(["t6", "sk"], "t7-on"), night(4)),
         `[curious] That cook of yours. What does he put in the sauce?
         > He won’t tell anybody. His own nephew doesn’t know. He asked me what’s in your rye.
         [curious] And what did you say?
@@ -173,31 +180,10 @@ export const arcs = {
         ~ paper`,
       ],
       [
-        and(has("t7-jar", "t7-taste"), no("t7")),
-        `[excited] Candlenut! He never TOLD you?
-        > He made me turn round while he filled it.
-        ~ bite
-        [surprised] ... And the sugar. He’s let it go too far on purpose, and then stopped.
-        > He says that’s the whole secret. When to stop.
-        [calm] It’s the same with bread. My mother used to say, anybody can start a loaf.
-        [warm] Come here. Wash your hands. You’re making the next one.
-        > I’ve never made...
-        [calm] I know. Push. Fold. Turn it. No, love, you’re not apologising to it. PUSH.
-        ? It’s sticking to me. => [laughing] It does that when it isn’t sure of you. Keep going.
-        ? How do I know it’s done? => [calm] You don’t. You stop, and you wait, and you find out in the morning. That’s why nobody likes baking.
-        (We stood there. She did one half and I did the other. Hers was a loaf. Mine was a kind of event.)
-        [curious] What are you putting off, Sebas?
-        > Sorry?
-        [calm] You knead like somebody who’s putting something off. I’ve got four days in every loaf. I know what it looks like.
-        ? Nothing. Work. => [calm] Mm. Work.
-        ? I’ll tell you. Not tonight. => [warm] Then I’ll ask you not tonight.
-        + t7
-        [warm] I’ll bake yours next to mine. Don’t look at me like that. They all come out bread.
-        > (She cut me the first slice, and had the crust herself, standing up, with one eye on the oven. I thought: somebody ought to ask her. Then it was in my mouth, and it was still hot.)
-        > Theresa, I...
-        [calm] Mm?
-        > ... need a spoon.
-        [warm] It’s in your hand, love.`,
+        // They bake it now, with their hands: see town/malam/roti.js. What people
+        // have heard is kept by number, so its place stays taken.
+        () => false,
+        "...",
       ],
       [
         but("th-save", "th-saved"),
@@ -230,10 +216,10 @@ export const arcs = {
       [and(has("th-saved"), no("r6")), `[calm] I cleaned the shovel. There was frost on it, and it wouldn’t melt.
         > Are you all right?
         [warm] I’ve hit a knight. Nobody at the well would believe me. I keep smiling at the hens.`],
-      [and(has("th-sea"), (k) => !part(k)), `[calm] I dreamt about it. The sea. It was only breathing.
+      [and(has("th-sea", "t6"), (k) => !part(k)), `[calm] I dreamt about it. The sea. It was only breathing.
         > Was it a good dream?
         [warm] I woke up and listened for it. And there was the wheel. So, nearly.`],
-      [and(has("t6"), no("cf")), `[curious] How’s the old woman’s knee? And did the thin boy ever stand still?
+      [and(has("t6", "th-nenek", "th-courier"), no("cf")), `[curious] How’s the old woman’s knee? And did the thin boy ever stand still?
         > You remembered all of them.
         [surprised] Of course I did. They told me things.`],
       [and(has("t7"), (k) => !part(k)), `[happy] Your loaf. I kept it. It’s holding the door open.
@@ -321,16 +307,13 @@ export const arcs = {
         theresa: [calm] Hm.
         [surprised] ...
         (He moved his bucket over. In all the years, I’ve never seen him move the bucket.)
-        theresa: [surprised] So that’s it. That’s the sea.
-        > That’s it.
         theresa: [calm] It doesn’t stop.
         [calm] No.
         theresa: [sad] I’ve only ever seen water that’s going somewhere. A stream’s got work to do. That one’s just... staying. And breathing.
         ? Do you want to go closer? => theresa: [warm] No. This is close enough to be brave.
         ? What do you think of it? => theresa: [calm] I think it’s very big to be so gentle about it.
         [warm] ... That’s right.
-        (Two words. She got two words out of him.)
-        + th-sea`, "th-fisher"),
+        (Two words. She got two words out of him.)`, "th-fisher"),
     ],
     chat: [[lately, `[calm] The miller.
         > Theresa? She’s at home.
@@ -827,10 +810,6 @@ const either = (...ids) => (p) => ids.some((id) => p.flags.has(id));
 const ask = (text, npc, flag, scene) => ({ text, at: { npc, ...(scene && { scene }) }, done: f(flag) });
 const some = (ids) => (p) => [ids.filter((id) => p.flags.has(id)).length, ids.length];
 const all = (ids) => (p) => ids.every((id) => p.flags.has(id));
-// Twelve people to introduce her to. Five make an evening.
-export const MET = ["cook", "nenek", "fisher", "nurse", "courier", "guard", "photographer", "driver", "barista", "student", "archivist", "keeper", "stars"].map((id) => `th-${id}`);
-export const EVENING = 5;
-const met = (p) => MET.filter((id) => p.flags.has(id)).length;
 
 export const watchQuest = {
   id: "wt", title: "Ten minutes", from: "Ciri", needs: "r5",
@@ -844,26 +823,18 @@ export const watchQuest = {
 };
 export const millQuests = [
   {
-    id: "t6", title: "An evening off", from: "Theresa", needs: "t5",
-    brief: "She knows everybody on my street by name, and she’s only ever run down it in the dark.",
+    id: "t6", title: "As far as the water", from: "Theresa", needs: "t4", open: night(3),
+    brief: "She’s only ever seen water that’s on its way somewhere.",
     steps: [
       { ...ask("Talk to Theresa", "theresa", "t6-on", "mill") },
-      { text: "Knock on her door and ask her to come out", at: { scene: "mill", x: 285, y: 206 }, done: f("th-out") },
-      {
-        text: "Introduce her to people. There’s no hurry",
-        at: (p) => {
-          const id = MET.find((q) => !p.flags.has(q))?.slice(3);
-          return id && { npc: id, scene: { barista: "warung", student: "warung", archivist: "archive", keeper: "crossroad", stars: "hill" }[id] || "street" };
-        },
-        count: (p) => [Math.min(EVENING, met(p)), EVENING],
-        done: (p) => met(p) >= EVENING,
-      },
-      { text: "Walk her home, through the console at my place", at: { scene: "mill" }, done: f("t6-home") },
+      { text: "Knock on her door and ask her to come out", at: { scene: "mill", x: 285, y: 206 }, done: either("th-out", "t6") },
+      { text: "Walk down to the water with her", at: (p) => (p.vars?.with === "theresa" ? { scene: "street", x: 1164, y: 414 } : { scene: "mill", x: 285, y: 206 }), done: either("th-sea", "t6") },
+      { text: "Walk her home, through the console at my place", at: { scene: "mill" }, done: either("t6-home", "t6") },
       ask("Ask her how it was", "theresa", "t6", "mill"),
     ],
   },
   {
-    id: "t7", title: "A loaf for a jar", from: "Theresa", needs: "t6",
+    id: "t7", title: "A loaf for a jar", from: "Theresa", needs: "sk", open: night(4),
     brief: "Two people with two secrets, and neither of them will say please.",
     steps: [
       ask("Talk to Theresa", "theresa", "t7-on", "mill"),
@@ -887,17 +858,18 @@ export const more = [
   },
   {
     id: "sk", title: "A man in a hood", from: "Sebastian",
-    open: (p) => p.flags.has("w1-out") && p.flags.has("t6"),
+    open: (p) => p.flags.has("w1-out") && open(4, p.flags),
     brief: "Eleven nights, one mailbox, nothing posted. He’d like a second pair of eyes. He’s being very careful about whose.",
     steps: [
       { ...ask("Talk to Sebastian", "sebastian", "sk-on", "street"), done: either("sk-on", "w2") },
       {
-        text: "Look at the mailbox, the archive’s book and the coat by my door",
-        at: (p) => [["sk-1", { scene: "street", x: 516, y: 402 }], ["sk-2", { scene: "archive", x: 190, y: 220 }], ["sk-3", { scene: "home", x: 214, y: 326 }]].find(([id]) => !p.flags.has(id))?.[1],
-        count: some(["sk-1", "sk-2", "sk-3"]),
-        done: (p) => all(["sk-1", "sk-2", "sk-3"])(p) || p.flags.has("w2"),
+        text: "See where he stands, and find somebody who saw him",
+        at: (p) => (!p.flags.has("sk-1") ? { scene: "street", x: 516, y: 402 } : { npc: "nenek", scene: "street" }),
+        count: some(["sk-1", "sk-2"]),
+        done: unless(all(["sk-1", "sk-2"]), "sk", "w2"),
       },
       { ...ask("Help Sebastian draw the man", "sebastian", "sk-draw", "street"), done: either("sk-draw", "sk", "w2") },
+      { text: "Find something that matches the drawing", at: { scene: "home", x: 214, y: 326 }, done: either("sk-3", "sk", "w2") },
       { ...ask("Tell Sebastian what you saw", "sebastian", "sk", "street"), done: either("sk", "w2") },
     ],
   },
@@ -998,7 +970,7 @@ export const CONTEXT = {
   "street 262,262": [[and(has("owl"), no("posted")), "There’s a small feather in the windscreen. He says it’s evidence."]],
   "home 460,300": [
     [friday(7), "Made. By me. I slept in it."],
-    [but("kn", "posted"), "I sat here for a whole night, and four people knocked. I can still hear which knock is whose."],
+    [but("kn", "posted"), "I sat here for a whole night, and then the cook knocked. He’s got a very worried knock."],
     [but("r6", "kn"), "I’m only going to sit down for a minute."],
   ],
   "home 286,114": [

@@ -18,6 +18,12 @@ import { offer } from "./piring.js";
 import { begins } from "./awal.js";
 import { tinned } from "./rantang.js";
 import { inPassing } from "./visitors.js";
+import { away, lonely, sepi, swordHere } from "./malam/sepi.js";
+import { cangkir, pours, two } from "./malam/cangkir.js";
+import { awake, jauh, lendsRod } from "./malam/jauh.js";
+import { darkCues, padam, upstairs } from "./malam/padam.js";
+import { witness } from "./malam/mantel.js";
+import { bakes } from "./malam/roti.js";
 
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
 const on = (t, f) => t.flags.has(f);
@@ -28,7 +34,7 @@ const GUESTS = new Set(["theresa", "ciri", "sebastian", "andrew", "ashley", "fra
 // The town after everybody’s gone home. She was already gone before that.
 export const absent = (t, id) => {
   const part = partOf(t);
-  if (t.night?.dream) return true;
+  if (t.night?.dream || away(t, id) || upstairs(t, id) || awake(t, id)) return true;
   // She had been standing there for a while when the cat got out, and before
   // that night nobody had seen her.
   if (id === "ciri" && !on(t, "ciri-met") && !on(t, "pro-on") && !on(t, "pro")) return true;
@@ -127,10 +133,10 @@ const CUES = [
   { at: "forest", when: learns, play: twig },
   { at: "forest", when: (t) => on(t, "r6-told") && !on(t, "r6"), play: leaves },
   { at: "street", when: (t) => lettered(t) && !partOf(t), play: aloud },
-  { at: "home", when: (t) => on(t, "r6") && !on(t, "kn") && !partOf(t), play: once("knocks", "kn", (t) => t.dare(1)) },
   { at: "street", when: (t) => partOf(t) === 1, play: function* (t) { yield* shows(t, "ten", () => onward(t, 2, "street", [BIKE_START[0] + 70, BIKE_START[1] + 40])); } },
   { at: "home", when: (t) => partOf(t) === 5, play: herself },
   { at: "home", when: (t) => partOf(t) === 7 && on(t, "eaten") && !on(t, "knock"), play: knock },
+  ...darkCues,
   ...guestCues,
   ...gameCues,
 ];
@@ -147,6 +153,10 @@ export function occasion(t, id) {
     if (MOMENTS.includes(who) && isMet(id, t.flags) && !on(t, `fri-${who}`)) return once(`m-${who === "keeper" ? "hill" : who}`, `fri-${who}`);
   }
   if (part) return null;
+  const alone = lonely(t, id);
+  if (alone) return alone;
+  const mine = witness(t, id) || bakes(t, id) || lendsRod(t, id);
+  if (mine) return mine;
   const game = gameWith(t, id);
   if (game) return game;
   const start = tinned(t, id) || begins(t, id);
@@ -155,8 +165,7 @@ export function occasion(t, id) {
   if (care) return care;
   const food = offer(t, id);
   if (food) return food;
-  if (id === "sebastian" && t.sceneId === "street" && on(t, "sk") && on(t, "t7") && !on(t, "w2")) return once("eleven", "w2");
-  if (id === "theresa" && on(t, "w2") && on(t, "t7") && on(t, "sp5") && !on(t, "cf")) return once("quiet", "cf");
+  if (id === "theresa" && t.sceneId === "mill" && pours(t)) return two;
   if (id === "guts" && on(t, "gm") && t.sceneId === "street" && !on(t, "gu")) return once("vigil", "gu", (q) => q.dare(1));
   if (id === "tenma" && on(t, "tk") && t.sceneId === "street" && !on(t, "tn")) return once("torch", "tn", (q) => q.dare(1));
   return null;
@@ -189,7 +198,7 @@ export function lateness(scenes, make) {
   });
 
   // Her sword, by the door, next to the umbrella. It stays for good.
-  home.items.push(item((s, _, t) => (on(t, "r6") && !(partOf(t) > 1 && partOf(t) < 4) ? make.sword() : null), 292, 318, null));
+  home.items.push(item((s, _, t) => (swordHere(t) && !(partOf(t) > 1 && partOf(t) < 4) ? make.sword() : null), 292, 318, null));
   // A photograph, on the desk, if there was ever one to take.
   const still = (id, x, y, verb, sound, lines, more) => ({
     id, x, y, reach: 26, verb, quiet: true,
@@ -200,7 +209,7 @@ export function lateness(scenes, make) {
     ...more,
   });
   home.props.push(
-    still("hers", 292, 306, "Touch the silver sword", "blade", ["She said she’d be back for it.", "It hums a bit, if you’re very quiet. I’m often very quiet.", "I polished it once, and then I thought she’d want the smudge."], { gone: (s, t) => !on(t, "r6") || partOf(t) === 2 || partOf(t) === 3, mark: [292, 270] }),
+    still("hers", 292, 306, "Touch the silver sword", "blade", ["She said she’d be back for it.", "It hums a bit, if you’re very quiet. I’m often very quiet.", "I polished it once, and then I thought she’d want the smudge."], { gone: (s, t) => !swordHere(t) || partOf(t) === 2 || partOf(t) === 3, mark: [292, 270] }),
     still("twocups", 382, 280, "Look at the two cups", "cup", ["Two cups. Mine’s still warm.", "I could wash them. I’m not going to wash them.", "I made two. I stood here with the kettle and I made two."], { gone: (s, t) => partOf(t) !== 6, first: true }),
     still("coat", 212, 322, "Put your hand in the pocket", "cloth", ["There’s nothing in it.", "I keep checking. It’s only a pocket.", "She mended it so nothing would fall out. There’s nothing to fall out."], { gone: (s, t) => partOf(t) !== 6 }),
     atBed({
@@ -214,6 +223,10 @@ export function lateness(scenes, make) {
     }),
   );
   leftovers(scenes);
+  sepi(scenes);
+  padam(scenes);
+  jauh(scenes);
+  cangkir(scenes);
   bedroom(scenes);
   const quietly = (scene, when, name) => {
     const { tune } = scene;

@@ -41,7 +41,8 @@ const ask = (p, fn) => {
   return { yes, miss: p.log.filter(([k, id]) => !seen.has(k + id) && seen.add(k + id)).map((m) => [...m]) };
 };
 // Yang paling sedikit supaya `fn` puas. `give` menaruh satu hal di simpanan.
-function satisfy(p, fn, give, own) {
+function satisfy(p, done, give, own) {
+  const fn = done.real || done;
   for (let n = 0; n < 60; n++) {
     const { yes, miss: asked } = ask(p, fn);
     if (yes) return true;
@@ -114,6 +115,16 @@ const ALSO = {
   sp2: ["sp2-put", "sp2-back", "tr-plate"],
   // Surat itu dibacakan pada makan malam yang sama.
   sp3: ["sp3-on", "tape-off", "al"],
+  // Delapan malam sesudah Ciri pulang: setiap malam dimulai sesudah tidur.
+  kn: ["kn-sword", "kn-lamp", "kn-food", "eve-2"],
+  t6: ["eve-3"],
+  sk: ["eve-4"],
+  t7: ["eve-4"],
+  "lo-torch": ["lo-on"],
+  w2: ["eve-5", "lo-gate"],
+  t5: ["eve-6"],
+  fh: ["eve-7"],
+  sp5: ["eve-8"],
 };
 const ASKED = ["met-cook", "met-guard"];
 function builder(from) {
@@ -144,6 +155,8 @@ function builder(from) {
     give("flags", "thu-end");
     give("flags", q.id === "pro" ? "pro-on" : "pro");
     if (q.id === "fri") return finale();
+    // Tidur: malam kedua sudah selesai, dan yang ketiga belum mulai.
+    if (q.id === "eve") return upTo(byId.sp4);
     if (q.needs) upTo(byId[q.needs]);
     for (let n = 0; n < 8; n++) {
       const f = held(q.id === "ciri" ? "ciri-met" : `${q.id}-on`, p.flags);
@@ -189,8 +202,9 @@ export function stateAt(id, n = 0) {
   const q = byId[id];
   const b = builder();
   // Semua yang datang sesudah titik ini belum terjadi.
-  const at = BEATS.findIndex((f) => f === id || f === `case-${id}`);
+  const at = id === "eve" ? BEATS.indexOf("sp4") : BEATS.findIndex((f) => f === id || f === `case-${id}`);
   b.p.later = new Set([
+    ...(id === "fri" ? [] : ["posted"]),
     ...(at < 0 ? [] : BEATS.slice(at + 1)),
     ...(id === "fri" || id === "main" || (owner(id)?.[0] === q && owner(id)[1] < n) ? [] : [id]),
     ...q.steps.slice(n).flatMap((s, i) => marks(q, n + i)),

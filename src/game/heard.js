@@ -3,13 +3,13 @@
 // anything on the ground. What somebody wants is never written down before that
 // person, or somebody else, has said it out loud.
 // Nothing in here changes the story; it only says what the notes may show.
+import { alone } from "./malam.js";
 import { rushing } from "./pace.js";
 import { cases, isDone, isOpen, questById, quests, starts } from "./quests.js";
 
-// Which marks mean he has taken something on. The phone call only tells him
-// where to go next, so that one stays something he has heard.
+// Which marks mean he has taken something on.
 const begins = {};
-for (const [flag, id] of Object.entries(starts)) if (flag !== "w2") (begins[id] ||= []).push(flag);
+for (const [flag, id] of Object.entries(starts)) (begins[id] ||= []).push(flag);
 const notice = new Set(cases.map((q) => q.id));
 const ALWAYS = new Set(["main", "pro", "fri"]);
 
@@ -29,12 +29,18 @@ const KNOWS = {
   w1: (p) => p.flags.has("r2"),
   // One thing at a time: from the coffee on, everything leads out of town.
   sp2: (p) => p.flags.has("w1"),
-  cf: (p) => p.flags.has("w2"),
+  // From here on the nights come by themselves, and he knows where to go next:
+  // everybody saw the chairs, she asked him, the guard is making a noise.
+  eve: () => true,
+  sp4: (p) => p.flags.has("kn"),
+  sp5: (p) => p.flags.has("fh"),
+  cf: (p) => p.flags.has("sp5"),
   receipts: (p) => p.receipts.size > 0,
   // His own promise, and his own motorbike.
   wk: () => true,
 };
 export const heard = (q, p) =>
+  q.silent ? isDone(q, p) :
   taken(q, p) ||
   p.flags.has(`told-${q.id}`) ||
   Boolean(KNOWS[q.id]?.(p)) ||
@@ -77,10 +83,10 @@ export const spots = (around, p) =>
     : [];
 
 // The thread everything hangs on, for an evening with nothing in the notes.
-const THREAD = ["ciri", "w1", "sp2", "tins", "warm", "sp3", "kn", "sp4", "sk", "sp5", "w2", "cf"];
+const THREAD = ["ciri", "w1", "sp2", "tins", "warm", "sp3", "eve", "sp4", "t6", "sk", "t7", "w2", "t5", "fh", "sp5", "cf"];
 const STORY = new Set([...THREAD, "t1", "buku", "t3", "t4", "t5", "t6", "t7", "r1", "r2", "r3", "r4", "r5", "wt", "r6"]);
 export function wander(p) {
-  if (!p.flags.has("pro") || [...noted(p), ...noticed(p).map((n) => n.q)].some((q) => STORY.has(q.id))) return null;
+  if (!p.flags.has("pro") || alone(p) || [...noted(p), ...noticed(p).map((n) => n.q)].some((q) => STORY.has(q.id))) return null;
   const id = THREAD.find((q) => isOpen(questById[q], p) && !isDone(questById[q], p));
   return id ? questById[id] : null;
 }

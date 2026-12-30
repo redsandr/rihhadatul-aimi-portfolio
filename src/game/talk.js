@@ -1219,6 +1219,7 @@ export const folk = {
         `I've been thinking about that coat of yours. You've a hole in the pocket. That's how you lose those little papers all over town.
         > I thought I was just careless.
         You're the least careless man I've met. You've a hole. It's different. Give it here, I'll mend it.
+        (I took the envelope out first. She watched the wheel until I’d put it somewhere else.)
         And there's a price.
         > Name it.
         There was going to be a dance, once. The evening everything ended. I'd a dress for it and all.

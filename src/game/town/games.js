@@ -5,7 +5,7 @@ export const GAMES = [
   { open: "hum", at: "street", who: "fisher", from: ["so-1"], flag: "so-hum", next: ["so-2", "so"] },
   { open: "straight", at: "street", who: "andrew", from: ["pt-two"], flag: "pt-face", next: ["fm-on"] },
   { open: "shells", at: "dungeon", who: "cahara", from: ["cc-1", "cc-2", "cc-3", "cc-home"], flag: "cc-cups", next: ["cc"] },
-  { open: "sketch", at: "street", who: "sebastian", from: ["sk-1", "sk-2", "sk-3"], flag: "sk-draw", next: ["sk", "w2"] },
+  { open: "sketch", at: "street", who: "sebastian", from: ["sk-1", "sk-2"], flag: "sk-draw", next: ["sk", "w2"] },
   { open: "jar", at: "mill", who: "theresa", from: ["t7-jar"], flag: "t7-taste", next: ["t7"] },
 ];
 const due = (g, t) => !partOf(t) && g.from.every((f) => t.flags.has(f)) && ![g.flag, ...g.next].some((f) => t.flags.has(f));

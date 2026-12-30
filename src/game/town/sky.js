@@ -1,6 +1,7 @@
 // What the sky does and why. The story comes first: some moments have a weather
 // of their own. The rest of the time a deck is dealt, so it is mostly dry, every
 // kind turns up, and it never rains twice in a row.
+import { nightOf, open } from "../malam.js";
 import { canPost } from "../order.js";
 import { brews } from "./visitors.js";
 
@@ -81,7 +82,10 @@ const STORY = [
   [(t) => brews(t), null],
   // She has gone. It isn't raining. It would be easier if it were.
   [(t) => step(t, "r6", "kn"), "overcast"],
-  [(t) => step(t, "sk", "w2") && t.done?.size >= 3 && on(t, "sp5"), "mist"],
+  // Nobody sits on the pavement in the dark, or on the sea wall, in the rain.
+  [(t) => nightOf(t.flags) === 5 && open(5, t.flags), "overcast"],
+  [(t) => nightOf(t.flags) === 7 && open(7, t.flags), "clear"],
+  [(t) => step(t, "sp5", "cf"), "mist"],
   // The last walk to the red box.
   [(t) => !on(t, "posted") && canPost({ done: t.done || new Set(), flags: t.flags, vars: t.vars }), "clear"],
   [(t) => part(t) === 1 || part(t) === 2, "mist"],

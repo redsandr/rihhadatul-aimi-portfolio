@@ -1,5 +1,7 @@
 // The satay stall, six times. The same corner, the same song, and never the
 // same number of chairs. This is where the street becomes somewhere to miss.
+import { open } from "./malam.js";
+
 const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
 const between = (a, z) => (k) => k.flags.has(a) && !k.flags.has(z);
 const part = (k) => Number(k.vars?.fri) || 0;
@@ -13,8 +15,8 @@ export const SONG = {
 export const SUPPERS = [
   { id: "sp2", when: (k) => has("r2", "w1", "jeda")(k) && !k.flags.has("r4-met") },
   { id: "sp3", when: (k) => has("r6-home")(k) && !k.flags.has("r6-ask") && !k.flags.has("r6") },
-  { id: "sp4", when: (k) => has("r6", "kn")(k) && !k.flags.has("cf") },
-  { id: "sp5", when: (k) => has("sp4", "t7", "sk")(k) && !k.flags.has("cf") && Number(k.vars?.fed ?? 9) >= 4 },
+  { id: "sp4", when: (k) => has("r6", "kn")(k) && open(2, k.flags) && !k.flags.has("cf") },
+  { id: "sp5", when: (k) => has("sp4", "t6", "t7", "sk", "w2")(k) && open(8, k.flags) && !k.flags.has("cf") },
   { id: "sp6", when: (k) => part(k) === 7 && k.flags.has("knock") },
 ];
 export const laid = (k) => (part(k) && part(k) !== 7 ? null : SUPPERS.find((s) => !k.flags.has(s.id) && s.when(k)));
@@ -83,10 +85,10 @@ export const table = {
       [
         between("sp5-on", "sp5"),
         `[surprised] LADIES AND GENTLEMEN! Nobody even FETCHED her!
-        theresa: [shy] I knocked on the glass, and nobody answered, so I came through by myself. I’ve shut your front door. I’ve brought bread.
-        ashley: [excited] She came out of HIS house! With BREAD! NOBODY comes out of his house!
-        sebastian: [calm] That’s a good reason to open a door.
-        > (Four loaves. Two cloths. More people than chairs, and one chair with nobody on it that everybody kept warm by sitting close.)
+        theresa: [shy] I said I’d come. I said it to him, and then I said it to the oven, so I had to.
+        courier: [excited] There’s BREAD! With SATE! Has anybody TRIED this? WHY has nobody tried this?
+        sebastian: [calm] Slow down, kid. There’s more.
+        > (There were more people than chairs, and one chair with nobody on it that everybody kept warm by sitting close.)
         nenek: [warm] There she is. The one who feeds him.
         theresa: [warm] There she is. The one who sits outside his door.
         nenek: [smug] We should have started this years ago.

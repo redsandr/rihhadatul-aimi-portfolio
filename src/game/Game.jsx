@@ -19,6 +19,7 @@ import { ContactBlock, Evidence, Resumes } from "./Evidence.jsx";
 import { ProfilePanel } from "./Profile.jsx";
 import { puzzles } from "./puzzles.jsx";
 import { LAB, useProgress } from "./progress.js";
+import { alone, tonight } from "./malam.js";
 import { hasMusic, moment, setMusic, tune } from "./music.js";
 import { beds, engine, isMuted, mood, play, ready as stock, setMuted, space, unlock } from "./sfx.js";
 import {
@@ -751,7 +752,7 @@ export default function Game() {
   // Nothing, unless he has asked to be led somewhere or somebody needs him now.
   const hurry = normal || friday ? null : rush(p.flags);
   const early = p.flags.has("pro-on") && !p.flags.has("pro");
-  const quest = normal || (friday ? questById.fri : early ? questById.pro : hurry || questById[progress.track]) || null;
+  const quest = alone(p) ? null : normal || (friday ? questById.fri : early ? questById.pro : hurry || questById[progress.track]) || null;
   const step = quest && stepOf(quest, p);
   const goal =
     step && (typeof step.at === "function" ? step.at(p, scene) : step.at);
@@ -970,7 +971,7 @@ export default function Game() {
     for (const id of fresh) {
       // Saying yes to somebody puts it in the notes, and that's all it does.
       const q = questById[starts[id]];
-      if (q && id !== "w2" && !friday && !progress.vars.wrote && !closed.has(q.id) && isOpen(q, p)) {
+      if (q && !friday && !progress.vars.wrote && !closed.has(q.id) && isOpen(q, p)) {
         world.current.set("wrote", 1);
         tell("It’s in my notes", null, "Open Missions if you’d like to be led there.");
       }
@@ -991,7 +992,7 @@ export default function Game() {
         continue;
       }
       // Something he only heard about, or a day that's over.
-      if (id === "warm") continue;
+      if (id === "warm" || questById[id].silent) continue;
       const tape = fresh.map((f) => tapes.find(([t]) => t === f)).find(Boolean);
       play("finished");
       if (tape) setTimeout(() => play("tape"), 1500);
@@ -1072,7 +1073,8 @@ export default function Game() {
       const { innerWidth: vw, innerHeight: vh } = window;
       const narrow = vw < 800;
       if (!playing || !open) w.setInset(0, 0);
-      else if (talking) w.setInset(0, vh * 0.14);
+      // On a phone lying down, what they say takes more than half the height.
+      else if (talking) w.setInset(0, vh * (vh <= 500 ? 0.27 : 0.14));
       else
         w.setInset(
           narrow ? 0 : Math.min(580, vw * 0.46) / 2,
@@ -1905,7 +1907,7 @@ export default function Game() {
                       let q = questById[id];
                       while (!isOpen(q, p)) {
                         const why = whyHeld(id === "ciri" ? "ciri-met" : `${q.id}-on`, p.flags);
-                        const back = why?.quest || q.needs || { w2: "w1", cf: p.flags.has("t5") ? "w2" : "t5" }[q.id];
+                        const back = why?.quest || tonight(p.flags) || q.needs;
                         if (!back || back === q.id) break;
                         q = questById[back];
                       }

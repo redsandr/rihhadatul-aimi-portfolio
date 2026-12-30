@@ -2,6 +2,7 @@
 // its own in rain.js. This is for the rest: cold, heat, fog, wind, and the
 // ground being dusty, muddy or white. Nobody is written in by hand unless they
 // have a reason: whoever is nearest a fire goes to it, whoever is tidy sweeps.
+import { unlit } from "./gelap.js";
 import { nearestWater } from "./ground.js";
 import { dry } from "./rain.js";
 import { holding } from "./routines.js";
@@ -249,14 +250,14 @@ const told = (t, p, air) => {
 // The first hello under a new sky is about the sky. The one after that isn't.
 export function hello(t, p) {
   const air = airOf(t);
-  if (!air || p.aired === air) return null;
+  if (!air || p.aired === air || unlit(t)) return null;
   p.aired = air;
   return told(t, p, air);
 }
 // Said to nobody, now and then.
 export function mutter(t, dt) {
   const air = airOf(t);
-  if (!air || t.held || t.cut || t.script || t.feast || t.scene.state.fight || t.scene.state.iron || t.scene.state.eyes || (t.muse_ = (t.muse_ ?? 9) - dt) > 0) return;
+  if (!air || unlit(t) || t.held || t.cut || t.script || t.feast || t.scene.state.fight || t.scene.state.iron || t.scene.state.eyes || (t.muse_ = (t.muse_ ?? 9) - dt) > 0) return;
   t.muse_ = 16 + Math.random() * 18;
   const all = t.people().filter((p) => !p.frames && !p.trek && !p.mute && t.onScreen(p) && !t.bubbles.some((b) => b.p === p));
   const p = all[Math.floor(Math.random() * all.length)];

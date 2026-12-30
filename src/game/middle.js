@@ -1,4 +1,4 @@
-// The nights before the letter: four knocks, one letter read out loud, a man
+// The nights before the letter: a fall, one letter read out loud, a man
 // asleep, a man on the road, and the very last knock of all.
 import { W, glow } from "./drawing.js";
 import { closeness, friends } from "./bonds.js";
@@ -61,7 +61,6 @@ const fell = film("Out of the air", { end: "Back to the street", music: "" },
 );
 
 // ------------------------------------------------------------- nobody home
-const bed = at({ at: ["home", 420, 252], zoom: 2, hour: "dark", lamps: 0.35, cast: [{ id: "sebas", x: 460, y: 290, sit: true, above: 40, mood: "sad" }] });
 const doorway = (id, mood, more = []) => at((art) => ({
   at: ["home", 256, 258], zoom: 2, hour: "room", lamps: 0.7,
   cast: [
@@ -70,53 +69,6 @@ const doorway = (id, mood, more = []) => at((art) => ({
     ...more,
   ],
 }));
-const knocks = film("Nobody home", { end: "Go out", skip: "Skip", music: "" },
-  reel(bed, `
-    (I put the sword up by the door, where I’d see it.)
-    > I’m going to sit down for a minute.
-    @quiet 3
-    (It was a long minute. I could hear the stall from here. Then I couldn’t.)
-    ~ knock
-    > ... I’m not in.`),
-  reel(doorway("cook", "worried"), `
-    = 1
-    cook: [worried] You ARE in. I can hear you being quiet.
-    cook: [shy] You walked straight past me. I burned four sticks looking at your window.
-    ? I’m not hungry. => cook: [warm] I know. It’s not for hungry. It’s for the table.
-    ? I should’ve said something. => cook: [calm] You’re allowed not to. I’m allowed to knock.
-    (He left ten sticks on the stove. He’d put the extra sauce in a separate bag, so nothing would go soft.)`),
-  reel(doorway("nenek", "calm"), `
-    ~ knock
-    = 1
-    nenek: [calm] I’m not visiting. I’m resting my knees, and your chair happens to be here.
-    (She sat down and got her wool out. She didn’t look at me at all.)
-    @quiet 3.4
-    nenek: [warm] When my husband died, everybody asked me how I was. One woman came and peeled potatoes. I remember the potatoes.
-    ? Thank you, Nek. => nenek: [warm] Hush. I’m counting.
-    ? Can I hold the wool? => nenek: [happy] Two hands, nak. Not like that. ... Like that.`),
-  reel(doorway("courier", "worried"), `
-    ~ knock
-    = 1
-    courier: [shy] Delivery!
-    > I haven’t ordered anything.
-    courier: [worried] No. I know. It’s, uh. There’s nothing in it.
-    courier: [warm] I just didn’t know how to knock without a box.
-    ? Come in. Sit down. => courier: [surprised] Sit? Me? ... For FOUR minutes. I’ll time it.
-    ? It’s a good box. => courier: [happy] It’s my best one! Look at the CORNERS!`),
-  reel(doorway("student", "shy"), `
-    ~ knock
-    = 1
-    student: [shy] The warung’s loud. Can I work here? I won’t talk.
-    (He sat on the floor with his laptop, and he didn’t talk.)
-    @quiet 3
-    (Somebody was typing in my house, and it wasn’t me.)
-    student: [calm] Bang. Is this the part where it gets better?
-    ? I don’t know yet. => student: [warm] Okay. That’s an honest error bar.
-    ? This is the part where it’s loud. => student: [laughing] It’s not even loud! That’s ONE person typing!
-    > ... It’s loud enough.
-    (By the time I noticed, I’d eaten seven sticks.)`),
-);
-
 // ---------------------------------------------------------- read it out loud
 // Only the paper. Everything else about it happens at the table: town/surat.js.
 // The date has been changed so often that there’s hardly any room left for one.
@@ -263,4 +215,4 @@ const lastKnock = {
     return s;
   },
 };
-export const middle = { fell, knocks, aloud, vigil, torch, knock: lastKnock };
+export const middle = { fell, aloud, vigil, torch, knock: lastKnock };

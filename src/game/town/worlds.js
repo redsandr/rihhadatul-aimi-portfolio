@@ -1,6 +1,7 @@
 // Three games Sebas loves, as places to walk into through the console at home.
 // Fan tributes, drawn and written from scratch: the mill (Kingdom Come:
 // Deliverance), the ward (Fran Bow) and the dungeon (Fear & Hunger).
+import { nearly } from "./malam/hampir.js";
 import { gear, place, tree } from "./kota.js";
 import { RAMP, random, sprite } from "./brush.js";
 import * as make from "./props.js";
@@ -542,7 +543,7 @@ export function mill() {
           on(t, "t5") || ![1, 2, 3].every((k) => on(t, `t5-${k}`)),
         verb: "Ask Theresa to dance",
         act: (s, t) => {
-          t.direct((q) => dance(q, { id: "theresa", at: [330, 300], open: "dance", ask: ["Oh. ... You meant it. Wait. My hands are all flour. There.", "shy"] }));
+          t.direct((q) => dance(q, { id: "theresa", at: [330, 300], open: "dance", ask: ["Oh. ... You meant it. Wait. My hands are all flour. There.", "shy"], back: [252, 206], then: nearly }));
           return ["cloth", ""];
         },
       },

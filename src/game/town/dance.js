@@ -3,7 +3,7 @@
 const APART = 11;
 
 // Both of them walk to the spot. `open` is the panel that counts the steps.
-export function* dance(t, { id, at: [x, y], open, ask, back }) {
+export function* dance(t, { id, at: [x, y], open, ask, back, then }) {
   const her = t.actor(id, undefined, undefined, { sit: null });
   if (ask) yield t.says(her, ...ask);
   her.way = null;
@@ -21,6 +21,7 @@ export function* dance(t, { id, at: [x, y], open, ask, back }) {
   t.duo = null;
   t.me.moving = her.moving = false;
   yield 0.4;
+  if (then) yield* then(t, her);
   if (back) yield t.goes(her, ...back, 58);
   t.stage = t.stage.filter((p) => p !== her);
 }

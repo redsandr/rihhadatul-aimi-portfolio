@@ -1,5 +1,6 @@
 // What happens once people start leaving: two who fell out of books, the nights
 // nobody mentions Ciri and everybody nearly does, and the missions in between.
+import { nightOf, open, tired, unless, wakes } from "./malam.js";
 import { tins } from "./rantang.js";
 import { suppers } from "./supper.js";
 
@@ -290,32 +291,82 @@ export const without = {
 
 // ------------------------------------------------------------- the missions
 const f = (id) => (p) => p.flags.has(id);
+const either = (...ids) => (p) => ids.some((id) => p.flags.has(id));
 const ask = (text, npc, flag, scene) => ({ text, at: { npc, ...(scene && { scene }) }, done: f(flag) });
 const step = (text, scene, x, y, flag) => ({ text, at: { scene, x, y }, done: f(flag) });
 const phase = (n) => (p) => part(p) > n || part(p) === 0;
 export const MOMENTS = ["cook", "nenek", "fisher", "courier", "nurse", "guard", "photographer", "driver", "student", "barista", "archivist", "keeper", "rider"];
 const HERE = { barista: "warung", student: "warung", archivist: "archive", keeper: "hill", rider: "crossroad" };
 
+// Whoever has to be fetched when the lamps go, and where they are.
+export const FETCH = [
+  ["lo-chair", { scene: "street", x: 412, y: 414 }],
+  ["lo-boy", { scene: "warung", x: 120, y: 196 }],
+  ["lo-stairs", { scene: "street", x: 1390, y: 240 }],
+  ["lo-fall", { scene: "street", x: 1010, y: 300 }],
+  ["lo-fuse", { scene: "street", x: 456, y: 246 }],
+];
+const TIRED = {
+  0: "Nothing’s on fire. It’ll all still be there.",
+  3: "I sat at a table with a chair missing. I’d like to lie down now.",
+  4: "I walked somebody to the sea and back. My shoes are wet.",
+  5: "I kneaded a loaf. I’ve got muscles I didn’t have this morning, and they’re complaining.",
+  6: "The lamps are back on. Everybody else is allowed to be awake.",
+  7: "I danced. Twelve steps. I’m going to lie very still.",
+  8: "I sat by the sea until nobody said anything any more.",
+};
 export const chapters = [
   ...suppers,
   tins,
   {
+    // Nothing on the screen says this one is there.
     id: "kn", title: "Nobody home", from: "My own front door",
-    needs: "r6",
-    brief: "She’s gone. I’m going home, and I’m not coming out again. That’s the plan.",
-    steps: [step("Go home and shut the door", "home", 256, 300, "kn")],
+    needs: "r6", silent: true,
+    brief: "She’s gone. I went home, and somebody knocked.",
+    steps: [
+      { ...step("Put the sword down", "home", 286, 312, "kn-sword"), done: either("kn-sword", wakes(2), "kn") },
+      { ...step("Sleep", "home", 440, 262, wakes(2)), done: either(wakes(2), "kn") },
+      step("Somebody’s at the door", "home", 256, 312, "kn"),
+    ],
   },
   {
-    id: "w2", title: "Eleven seconds", from: "Sebastian",
-    open: has("w1", "w1-out", "sk", "t7"),
-    brief: "He’s standing outside the coffee place, looking at it as if it might ring.",
-    steps: [ask("Ask Sebastian if he wants company", "sebastian", "w2", "street")],
+    // It comes back every night, and it is never finished.
+    id: "eve", title: "That’s enough for one night", from: "My own bed", never: true,
+    open: (p) => tired(p.flags) && !part(p),
+    brief: (p) => TIRED[nightOf(p.flags)] || TIRED[0],
+    steps: [{ text: "Go home and get some sleep", at: { scene: "home", x: 440, y: 262 }, done: () => false }],
+  },
+  {
+    id: "w2", title: "Lights out", from: "The night guard",
+    open: (p) => open(5, p.flags) && has("w1", "w1-out", "sk", "t7")(p),
+    brief: "Every lamp on the street went at once. The guard’s got a stick, a whistle, and one torch.",
+    steps: [
+      { ...ask("See who’s still up in the street", "guard", "lo-on", "street"), done: either("lo-torch", "w2") },
+      {
+        text: "Get everybody to the long table",
+        at: (p) => FETCH.find(([id]) => !p.flags.has(id))?.[1],
+        count: (p) => [FETCH.filter(([id]) => p.flags.has(id)).length, FETCH.length],
+        done: unless((p) => FETCH.every(([id]) => p.flags.has(id)), "w2"),
+      },
+      { text: "Go up and sit down with them", at: { scene: "lane", x: 430, y: 470 }, done: either("lo-table", "w2") },
+      { text: "Find Sebastian", at: { scene: "warung", x: 250, y: 200 }, done: f("w2") },
+      { text: "Somebody’s left the television on", at: { scene: "home", x: 172, y: 306 }, done: unless(f("lo-gate"), "cf", "posted") },
+    ],
+  },
+  {
+    id: "fh", title: "Far from home", from: "The fisherman",
+    open: (p) => open(7, p.flags),
+    brief: "There’s a row of people along the sea wall, and none of them live here.",
+    steps: [
+      { ...ask("Ask the fisherman what’s going on", "fisher", "fh-on", "street") },
+      { text: "Sit down with a borrowed rod", at: { scene: "street", x: 418, y: 422 }, done: f("fh") },
+    ],
   },
   {
     id: "cf", title: "Two cups", from: "Theresa",
-    open: has("w2", "t7", "sp5"),
-    brief: "“Somebody already knows,” he said. “She bakes.”",
-    steps: [ask("Sit down with Theresa", "theresa", "cf", "mill")],
+    open: (p) => p.flags.has("cf") || (open(8, p.flags) && has("w2", "t7", "t5", "sp5")(p)),
+    brief: "“Come and sit down afterwards,” she said. She didn’t say after what.",
+    steps: [{ text: "Sit down at her table", at: { scene: "mill", x: 480, y: 290 }, done: f("cf") }],
   },
 ].map((q) => ({ ...q, chain: true }));
 

@@ -21,11 +21,21 @@ const load = async (q, i) => {
    const f=document.querySelector('.film p');if(f){const w=f.querySelector('b')?.textContent||'';add('FILM '+(w||'(narasi)')+' >',f.textContent.slice(w.length))}
    const h=document.querySelector('[role=dialog] h2,.panel h2')?.textContent;if(h)add('  [layar]',h);
    const c=document.querySelector('.tracker')?.innerText;if(c&&c!==window.kartu){window.kartu=c;add('  [kartu misi]',c)}},50);
+  // Panel yang jawabannya bisa dipilih: tarian, sketsa, dan isi botol.
+  window.panel=(k,add)=>{const cari=(w)=>[...k.querySelectorAll('button:not(:disabled)')].find(e=>w.test(e.textContent));
+   const arah={Left:'ArrowLeft',Right:'ArrowRight',Forward:'ArrowUp',Back:'ArrowDown'}[k.querySelector('.next-step b')?.textContent];
+   if(arah){for(const e of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(e,{code:arah,key:arah,bubbles:true}));return true}
+   const sudah=cari(/Take her hand|Stay a moment|It could be anybody|Wash the spoons|Give her the spoon/);
+   const isi=[...k.querySelectorAll('.choice')].find(e=>/Burnt sugar|Tamarind|Candlenut/.test(e.textContent)&&!e.matches('.is-on'));
+   const tanya=/A man in a hood/.test(k.textContent)&&k.querySelector('.choice');
+   const t=sudah||isi||tanya;if(t){add('  panel:',t.textContent);t.click()}return Boolean(t)};
   window.xx=setInterval(()=>{for(let i=0;i<3;i++)T.update(1/30);const d=Math.hypot(T.me.x-M.x,T.me.y-M.y);if(T.sceneId!==M.sc){M.tempat++;M.sc=T.sceneId}else if(d<40)M.jarak+=d;M.x=T.me.x;M.y=T.me.y;const g=document.querySelector('[data-game],.game-panel,.film-tap,.film-hold')?.className;if(g)M.main=g},33);
   window.cl=setInterval(()=>{const q=document.querySelector('.dialogue .dialogue-options:not(.is-waiting)')?.querySelectorAll('button');if(q?.length){if(q.length>1)add('  pilihan:',[...q].map(x=>x.textContent.trim()).join(' | '));q[0].click();return}
    document.querySelector('.dialogue p')?.click();
+   const b=T.bench?.b;if(b&&b.over===undefined){b.sejak??=T.time;const hasil=T.bench.b.auto;if(hasil&&T.time-b.sejak>5){add('  [adegan tangan]',b.say);b.over=hasil}return}
+   const kotak=[...document.querySelectorAll('[role=dialog]')].at(-1);if(kotak&&panel(kotak,add))return;
    if(T.asked){add('  tombol:',T.asked.label);T.press();return}
-   const pick=document.querySelector('.film-pick');if(pick){pick.click();return}const hold=document.querySelector('.film-hold');if(hold){hold.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
+   if(${!!process.env.LEWATI}){const x=[...document.querySelectorAll('.film button')].find(e=>/^(Skip|Keep)/.test(e.textContent));if(x){x.click();return}}const pick=document.querySelector('.film-pick');if(pick){pick.click();return}const hold=document.querySelector('.film-hold');if(hold){hold.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));return}
    },190)`);
 };
 // Yang bertarung dan menangkis dikerjakan pemain otomatis dari ruang uji.

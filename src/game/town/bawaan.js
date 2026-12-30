@@ -4,6 +4,8 @@ import { PAID } from "../antre.js";
 import { open } from "../rantang.js";
 import { sprite } from "./brush.js";
 import { chair } from "./props.js";
+import { holdsRod, rod } from "./malam/jauh.js";
+import { holdsSword, steel } from "./malam/sepi.js";
 
 const on = (t, f) => t.flags.has(f);
 const LINE = "#1d1724";
@@ -49,6 +51,8 @@ export const strip = sprite(12, 7, (b) => b.r(0, 0, 12, 7, LINE).r(1, 1, 10, 5, 
 const left = (t) => PAID.filter((id) => !on(t, `q-${id}`)).length;
 // In his hands for as long as it takes to get there, also after a reload.
 export function load(t) {
+  if (holdsSword(t)) return steel;
+  if (holdsRod(t)) return rod;
   if (on(t, "r1-bowl") && !on(t, "r1-broth") && !on(t, "r1")) return bowl;
   if (on(t, "sa-on") && !on(t, "sa-1") && left(t)) return stack[left(t) - 1];
   // Not while it hangs over the fire.

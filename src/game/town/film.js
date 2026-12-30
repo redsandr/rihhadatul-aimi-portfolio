@@ -2,6 +2,7 @@
 // lamps, long shadows that fall away from whatever is burning, haze, a wet or
 // polished floor, one colour for the dark and one for the light, and something
 // out of focus close to the lens.
+import { unlit } from "./gelap.js";
 import { bough, cable, drizzle, LEAFY } from "./wet.js";
 import { canvas, random } from "./brush.js";
 
@@ -411,7 +412,10 @@ export function expose(g, town, ox, oy) {
   const late = scene.outdoor ? Math.max(0, town.dawn * 2 - 1) : 0;
   const day = Math.max(late, town.open ? town.wx.day : 0);
   g.globalCompositeOperation = "lighter";
+  // When the street has no power, only the sky still comes in.
+  const out = unlit(town);
   const shaft = (b) => {
+    if (out && !b.night) return;
     if (b.x + 260 < ox || b.x - 460 > ox + w || b.y > oy + h || b.y + b.len < oy) return;
     const { c, left } = shaftOf(b);
     const dark = b.night || scene.outdoor ? 1 - day * 0.9 : 1;
@@ -454,7 +458,7 @@ export function expose(g, town, ox, oy) {
     g.globalAlpha = 0.24;
     g.drawImage(town.glowOf(34, "255,150,70"), sx - 34, sy - 42);
   }
-  for (const [x0, y0, x1, y1] of film.lanterns || []) {
+  for (const [x0, y0, x1, y1] of (!out && film.lanterns) || []) {
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
     g.fillStyle = "#2b2029";

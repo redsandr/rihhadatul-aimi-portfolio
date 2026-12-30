@@ -104,21 +104,6 @@ const leave = film("The one who leaves", { end: "Stay by the fire", music: "ciri
 );
 
 // ------------------------------------------------------------ eleven seconds
-const PHONE = { x: 206, y: 92 };
-const counter = at((art) => {
-  const s = art.step;
-  const off = s > 0 && s < 5;
-  return {
-    at: ["warung", s && s < 5 ? 178 : 500, s && s < 5 ? 130 : 190], zoom: 2, hour: off ? "night" : "room", only: off,
-    lights: off ? [{ x: 206, y: 118, r: 80, power: 0.7, color: "130,160,230" }] : [], lamps: off ? 0.9 : 0.8,
-    plain: false,
-    cast: [
-      { id: "sebastian", x: s && s < 5 ? 206 : 496, y: s && s < 5 ? 146 : 190, sit: !s || s > 4, face: s && s < 5 ? "left" : "down", mood: s > 4 ? "tired" : "calm" },
-      { id: "sebas", x: s && s < 5 ? 262 : 530, y: s && s < 5 ? 160 : 190, sit: !s || s > 4, face: s && s < 5 ? "left" : "down", mood: "worried" },
-      { id: "barista", x: s && s < 5 ? 110 : 430, y: s && s < 5 ? 92 : 150, face: "down", mood: "worried" },
-    ],
-  };
-});
 // Without a lamp, only the phone’s little window has any light in it.
 const phone = (b, k, t, art) => {
   b.r(0, 0, W, H, "#07070f");
@@ -130,22 +115,8 @@ const phone = (b, k, t, art) => {
   const lift = during(t, 0, 0.8) * 26;
   b.r(62, 20 - lift, 30, 126, "#0d0c14").r(64, 22 - lift, 26, 122, "#2b2733").r(64, 22 - lift, 26, 26, "#443e50").r(64, 118 - lift, 26, 26, "#443e50").line(78, 146 - lift, 112, 138, "#0d0c14", 3);
 };
-const elevenSec = film("Eleven seconds", { end: "Put the lights on", music: "noir" },
-  reel(counter, `
-    sebastian: [calm] Same chair. You kept it warm.
-    > The other one still wobbles.
-    ~ gust
-    (Every lamp on the street went out at once. The fridge sighed and stopped.)
-    = 1
-    barista: [scared] Nobody move! There’s a tray! I’m holding a TRAY!
-    ~ ring
-    (Something rang.)
-    > Is that the phone?
-    barista: [worried] That phone’s been dead since before I bought the place. It isn’t even plugged in.
-    ~ ring
-    sebastian: [scared] ... I know that ring. That’s my kitchen.
-    ? Pick it up. => sebastian: [scared] What if it’s nobody?
-    ? I’ll stand next to you. => sebastian: [calm] ... Yeah. Do that.`),
+// The rest of that night happens in the café itself: town/malam/padam.js.
+const elevenSec = film("Eleven seconds", { end: "Put it down", music: "noir" },
   reel(phone, `
     = 2
     ~ click
@@ -156,52 +127,42 @@ const elevenSec = film("Eleven seconds", { end: "Put the lights on", music: "noi
     (“You always say th...”)
     ~ click
     (Eleven seconds.)`),
-  reel(counter, `
-    = 3
-    @quiet 3.4
-    sebastian: [sad] She said the food’s cold.
-    ? She’s waiting for you. => sebastian: [warm] ... Yeah. She is, isn’t she.
-    ? What will you say to her? => sebastian: [calm] That I’m late. She likes it when I start with the facts.
-    ~ neon
-    = 5
-    barista: [calm] ... It’s back. I’m going to put this tray down now. And then I’m going to sit down.
-    sebastian: [tired] I’ve been counting, kid. One smoke a night since I got here, and one I gave away. The box is empty.
-    > Eleven nights.
-    sebastian: [calm] I opened a file. The man at the mailbox. I’ve got a name for him. It’s Sebastian.
-    > ... That’s you.
-    sebastian: [smug] That’s what I thought, too. For about a day.
-    ~ paper
-    (He looked at the page for a long time. There was no name on it. He tore it out, folded it once, and put it by my cup.)
-    sebastian: [calm] I don’t write down what a man hasn’t told me himself.
-    sebastian: [warm] Somebody already knows, by the way. She bakes.`),
 );
 
 // ----------------------------------------------------- two cups, at the mill
 const table = at((art) => ({
-  at: ["mill", 520, 236], zoom: 2, hour: "night",
+  at: ["mill", 520, 236], zoom: 2, hour: "night", state: { cups: true, letter: true },
   lights: [{ x: 520, y: 236, r: 84, power: 1 }],
   cast: [
-    { id: "theresa", x: 572, y: 262, sit: true, mood: "calm" },
-    { id: "sebas", x: 468, y: 262, sit: true, mood: art.step ? "sad" : "shy" },
+    { id: "theresa", x: 572, y: 275, sit: true, face: "left", mood: "calm" },
+    { id: "sebas", x: 468, y: 275, sit: true, face: "right", mood: art.step ? "sad" : "shy" },
   ],
 }));
 const quietTalk = film("Two cups", { end: "Drink it while it’s hot", music: "theresa" },
   reel(table, `
     theresa: [calm] You’ve been stirring that for ten minutes. There’s nothing in it.
-    > Sebastian says you know something.
-    theresa: [warm] I know a lot of things. Most of them are about dough.
-    ? The letter. => theresa: [calm] Yes. That one.
-    ? Say nothing. => theresa: [calm] It’s in your left pocket. You hold it when it gets quiet.
-    > Since when?
-    theresa: [calm] The first night. You were soaked through. I asked if there was anything in that pocket that minded, and you put your hand over it and said it was fine.
+    > It’s been in my pocket since before I knew you.
+    theresa: [calm] I know. You hold on to it when it gets quiet.
+    ? Since when have you known? => theresa: [calm] The first night. You were soaked through. I asked if there was anything in that pocket that minded, and you put your hand over it and said it was fine.
+    ? You never asked. => theresa: [calm] You never said. I thought, he’ll put it down when his arm gets tired.
+    theresa: [warm] Go on, then. I’ve got the whole pot.
     = 1
-    > It isn’t the lightning. It was, once. For one night.
-    > I went to the box every night. I stood there. It got to 2:15, and I put it back in my pocket.
-    > If I post it, the night ends. And you all go home.
+    > I went to post it. It was halfway in. Then the lightning came, and my hand came out again.
+    > It was 2:14. It’s been 2:14 ever since.
+    theresa: So it was the lightning.
+    > Once. For one night.
+    @quiet 1.6
+    > I went back. Every night. I stood there, and I pushed. And one time I very nearly let go of it, and the clock moved. 2:15. I saw it.
+    theresa: [surprised] And then?
+    > I pulled it back out.
+    @quiet 2.4
+    theresa: [calm] Why?
+    > Because if it goes in, the night’s over. And you all go home.
     theresa: Yes.`),
-  (() => {
-    const near = (b, k, t, art) => cups(b, t, { gap: art.step < 1 ? 84 : 84 - during(t, art.near ??= t, (art.near ?? t) + 2.4) * 84, hands: art.step > 0 });
+  (art) => {
+    const near = (b, k, t, a) => cups(b, t, { gap: a.step < 1 ? 84 : 84 - during(t, a.near ??= t, (a.near ?? t) + 2.4) * 84, hands: a.step > 0 });
     return reel(near, `
+    ${has(art, "fh") ? "> They want to. I heard them, down by the sea. They’d all be doing something small.\n    theresa: And you?" : ""}
     > It’s quiet when you all go home.
     = 1
     @quiet 3.6
@@ -209,7 +170,7 @@ const quietTalk = film("Two cups", { end: "Drink it while it’s hot", music: "t
     > You could’ve told me to post it.
     theresa: I could have. I didn’t want to either.
     @quiet 3`);
-  })(),
+  },
 );
 
 // ----------------------------------------------------------- the seventh claim
@@ -927,7 +888,7 @@ const goodbyes = film("Everybody goes home", { skip: "Skip to this evening", end
     ];
   },
 );
-const counterDay = at({ at: ["warung", 200, 130], zoom: 2, hour: "day", cast: [{ id: "sebastian", x: PHONE.x, y: 146, face: "right", mood: "warm" }, { id: "sebas", x: 256, y: 156, face: "left", mood: "sad" }, { id: "barista", x: 110, y: 160, mood: "warm" }] });
+const counterDay = at({ at: ["warung", 200, 130], zoom: 2, hour: "day", cast: [{ id: "sebastian", x: 206, y: 146, face: "right", mood: "warm" }, { id: "sebas", x: 256, y: 156, face: "left", mood: "sad" }, { id: "barista", x: 110, y: 160, mood: "warm" }] });
 
 // ------------------------------------------------------------------ I know
 const home = at((art) => ({ at: ["home", 206, 262], zoom: 2, hour: "room", cast: [{ id: "theresa", x: 236, y: 286, face: art.step > 1 ? "left" : "down", mood: "calm" }, { id: "sebas", x: 196, y: 286, face: art.step > 1 ? "right" : "down", mood: "shy" }] }));

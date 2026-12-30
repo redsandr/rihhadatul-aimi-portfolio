@@ -1,6 +1,6 @@
 # Celah cerita
 
-Dicari 29 Desember 2026 dengan memainkan jalur utama tanpa misi sampingan dan mencatat setiap kalimat. Bagian yang tidak bisa dimainkan pencatat dibaca dari naskahnya di kode. Dari 63 celah, 52 sudah dibetulkan dan 11 belum. Rencana untuk yang belum ada di `RENCANA.md`.
+Dicari 29 Desember 2026 dengan memainkan jalur utama tanpa misi sampingan dan mencatat setiap kalimat. Bagian yang tidak bisa dimainkan pencatat dibaca dari naskahnya di kode. Dari 63 celah, 60 sudah dibetulkan dan 3 belum (32, 49, 52). Rencana untuk yang belum ada di `RENCANA.md`.
 
 **Berat:** 🔴 merusak cerita, 🟠 janggal dan terasa, 🟡 kecil, ✅ sudah dibetulkan. Yang belum ✅ butuh adegan baru, jadi menunggu babnya dibangun.
 
@@ -55,8 +55,8 @@ Tidak ada celah berat yang ketemu. Sebab-akibatnya nyambung dari struk sampai pi
 
 | No | Berat | Celah | Usul, atau yang sudah diubah |
 | --- | --- | --- | --- |
-| 21 | 🔴 | Nenek, kurir, dan mahasiswa mengetuk pintu dan menghibur, walaupun mungkin belum akrab. Empat kunjungan diputar sebagai satu film. | Penjual sate dulu, sisanya di kunjungan berikutnya |
-| 61 | 🔴 | Theresa mengajak menari tepat sesudah Ciri pergi, sebelum makan malam kursi kosong. | Tariannya pindah ke sesudah telepon |
+| 21 | ✅ dibangun 30 Des | Nenek, kurir, dan mahasiswa mengetuk pintu dan menghibur, walaupun mungkin belum akrab. Empat kunjungan diputar sebagai satu film. | Penjual sate mengetuk di malam pertama. Nenek, kurir, dan mahasiswa datang di malam 3, 4, dan 5, hanya kalau sudah dikenal, dengan alasan masing-masing |
+| 61 | ✅ dibangun 30 Des | Theresa mengajak menari tepat sesudah Ciri pergi, sebelum makan malam kursi kosong. | Tariannya di malam keenam, sesudah telepon |
 | 22 | ✅ | Penjual sate bilang Sebas tidak datang *"at ten past two"*, dan Sebas mendengar bus terakhir. Jamnya berhenti di 02:14. | Tidak ada jam dan bus lagi |
 | 23 | ✅ | Pedang ditaruh di sebelah payung, walaupun payungnya mungkin belum ketemu. | Payungnya tidak disebut |
 | 24 | ✅ dibangun 29 Des | Satpam bicara di makan malam kursi kosong tanpa pernah dikenalkan. | Dikenalkan lewat antrean |
@@ -68,7 +68,7 @@ Tidak ada celah berat yang ketemu. Sebab-akibatnya nyambung dari struk sampai pi
 | 25 | ✅ | Theresa bilang belum pernah melihat jalan itu. Padahal dia **selalu** sempat ke hutan membawa sekop, dan jalannya lewat situ. | Dia pernah berlari di situ sekali, dalam gelap, membawa sekop |
 | 26 | ✅ | Theresa bilang malam pertama surat itu **kering** karena ditutupi tangan. Di hari Kamis dia sendiri bilang sakunya **basah kuyup**. | Sekarang cocok dengan hari Kamis: basah, dan dia bilang tidak apa-apa |
 | 27 | ✅ | Kasus lelaki bertudung baru terbuka sesudah dua klaim CV diperiksa, dan telepon sesudah tiga. Pemain jalur utama bisa berhenti di sini tanpa diberi tahu sebabnya. | Terbuka sesudah malam Theresa keluar. Telepon sesudah tukar roti |
-| 63 | 🟠 | Bukti kasus bertudung memakai tinta biru dan sebelas tulisan di buku tamu. Menurut rancangan, tulisan itu milik arsiparis. | Buktinya cukup mantel, tempat berdiri, dan cerita saksi |
+| 63 | ✅ dibangun 30 Des | Bukti kasus bertudung memakai tinta biru dan sebelas tulisan di buku tamu. Menurut rancangan, tulisan itu milik arsiparis. | Buktinya mantel di gantungan, tempat dia berdiri, dan cerita satu saksi |
 | 28 | ✅ | Rokok Sebastian: sebelas batang, satu tiap malam, sekarang habis. Padahal dia sempat memberi satu ke Sebas. | Satu tiap malam, dan satu yang diberikan |
 | 29 | ✅ | Sebas bilang tiap malam ke kotak pos dan jamnya sampai 2:15. Di cerita awal yang baru, yang diperlihatkan tidak sebanyak itu. | Ditulis sebagai yang dulu dilakukan, bukan yang masih dilakukan |
 | 30 | ✅ dibangun 29 Des | Ashley ikut bicara di makan malam kelima walaupun Flat 302 belum dimainkan. | Aman kalau nomor 18 sudah dibangun |
@@ -88,8 +88,8 @@ Tidak ada celah berat yang ketemu. Sebab-akibatnya nyambung dari struk sampai pi
 | No | Berat | Celah | Usul, atau yang sudah diubah |
 | --- | --- | --- | --- |
 | 36 | ✅ dibangun 29 Des | **Makan dengan Ciri** (`r1`) berisi enam langkah, dan lima di antaranya mengobrol. Sekitar 5 menit membaca tanpa memegang apa pun. | Pemain yang mengambil kuah dan menggeser piring. Obrolannya dipotong antrean, bukan sesudahnya |
-| 37 | 🔴 | **Sesudah hutan** kebanyakan langkah utama hanya duduk dan membaca: ketukan, makan keempat, makan kelima, telepon, dua cangkir. Telepon dan dua cangkir malah berurutan. | Satu pekerjaan tangan di setiap bab, dibangun bersama babnya |
-| 38 | 🟠 | **Membuat roti dengan Theresa** cuma dialog. Dia bilang *Push. Fold. Turn it.*, pemain tidak menguleni apa pun. | Jadi permainan tangan: dorong, lipat, putar. Cara melepasnya dipakai lagi di kotak pos |
+| 37 | ✅ dibangun 30 Des | **Sesudah hutan** kebanyakan langkah utama hanya duduk dan membaca: ketukan, makan keempat, makan kelima, telepon, dua cangkir. Telepon dan dua cangkir malah berurutan. | Setiap malam punya satu hal yang dikerjakan: menaruh pedang, mengoper piring, memegang tangan Theresa di laut, mencocokkan gambar, menguleni, membawa senter, memancing, membagi roti |
+| 38 | ✅ dibangun 30 Des | **Membuat roti dengan Theresa** cuma dialog. Dia bilang *Push. Fold. Turn it.*, pemain tidak menguleni apa pun. | Pemain menguleni sendiri: dorong, lipat, putar |
 | 39 | ✅ dibangun 29 Des | Tidak ada langkah utama yang memakai motor sampai hari Jumat, padahal motornya di depan rumah sejak awal. | Kunyit dan perawat naik motor sampai ujung jalan. Jalan kaki tetap bisa |
 
 ## 10. Mekanik
@@ -139,10 +139,10 @@ Diukur dari rekaman jalur utama, dengan kecepatan baca 3 kata per detik dan tomb
 
 | No | Berat | Celah | Usul, atau yang sudah diubah |
 | --- | --- | --- | --- |
-| 53 | 🔴 | Sesudah Ciri pergi ada **sembilan bagian cerita berturut-turut** dengan bentuk yang sama: datang, duduk, bicara, selesai. Rasa sepinya tertutup karena selalu ada orang yang bicara. | Sediakan satu malam tanpa misi dan tanpa dialog sesudah pamit Ciri |
-| 54 | 🔴 | Makan kelima, telepon Sebastian, dua cangkir, lalu surat. **Empat puncak tanpa jeda**, jadi saling menutupi. | Telepon dipindah sebelum makan kelima. Dua cangkir jadi satu-satunya adegan sebelum surat |
+| 53 | ✅ dibangun 30 Des | Sesudah Ciri pergi ada **sembilan bagian cerita berturut-turut** dengan bentuk yang sama: datang, duduk, bicara, selesai. Rasa sepinya tertutup karena selalu ada orang yang bicara. | Ada malam tanpa siapa-siapa, malam ramai yang gelap, dan malam yang diam. Bentuk dan jumlah orangnya bergantian |
+| 54 | ✅ dibangun 30 Des | Makan kelima, telepon Sebastian, dua cangkir, lalu surat. **Empat puncak tanpa jeda**, jadi saling menutupi. | Mati lampu dan telepon di malam 5, tarian malam 6, tembok laut malam 7, makan malam kelima dan dua cangkir malam 8 |
 | 55 | ✅ dibangun 29 Des | Kemah dan perjalanan pulang jadi 11 menit membaca. Di antaranya cuma ada satu pertarungan. | Mengambil dan merebus air, menarik selimut, menjaga api, latihan ranting |
-| 56 | 🟠 | Ketukan, makan keempat, makan kelima, telepon, dan dua cangkir masing-masing **misi dengan satu langkah**. Tulisan misi selesai muncul terus. | Digabung jadi satu misi per malam |
+| 56 | ✅ dibangun 30 Des | Ketukan, makan keempat, makan kelima, telepon, dan dua cangkir masing-masing **misi dengan satu langkah**. Tulisan misi selesai muncul terus. | Satu bab per malam. Tulisan selesai hanya sekali tiap malam |
 | 57 | ✅ dibangun 29 Des | Bacaan paling panjang di awal ada di makan pertama dengan Ciri. Kedekatannya jadi terasa cepat, padahal maunya pelan. | Dipecah: sebagian di antrean, sebagian saat makan malam ramai |
 
 ## Akar masalahnya
@@ -157,7 +157,7 @@ Sebagian besar celah berat datang dari tiga hal:
 
 - Isi misi sampingan dan pilihan jawaban selain yang pertama.
 - Hari-hari sesudah tamat.
-- Pertarungan, teka-teki, dan permainan kecil: pencatat tidak bisa menyelesaikannya sendiri.
+- Teka-teki dan permainan kecil di misi sampingan. Pertarungan, tarian, sketsa, botol, dan adegan tangan malam 2 sampai 8 sudah bisa dimainkan pencatat.
 - Rasa bermainnya: seru, lama, atau membosankan. Itu cuma bisa dinilai orang.
 
 ## Cara memeriksa lagi
@@ -169,6 +169,9 @@ node cek/rekam.mjs       jalur utama dimainkan, naskahnya disimpan
 node cek/periksa.mjs     siapa bicara sebelum dikenalkan, kalimat berulang
 node cek/ukur.mjs        berapa lama jalan dan membaca di setiap misi
 node cek/peta.mjs        misi dan tempat yang terbuka di setiap bab
+node cek/main.mjs 9801 nama w2:0-4   satu misi dimainkan, dengan foto kalau FOTO=1700
+node cek/malam.mjs       malam keberapa di setiap langkah sesudah Ciri pergi
+node cek/jejak.mjs 9802 w2:1    tanda cerita yang sudah ada dan yang bolong di satu keadaan uji
 node cek/simpanan.mjs    simpanan uji untuk setiap langkah masih benar
 node cek/pos.mjs         suratnya bisa masuk dengan satu klaim
 node cek/bekal.mjs       roti Theresa masuk tas

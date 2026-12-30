@@ -1,3 +1,4 @@
+import { alone, dark } from "../malam.js";
 import { RAMP, canvas, sprite } from "./brush.js";
 import { cat } from "./people.js";
 import { WHO } from "./orang.data.js";
@@ -376,7 +377,7 @@ export function buildScenes(media) {
     ["madness-corridor.webp", 368, 22, 26, 26],
     ["house.webp", 404, 22, 44, 25],
   ];
-  const screens = [tv(true), tv("saved")];
+  const screens = [tv(true), tv("saved"), tv(false)];
   const home = {
     w: 512,
     h: 352,
@@ -398,7 +399,7 @@ export function buildScenes(media) {
       item(things.kettle, 406, 294, null, { above: 29 }),
       item(make.crate([red[3], olive[3], "#c4a05a"]), 350, 324, [24, 12]),
       item(make.bookshelf(11, 44, 70), 116, 328, [42, 14]),
-      item((st, _, t) => screens[(Number(t.vars.fri) || 0) > 5 ? 1 : 0], 172, 328, [44, 12]),
+      item((st, _, t) => screens[dark(t.flags) ? 2 : (Number(t.vars.fri) || 0) > 5 ? 1 : 0], 172, 328, [44, 12]),
     ],
     people: [{ id: "cat", frames: kitty, x: 296, y: 236 }],
     press: { x: 86, y: 246, head: make.pressHead() },
@@ -433,7 +434,8 @@ export function buildScenes(media) {
         mark: [172, 272],
         // Until the cat has got out there's only one thing on it he wants.
         verb: (s, t) => (first(t) ? "Go in to Theresa" : "Look at the console"),
-        leads: (t) => first(t) && !t.flags.has("pro-eat") && "mill",
+        leads: (t) => ((first(t) && !t.flags.has("pro-eat")) || alone(t)) && "mill",
+        gone: (s, t) => dark(t.flags),
         open: "console",
       },
       {

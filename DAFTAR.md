@@ -93,7 +93,7 @@ Tanda: [ ] belum, [~] sebagian, [x] selesai dan sudah dilihat di dalam game.
 ## I. Berikutnya
 - [ ] Celah cerita, gameplay, mekanik, dunia, eksplorasi, dan pace: 52 sudah dibetulkan, 11 belum. Daftarnya di `CELAH.md`, rencananya di `RENCANA.md`
 - [x] Sambungan antar misi, makan malam ramai, dan adegan surat. Rancangannya di `BEDAH.md`, bagian "Sambungan antar misi dan adegan kumpul"
-- [ ] Sesudah pamit pertama Ciri sampai dua cangkir. Rancangannya ada di `tambahan cerita.md`, di game masih versi lama
+- [x] Sesudah pamit pertama Ciri sampai dua cangkir. Yang terpasang ditulis di `BEDAH.md`, bagian "Delapan malam sesudah Ciri pergi"
 - [ ] Kotak pos sampai epilog. Rancangannya sudah disetujui di `BEDAH.md`, belum dibangun
 
 ## Bab baru (29 Desember 2026)
@@ -108,5 +108,7 @@ Tanda: [ ] belum, [~] sebagian, [x] selesai dan sudah dilihat di dalam game.
 - [x] Makan malam ketiga: amplopnya jatuh waktu membayar, dibaca saat semua masih duduk, dan pemain sendiri yang menyimpannya lagi
 - [x] Lakban 302 lepas pada malam itu kalau kamarnya belum pernah didatangi
 - [x] Uji cepat adegan surat dan klaim CV: `cek/surat.mjs`, `cek/klaim.mjs`
-- [ ] *Lights out* (mati lampu)
-- [ ] *Far from home* (orang jauh)
+- [x] *Lights out* (mati lampu): membawa senter ke orang-orang, meja panjang di gang, telepon di warung
+- [x] *Far from home* (orang jauh): memancing di tembok laut, dan tidak ada yang bertanya ke Sebas
+- [x] Delapan malam: tidur di antara malam, ketukan dan kunjungan, tujuh adegan tangan, tarian sesudah telepon
+- [ ] *Bilang dulu* di warung, lalu kotak pos sampai epilog (tahap 5)

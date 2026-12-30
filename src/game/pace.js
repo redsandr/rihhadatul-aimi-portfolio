@@ -1,6 +1,6 @@
 // How far the night has come, counted in things that really happened. People
 // don't become friends inside one conversation: something has to go by first.
-export const BEATS = ["t1", "buku", "case-ciri", "r1", "sa", "r2", "w1", "case-seb", "t2", "sp2", "tins", "r3", "t3", "r4", "r5", "t4", "wt", "r6", "kn", "t5", "sp4", "t6", "sk", "t7", "sp5", "w2", "cf"];
+export const BEATS = ["t1", "buku", "case-ciri", "r1", "sa", "r2", "w1", "case-seb", "t2", "sp2", "tins", "r3", "t3", "r4", "r5", "t4", "wt", "r6", "kn", "sp4", "t6", "sk", "t7", "w2", "t5", "fh", "sp5", "cf"];
 export const beat = (flags) => BEATS.filter((f) => flags.has(f)).length;
 // The same thing in six parts, for whatever used to wait until so many of the
 // claims in his CV were checked. Either way of spending the night counts.
@@ -40,6 +40,7 @@ const RUSH = [
   ["wt", "wt-1", "wt-up"],
   ["r6", "r6-on", "r6-home"],
   ["r6", "r6-ask", "r6"],
+  ["w2", "lo-on", "w2"],
 ];
 export const rushing = (flags) => {
   if (flags.has("posted")) return null;

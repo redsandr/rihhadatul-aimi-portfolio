@@ -1,5 +1,6 @@
 // What there is to do tonight, in order. A step is finished when `done` says
 // so; `at` tells the town where to lead the player.
+import { open, tonight } from "./malam.js";
 import { millQuests } from "./arcs.js";
 import { SHOTS } from "./town/rooms.js";
 import { RECEIPTS } from "./town/scenes.js";
@@ -428,6 +429,7 @@ export const theresa = [
     title: "The dance she never got",
     from: "Theresa, 5 of 5",
     needs: "t4",
+    open: (p) => open(6, p.flags),
     brief:
       "There was going to be a dance the evening everything ended. She still knows the steps. I don’t.",
     steps: [
@@ -592,7 +594,8 @@ export const guests = [
     ],
   },
 ];
-theresa.push(...millQuests);
+// The dance is the last thing she asks of him, so it comes after the sea and the bread.
+theresa.push(...millQuests, theresa.pop());
 theresa.forEach((q, i) => Object.assign(q, { chain: true, from: `Theresa, ${i + 1} of ${theresa.length}` }));
 export { favours, journey, seat };
 export const quests = [
@@ -618,7 +621,7 @@ export const starts = {
   ),
   "guts-met": "gf",
   "tenma-met": "tk",
-  w2: "cf",
+  "lo-on": "w2",
   "t1-sate": "t1",
   "t1-told": "t1",
   "buku-on": "buku",
@@ -635,6 +638,9 @@ export const isDone = (q, p) => q.steps.every((s) => s.done(p));
 // The mailbox won't take the letter while there are people he still owes an
 // evening. The tracker says who, and leads there, instead of to a shut slot.
 const lastFirst = (p) => {
+  const now = tonight(p.flags);
+  const soon = now && now !== "kn" ? stepOf(questById[now], p) : null;
+  if (now) return soon && { ...soon, text: `Before the letter: ${soon.text}` };
   const why = unfinished(p)[0];
   let q = why && questById[why.quest];
   for (;;) {

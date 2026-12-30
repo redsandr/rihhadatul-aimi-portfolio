@@ -1,7 +1,7 @@
 // The longer arcs, out in the world: a watch by the fire, a motorbike that
 // gives up, a shovel, an evening off, and a door nobody answers.
 import { roadside } from "./road.js";
-import { EVENING, MET, contextAt, knockAt } from "../arcs.js";
+import { contextAt, knockAt } from "../arcs.js";
 import { sprite } from "./brush.js";
 import { knight } from "./foes.js";
 import { company } from "./guests.js";
@@ -18,12 +18,13 @@ import { falls } from "./fall.js";
 import { unpark } from "./along.js";
 import { ajar, asks } from "./hutan.js";
 import { free, pose } from "./selasa/gerak.js";
+import { clues } from "./malam/mantel.js";
+import { sea } from "./malam/laut.js";
 
 const on = (t, f) => t.flags.has(f);
 const between = (t, a, z) => on(t, a) && !on(t, z);
 const item = (img, x, y, solid, more) => ({ img, x, y, solid, ...more });
 const find = (t, id) => t.people().find((p) => p.id === id);
-const enough = (t) => MET.filter((id) => on(t, id)).length >= EVENING;
 const shovel = sprite(12, 46, (b) => b.r(5, 0, 3, 32, "#6b4a2c").r(5, 0, 1, 32, "#8a6238").r(3, 0, 7, 3, "#6b4a2c").r(2, 31, 9, 11, "#5f6679").r(2, 31, 3, 11, "#8b91a0").r(4, 42, 5, 2, "#5f6679"));
 
 // By the door at his place: the other coat, the one with the hood.
@@ -266,11 +267,9 @@ export function enrich(scenes) {
         return [sound, typeof text === "function" ? text(t) : text];
       },
     });
-  const hood = (t) => between(t, "sk-on", "sk") && !on(t, "w2");
-  look(street, "clue-box", 492, 418, "Look at the slot", "tap", "Fingermarks. Lots, all the same hand. They go right up to the edge. I’m not going to put mine next to them.", "sk-1", hood, [492, 346]);
-  look(archive, "clue-book", 190, 224, "Compare the handwriting", "paper", "Eleven lines, blue ink, very neat. ... It’s a common sort of neat.", "sk-2", hood, [190, 160]);
+  street.props.push(clues.street, sea);
+  home.props.push(clues.home);
   home.items.push(item(stand, 206, 328, [12, 6]));
-  look(home, "clue-hook", 212, 322, "Look at the coat on the stand", "cloth", "My other coat. The one with the hood. It’s wet. There’s a very ordinary reason, and I’ll think of it on the way.", "sk-3", hood, [206, 262]);
   look(street, "form", 812, 268, "Look under the tyre", "paper", "A piece of paper, folded eight times, with tape on it. Nobody loses something this carefully.", "fm-found", (t) => between(t, "fm-on", "fm"), [812, 214]);
 // The packet for the promise goes where every packet goes: see lyusha.js.
 
@@ -363,9 +362,9 @@ export function enrich(scenes) {
   wrap(mill, "begin", (t) => {
     if (t.vars.with !== "theresa" || t.vars.waits) return;
     t.set("with", null);
-    if (enough(t)) t.on.flag("t6-home");
+    if (on(t, "th-sea")) t.on.flag("t6-home");
   });
-  const asking = (t) => on(t, "t6-on") && !partOf(t) && t.vars.with !== "theresa" && on(t, "t5");
+  const asking = (t) => on(t, "t6-on") && !partOf(t) && t.vars.with !== "theresa" && !on(t, "t6-home") && !on(t, "t6");
   mill.props.push({
     id: "door", x: 285, y: 196, reach: 30, quiet: true, mark: [285, 112],
     gone: (s, t) => between(t, "t1-on", "t1") || between(t, "t2-on", "t2") || Boolean(t.me.sit),
@@ -380,7 +379,7 @@ export function enrich(scenes) {
         t.set("with", "theresa");
         t.on.flag("th-out");
         const her = find(t, "theresa");
-        if (her) t.after(0.5, () => t.cry(her, ["[happy] Give me one minute! ... I’ve had the minute. I’m ready.", "[excited] Is it lit? Is it always lit? Go on, you first."]));
+        if (her) t.after(0.5, () => t.cry(her, ["[happy] Give me one minute! ... I’ve had the minute. I’m ready.", "[excited] Is it far? No, don’t tell me. Go on, you first."]));
         return ["knock", ""];
       }
       const [i, list] = knockAt(t.know());

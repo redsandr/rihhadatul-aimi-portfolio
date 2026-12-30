@@ -3,7 +3,8 @@
 // it's his decision: he can open, he can go out, he can let it be quiet. Who
 // comes, and when, is a rule about the two of them and never a place in the
 // story. Anybody can be added to CALLERS.
-import { friends, isHurt, trusts } from "../bonds.js";
+import { friends, isHurt, isMet, trusts } from "../bonds.js";
+import { alone, dark, knocked, nightOf, open } from "../malam.js";
 import { image, parcels } from "../bag.js";
 import { OWN, ago, doors, rushing } from "../pace.js";
 import { gives } from "./duet.js";
@@ -12,6 +13,7 @@ import { low } from "./nights.js";
 import { EDGE, dish, habit, holding } from "./piring.js";
 import { HELD, free, pose } from "./selasa/gerak.js";
 import { winter } from "./sky.js";
+import { box, knocks, potatoes, types } from "./malam/pintu.js";
 
 const on = (t, f) => t.flags.has(f);
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -22,7 +24,7 @@ const porch = (t) => (on(t, "r1-on") && !on(t, "r2-on")) || (on(t, "r6-home") &&
 
 // Nobody knocks in the middle of something.
 const calm = (t) =>
-  t.mode === "play" && on(t, "pro") && !on(t, "posted") && !Number(t.vars.fri) && !t.vars.lost && !low(t) && !t.trip && !t.night && !t.company() && !t.feast && !(on(t, "r6") && !on(t, "kn")) && !rushing(t.flags);
+  t.mode === "play" && on(t, "pro") && !on(t, "posted") && !Number(t.vars.fri) && !t.vars.lost && !low(t) && !t.trip && !t.night && !t.company() && !t.feast && !alone(t) && !dark(t.flags) && !rushing(t.flags);
 const free4 = (t) => !t.cut && !t.held && !t.pending && !t.fade && !t.lens;
 
 // ------------------------------------------------------- Bang Zul, at the door
@@ -73,7 +75,7 @@ function* zul(t) {
   yield t.goes(cook, 256, 306, 46);
   Object.assign(cook, { face: "left", step: 0, moving: false });
   yield 0.4;
-  const a = yield* talks(t, cook, `${NOTICED[how]}\n${LEFT}\n${IN}\n${BYE[how]}`);
+  const a = yield* talks(t, cook, `${NOTICED[how]}\n${on(t, "kn") ? "" : LEFT}\n${IN}\n${BYE[how]}`);
   if (a === "in") yield* inside(t, cook, how);
   else {
     yield* hands(t, cook, how);
@@ -232,8 +234,22 @@ function* seats(t, her, others) {
 
 // ------------------------------------------------------------ who comes, and when
 const DOOR = { x: 256, y: 312, mark: [256, 284] };
+const visit = (n, id, says, play) => ({
+  id, key: `vis-${id}`, at: DOOR, verb: "Open the door", sound: "knock", wait: 6, says, play,
+  when: (t) => nightOf(t.flags) === n && open(n, t.flags) && isMet(id, t.flags) && !on(t, `vis-${id}`) && !t.skies.town.level,
+  missed: (t) => t.on.flag(`vis-${id}`),
+});
 const WINDOW = { x: 310, y: 320, mark: [310, 292] };
 export const CALLERS = [
+  {
+    // The first knock after she left. He doesn't give up, and he doesn't shout.
+    id: "cook", key: "kn", at: DOOR, verb: "Open the door", sound: "knock", wait: 4, play: knocks,
+    when: knocked,
+    says: ["Bang Sebas? It’s me.", "You ARE in. I can hear you being quiet.", "I’ll wait a bit. I’ve got the time."],
+  },
+  visit(3, "nenek", ["Nak? It’s only me and my knees.", "I’m not visiting.", "Another time, then."], potatoes),
+  visit(4, "courier", ["Delivery!", "It’s a light one!", "Okay! It’ll keep! There’s nothing in it!"], box),
+  visit(5, "student", ["Bang? It’s me. From the warung. With the laptop.", "It’s loud over there.", "It’s okay. I’ll try the stairs."], types),
   {
     // Somebody who knows what he always has, and hasn't seen him for a while.
     id: "cook", at: DOOR, verb: "Open the door", sound: "knock", wait: 3.5, play: zul,
@@ -257,7 +273,7 @@ const LEAVES = 33;
 // She said the next rain, so there will be one. It comes up slowly, while he's
 // at home, and it goes over again if he goes out before she gets there.
 const SOON = 16;
-const owed = (t) => on(t, "nurse-word") && !on(t, "mut-rain") && t.sceneId === "home" && calm(t) && !winter(t) && !porch(t) && ago(t.vars, "went", "nurse") >= 3 && ago(t.vars, "called", "nurse") >= 5;
+const owed = (t) => !knocked(t) && on(t, "nurse-word") && !on(t, "mut-rain") && t.sceneId === "home" && calm(t) && !winter(t) && !porch(t) && ago(t.vars, "went", "nurse") >= 3 && ago(t.vars, "called", "nurse") >= 5;
 export function brews(t) {
   // From her knock until she has gone home.
   if (t.expected === "nurse") return "rain";
@@ -280,7 +296,7 @@ export function visitors(t, dt) {
   here.sec += dt;
   if (!c) {
     if (t.vars.handle || t.me.sit?.edge) return;
-    const who = CALLERS.find((q) => here.sec > q.wait && (t.expected ? t.expected === q.id : q.when(t)));
+    const who = CALLERS.find((q) => here.sec > q.wait && (q.key === "kn" || !knocked(t)) && (t.expected ? t.expected === q.id : q.when(t)));
     if (who) t.expected = null;
     if (who) t.caller = { who, hop: t.hop, sec: 0, n: 0, p: { id: who.id, x: who.at.x, y: 346, face: "up", outside: true } };
     return;
@@ -297,13 +313,14 @@ export function visitors(t, dt) {
 function gone(t) {
   const { who } = t.caller;
   t.caller = null;
+  if (who.key === "kn") return void (t.indoors = null);
   mark(t, "called", who.id);
   who.missed?.(t);
 }
 function* answers(t) {
   const { who, p } = t.caller;
   t.caller = null;
-  mark(t, "called", who.id);
+  if (who.key !== "kn") mark(t, "called", who.id);
   yield* who.play(t, { p });
 }
 // Going out is answering the door.
@@ -327,7 +344,7 @@ function* handle(t) {
 export function threshold({ home }) {
   for (const who of CALLERS)
     home.props.push({
-      id: `open-${who.id}`, x: who.at.x, y: who.at.y, reach: 40, first: true, mark: who.at.mark, verb: who.verb,
+      id: `open-${who.key || who.id}`, x: who.at.x, y: who.at.y, reach: 40, first: true, mark: who.at.mark, verb: who.verb,
       gone: (s, t) => t.caller?.who !== who || Boolean(t.cut),
       act: (s, t) => (t.direct(answers), [null, null]),
     });

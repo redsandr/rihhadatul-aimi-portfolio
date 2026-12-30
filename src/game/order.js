@@ -1,3 +1,5 @@
+import { open } from "./malam.js";
+
 // What has to have happened first. One table, so the order of the story can be
 // read in one place, and nobody can reach the last page from the middle.
 // Starting something on the left needs everything on the right.
@@ -10,8 +12,10 @@ const FIRST = {
   // happen between her herbs, her candles and her dance.
   "t3-on": ["r1"],
   "t4-on": ["r3"],
-  "t5-on": ["r6"],
+  "t5-on": ["w2"],
 };
+// And after Ciri has gone every night has its own chapter.
+const NIGHT = { "t6-on": 3, "sk-on": 4, "t7-on": 4, "t5-on": 6 };
 const WHY = {
   t1: ["t1", "Eat something warm with Theresa first"],
   buku: ["buku", "See to the cook’s book first"],
@@ -21,12 +25,15 @@ const WHY = {
   r3: ["r3", "Walk a bit of the road with Ciri first"],
   r5: ["r5", "Get the nurse to Ciri first"],
   r6: ["r6", "See Ciri home first"],
+  w2: ["w2", "Get through a night with Sebastian first"],
+  sleep: ["eve", "Sleep on it first"],
 };
 // While Ciri is lying in the forest, nobody starts on anything else.
 const hurt = (flags) => flags.has("r4") && !flags.has("r5");
 export const held = (flag, flags) =>
   !flags.has(flag) &&
-  ((/^t[3-7]-on$/.test(flag) && hurt(flags) && "r5") || FIRST[flag]?.find((f) => !flags.has(f)));
+  ((/^t[3-7]-on$/.test(flag) && hurt(flags) && "r5") || FIRST[flag]?.find((f) => !flags.has(f)) ||
+    (NIGHT[flag] && flags.has("r6") && !open(NIGHT[flag], flags) && "sleep"));
 // Said before anything else, by whoever it is said to.
 export const MUST = ["r4-met", "r4", "r5-nurse", "r5-iron", "r6-rider", "r6-told"];
 // No small talk with these people right now: there's something in front of them.
@@ -59,14 +66,16 @@ export const early = (flag, flags) => {
 // The claims in his CV aren’t one of them: they stay true when nobody has looked.
 const REASONS = [
   ["t5", "Stay until the end of Theresa’s evening"],
-  ["t7", "Show Theresa the street she’s been hearing about"],
+  ["t6", "Take Theresa to see the sea"],
+  ["t7", "Bake something with Theresa"],
   ["r6", "See Ciri home"],
   ["sp5", "Sit down with everybody at the stall"],
   ["w2", "Sit with Sebastian until the phone rings"],
+  ["fh", "Sit down by the sea with the ones who can’t sleep"],
   ["cf", "Tell Theresa what’s in the pocket"],
 ];
 export const unfinished = (p) => [
   // Saves from before the evening off have already been to the café.
-  ...REASONS.filter(([id]) => !p.flags.has(id) && !(/^(t7|sp5)$/.test(id) && p.flags.has("cf"))).map(([quest, text]) => ({ quest, text })),
+  ...REASONS.filter(([id]) => !p.flags.has(id) && !(/^(t6|t7|sp5|fh)$/.test(id) && p.flags.has("cf"))).map(([quest, text]) => ({ quest, text })),
 ];
 export const canPost = (p) => unfinished(p).length === 0;

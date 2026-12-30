@@ -328,6 +328,25 @@ Semua ini dimainkan di jalan yang sama, dengan orang dan kursi yang sama. Hanya 
 - **Kursi kosong:** penjual sate menaruh piring di depan kursi Ciri karena kebiasaan, lalu mengangkatnya lagi.
 - **Theresa ke laut sampai dua cangkir:** ikut `tambahan cerita.md`, dengan rantai di atas.
 
+## Delapan malam sesudah Ciri pergi (terpasang 30 Desember 2026)
+
+Setiap malam satu bab, ditutup dengan tidur. Kodenya di `src/game/malam.js` (urutan malam) dan `src/game/town/malam/` (adegannya).
+
+| Malam | Isi | Yang dikerjakan pemain |
+| --- | --- | --- |
+| 1 | Rumah kosong. Penjual sate mengetuk. | Menaruh pedang, mematikan lampu |
+| 2 | Makan malam keempat, satu kursi kosong | Mengoper piring |
+| 3 | Theresa melihat laut. Nenek bisa datang ke rumah. | Memegang tangannya ke air |
+| 4 | Sebastian dan orang bertudung, lalu roti. Kurir bisa datang. | Mencocokkan gambar, menguleni |
+| 5 | *Lights out*, telepon di warung, Theresa di gerbang. Mahasiswa bisa datang. | Membawa senter ke orang yang butuh |
+| 6 | Tarian. Sebas hampir bilang soal suratnya, lalu gagal. | Menari |
+| 7 | *Far from home*: para tamu duduk di tembok laut | Memancing. Tidak ada yang bertanya ke Sebas |
+| 8 | Makan malam kelima, lalu dua cangkir | Membagi roti, mengeluarkan amplop |
+
+- Yang datang hanya orang yang sudah dikenal. Kalau tamunya belum pernah ditemui, bagiannya diisi warga, dan ceritanya tetap utuh.
+- Waktu lampu mati, tidak ada gumaman, lampu jalan, atau orang lewat. Yang terlihat hanya yang kena senter.
+- Kenapa Theresa tahu soal suratnya: dia melihat sendiri tiga hal. Tidak ada yang memberitahunya.
+
 ## Sesudah dua cangkir: kotak pos sampai epilog
 
 Arahnya disetujui Sebas, 29 Desember 2026. Kalimat dialognya masih contoh. **[sudah]** berarti sudah diputuskan lebih dulu atau sudah ada di game. Belum dibangun.

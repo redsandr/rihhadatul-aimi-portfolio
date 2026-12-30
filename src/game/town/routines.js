@@ -74,7 +74,7 @@ const mine = (job, id) => (Array.isArray(job.say) ? job.say : job.say?.[id]) || 
 // evening of their own: the dots go to where they are, and not the other way.
 const needed = (t, p) => t.trip?.ride === p || t.trip?.share === p;
 const free = (t, p) =>
-  p.base && !p.frames && !p.led && !p.pal && !p.hid && !p.trek && !p.mute && !p.lying && !p.dance && !p.still && !(p.when && !p.when(t)) && !(p.eat && !p.job);
+  p.base && !p.kept && !p.frames && !p.led && !p.pal && !p.hid && !p.trek && !p.mute && !p.lying && !p.dance && !p.still && !(p.when && !p.when(t)) && !(p.eat && !p.job);
 const still = (t) => t.mode !== "play" || t.cut || t.feast || t.night || t.pending || t.scene.state.fight || t.scene.state.iron || t.wetness;
 
 const AT_HOME = new Set(["knit", "note", "phone", "glass", "fan"]);

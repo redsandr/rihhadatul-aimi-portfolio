@@ -492,7 +492,7 @@ export function Dance({ town, onSolve, onClose }) {
       setTimeout(() => play("light"), 500);
       if (town.duo) town.duo.sway = 2.5;
       setSays(
-        "There. That’s the dance I was owed. Thank you, Sebas. ... Your pocket’s mended, by the way. I did it while you were counting.",
+        "There. That’s the dance I was owed. Thank you, Sebas.",
       );
       onSolve();
     }
