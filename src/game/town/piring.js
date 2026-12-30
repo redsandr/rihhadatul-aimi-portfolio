@@ -68,7 +68,7 @@ const calm = (t) =>
 const errand = (t) => Boolean(nextTalk("cook", t.know())?.key);
 // Said out loud once, when somebody's close enough to hear it. Never again.
 export function calls(t) {
-  if (on(t, "zul-call") || (on(t, "t1-sate") && !on(t, "t1")) || t.held || t.cut || t.bike.on || !calm(t) || state(t).n) return;
+  if (on(t, "zul-call") || (on(t, "t1-sate") && !on(t, "t1")) || t.held || t.cut || t.way?.thread || t.bike.on || !calm(t) || state(t).n) return;
   if (far(t.me, GRILL) > 175) return;
   const cook = t.people().find((p) => p.id === "cook");
   if (!cook || cook.trek || !t.onScreen(cook) || t.bubbles.length || errand(t)) return;

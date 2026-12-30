@@ -22,7 +22,7 @@ import { daylight, drawWeather, extraCalls, lifted as raised, lit, PLACES, REMAR
 import { breath, caps, lying, treads } from "./snow.js";
 import { doorway, footfall, from } from "./footfall.js";
 import { airOf, haunt, hello, mutter, torches } from "./habits.js";
-import { errand, routines } from "./routines.js";
+import { errand, passing, routines } from "./routines.js";
 import { deckOf, story, winter } from "./sky.js";
 import { lowMist, mirrorPeople, mirrorStreet, NIGHT } from "./wet.js";
 import { drawGround, drawPools, footing, isWater, land, restore, tread } from "./ground.js";
@@ -54,6 +54,8 @@ import { wednesday } from "./rabu/index.js";
 import { thursday } from "./kamis/index.js";
 import { visits } from "./kamis/kincir.js";
 import { tuesday } from "./selasa/index.js";
+import { feud, gossip, meanwhile, traces } from "./benang.js";
+import { arriving, belongings } from "./datang.js";
 import { befriend, pairing } from "./pairs.js";
 import { trayOnStall } from "./dagangan.js";
 import { homing, settleIn, talkOfHomes } from "./homes.js";
@@ -260,6 +262,8 @@ export class Town {
     settleIn(scenes);
     trayOnStall(scenes);
     befriend(scenes, this.guest);
+    traces(scenes);
+    belongings(scenes);
     decorate(scenes);
     develop(scenes);
     openNight(scenes);
@@ -493,7 +497,8 @@ export class Town {
     }
   }
   cry(p, lines) {
-    if (this.held || this.cut || this.bubbles.some((b) => b.p === p)) return;
+    // Two people are talking to each other: nobody shouts in between.
+    if (this.held || this.cut || this.way?.thread || this.way?.come || this.bubbles.some((b) => b.p === p)) return;
     const { text, mood } = voiced(lines[(p.cried = ((p.cried ?? -1) + 1) % lines.length)]);
     this.speak(p, text, mood);
     this.nextBubble = 2.4;
@@ -538,6 +543,7 @@ export class Town {
       this.grids = {};
     }
     if (!still) routines(this, dt);
+    if (!still) passing(this, dt);
     if (!still && this.mode === "play" && !this.cut) this.duckIn();
     if (news && !this.held)
       this.after(1.6 + Math.random() * 1.8, () => {
@@ -714,6 +720,10 @@ export class Town {
     return PAL.some((c) => c.id === id && c.scenes.includes(this.sceneId) && c.off?.(this.scene.state));
   }
   // The nearest way in or out of a scene, seen from somebody's feet.
+  // What he still has to pick up, and where it is.
+  lost() {
+    return Object.entries(RECEIPTS).filter(([id]) => !this.got.has(id)).map(([id, [scene, x, y]]) => ({ id, scene, x, y }));
+  }
   door(p) {
     const s = this.scene;
     const all = [
@@ -1802,8 +1812,10 @@ export class Town {
     this.vitals(null);
     this.sceneId = id;
     this.scene = this.scenes[id];
+    meanwhile(this);
     pairing(this);
     homing(this);
+    arriving(this, from);
     this.smoke = [];
     this.hush();
     const s = this.scene;
@@ -2327,6 +2339,7 @@ export class Town {
     this.settle(dt);
     along(this);
     talkOfHomes(this, dt);
+    gossip(this, dt);
     this.crowd(dt);
     this.peek(dt);
     this.chatter(dt);
@@ -2971,12 +2984,16 @@ export class Town {
       !s.lines.some(([, text]) => /Sebas\b(?!tian)/.test(text))
         ? true
         : s.lines.every(([id]) => id === "sebas" || knows(id, this.flags));
+    // However few there are to choose from, not the same one twice a visit.
+    if (this.airedHop !== this.hop) (this.airedHop = this.hop), (this.aired = new Set());
     const fits = (s, i) =>
       !seen.has(i) &&
+      !this.aired.has(s.lines[0][1]) &&
       met(s) &&
       // Nobody tells him to eat while he's eating.
       !(this.me.eat && s.lines.some(([id]) => id === "sebas")) &&
       (!s.when || s.when(know)) &&
+      !feud(this.vars, s.lines.map(([id]) => id)) &&
       s.lines.every(([id]) => {
         const p = this.speaker(id);
         return p && this.onScreen(p);
@@ -2993,6 +3010,7 @@ export class Town {
     }
     if (i < 0) return null;
     seen.add(i);
+    this.aired.add(list[i].lines[0][1]);
     return { lines: list[i].lines, i: 0, n: i, at };
   }
   hush() {

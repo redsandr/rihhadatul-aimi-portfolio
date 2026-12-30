@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { LEVELS, comesBack, friends, isBrave, isMet, nerveOf, nextStep, trusts } from "./bonds.js";
 import { FISH } from "./town/outing.js";
 import { STAGES, wants } from "./lyusha.js";
-import { friendOf } from "./town/pairs.js";
+import { between } from "./benang.js";
+import { friendsOf } from "./town/pairs.js";
 import { Constellation } from "./Friends.jsx";
 import { Unfinished } from "./Ingat.jsx";
 import { lives } from "./lives.js";
@@ -93,7 +94,8 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
   const best = know.vars[`best-${id}`];
   const fish = id === "fisher" && Array.isArray(know.vars.fish) ? know.vars.fish : [];
   const sky = id === "stars" && know.vars.sky;
-  const pal = friendOf(id, know.flags);
+  const pals = friendsOf(id, know);
+  const theirs = between(id, know);
   return (
     <div className="page">
       <button type="button" className="btn-plain" onClick={onBack}>
@@ -150,10 +152,19 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
       )}
       <h3 className="page-head">What I’ve noticed</h3>
       <p>{noteOn(id, know)}</p>
-      {pal && (
+      {theirs.length > 0 && (
+        <>
+          <h3 className="page-head">Them and the others</h3>
+          <ol className="jotted">
+            {theirs.map((b) => (
+              <li key={b.key + b.n}>{b.text}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      {pals.length > 0 && (
         <p className="cut-off">
-          I keep seeing them with {nameOf(pal, know.flags)} now. I introduced
-          nobody. I only knew them both.
+          I keep seeing them with {pals.map((q) => nameOf(q, know.flags)).join(" and with ")} now. Nobody introduced them.
         </p>
       )}
       {id === "cat" && know.flags.has("s-cat") && <Hers know={know} onLead={onLead} />}

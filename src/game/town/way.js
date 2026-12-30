@@ -17,6 +17,16 @@ export const still = (t, sec, ok = () => true) => {
   let n = 0;
   return (dt) => (n = !t.me.moving && ok() ? n + dt : 0) > sec;
 };
+// A whole conversation in the middle of a play. Returns what he answered.
+export function* talks(t, p, text) {
+  t.answer = null;
+  yield t.offers(p, text);
+  yield () => !t.held;
+  t.words = null;
+  const a = t.answer;
+  t.answer = null;
+  return a;
+}
 // Three answers in a panel. Closing it is an answer too.
 export function* ask(t, w, more) {
   w.ask = { ...more, picked: null };

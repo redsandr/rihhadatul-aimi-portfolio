@@ -269,3 +269,78 @@ Simpanan yang dibuat dua versi lama dibuka di versi sekarang (`cek/lama.mjs`), d
 | 4 | Bukit | Dengan Ciri, untuk mencari jalan ke hutan |
 | 5 | CV di jalur utama | Tiga klaim di jalan, enam sesudah credits |
 | 6 | Gang Belakang | Wajib sekali, lewat piring Nenek |
+
+## 12. Daftar kerja berikutnya, 30 Desember 2026
+
+| Tahap | Isi | Keadaan |
+| --- | --- | --- |
+| 7 | Persahabatan warga, termasuk antarwarga | Selesai |
+| 8 | Warung kopi yang bikin betah | Rancangan di bawah |
+| 9 | Lampu rumah bisa dinyalakan dan dimatikan | Rancangan di bawah |
+| 10 | Cuaca dan pakaian | Belum dirancang rinci |
+| 11 | Memancing bebas | Empat macam air sudah ada di `PETA.md` |
+| 12 | Dermaga Lama dan lorong Rusun C | Belum dirancang rinci |
+
+### Tahap 7: persahabatan warga
+
+Permintaan Sebas: bukan warga ke Sebas saja, tetapi juga warga ke warga, supaya kotanya hidup tanpa menunggu dia.
+
+**Aturan antarwarga**
+
+1. Ceritanya maju menurut pintu yang dilewati pemain, bukan menurut kedekatan mereka dengan Sebas.
+2. Yang terjadi waktu Sebas ada di dekatnya bisa dilihat. Ia tetap bebas berjalan, dan tidak ada tombol yang wajib.
+3. Yang terjadi waktu ia tidak ada tetap terjadi. Orang lain yang menceritakannya, sekali.
+4. Setiap bagian meninggalkan bekas yang tetap ada di tempatnya.
+5. Buku catatan hanya menulis yang ia lihat atau ia dengar.
+6. Paling banyak satu bagian setiap kali ia masuk ke suatu tempat, dan tidak pernah waktu cerita utama membutuhkan jalan itu.
+
+**Delapan cerita, masing-masing tiga bagian**
+
+| Siapa | Ceritanya | Bekasnya |
+| --- | --- | --- |
+| Nenek dan Pak Usman | Bangku yang goyang | Tali di kaki bangku |
+| Fikri dan Pak Ramli | Ubin yang selalu bikin tersandung | Garis putih di trotoar |
+| Bang Zul dan Yusri | Bertengkar soal pelanggan, lalu berbaikan | Karung arang di samping gerobak |
+| Kak Mutia dan Pak Ramli | Surat perintah untuk duduk | Bangku kecil di pos |
+| Laila dan Nenek | Siapa yang memotret pemotret | Foto dengan jempol di etalase |
+| Hamdan dan Naufal | Membayar kopi dengan mencuci gelas | Satu halaman di meja bar |
+| Pak Karim dan Wening | Laci untuk surat tanpa pintu | Label di laci arsip |
+| Rosna dan Dian | Kambing yang makan peta bintang | Selimut di bangku bukit |
+
+**Warga ke Sebas:** dua belas orang yang belum memakai aturan baru di `PERTEMANAN.md` mendapat cara datangnya masing-masing.
+
+**Yang jadi, dan tempatnya di kode**
+
+| Bagian | Berkas | Cara mencoba |
+| --- | --- | --- |
+| Delapan cerita antarwarga | `benang.js`, `town/benang.js` | Ruang uji, cari "Antarwarga" |
+| Dua belas kunjungan dan kebiasaan sesudahnya | `town/datang.js` | Ruang uji, cari "Datang sendiri" |
+| Surat di bawah pintu, buku harian Wening, joran sendiri, jahitan Nenek, piring lewat Fikri | `town/datang.js` | Ruang uji, cari "Surat di bawah pintu" |
+| Saling mengangguk di jalan, membawakan minum satu sama lain | `town/routines.js` | Berjalan biasa |
+| Catatan "Them and the others" | `Notebook.jsx` | Buku catatan |
+
+Jeda: satu orang datang ke Sebas paling cepat tiap dua pintu. Yang tidak ditemui baru mencoba lagi sesudah tujuh pintu, supaya cerita antarwarga tidak terdesak.
+
+Pemeriksaan: `cek/warga.mjs`, `cek/datang.mjs`, `cek/alami.mjs`, `cek/ujiwarga.mjs`, `cek/lepas.mjs`, `cek/minum.mjs`.
+
+### Tahap 8: warung kopi yang bikin betah
+
+Betah dilihat dari kelakuan orang, bukan dari angka: berapa lama ia duduk, apakah jaketnya dilepas, apakah ia pesan lagi, dan apakah ia mengajak orang lain.
+
+| Yang bisa dilakukan Sebas | Akibatnya |
+| --- | --- |
+| Memilih kaset atau radio | Ada yang mengetuk kaki, ada yang pindah lebih dekat, ada yang minta dikecilkan |
+| Mengatur lampu dan kipas | Yang menulis butuh terang, yang mengobrol lebih suka redup |
+| Menggeser kursi | Menentukan siapa duduk dengan siapa, jadi obrolan antarwarga ikut berubah |
+| Mengelap meja dan membawakan pesanan | Hamdan sempat duduk, dan itu jarang terjadi |
+| Mengeluarkan domino atau papan catur | Dua orang yang belum pernah bicara jadi satu meja |
+| Membiarkan Lyusha memilih pangkuan | Orang itu tidak jadi pulang |
+
+Pelanggan datang menurut hujan, siapa yang sudah ada di dalam, dan hubungan antarwarga dari tahap 7. Hasilnya tetap ada: gelas dengan nama, kursi langganan, dan foto di dinding.
+
+### Tahap 9: lampu rumah
+
+- Tiap lampu punya saklar sendiri: lampu utama, lampu meja, lampu tidur, dan cahaya layar.
+- Jendela rumah ikut gelap atau terang dilihat dari jalan. Kak Mutia dan Bang Zul memperhatikan jendela itu, jadi komentarnya mengikuti keadaannya.
+- Lyusha di ruang gelap: dua mata, lalu ia mendekat.
+- Lampu mati sebelum tidur, dan keadaannya diingat waktu game dibuka lagi.

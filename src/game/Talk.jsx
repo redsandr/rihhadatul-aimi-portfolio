@@ -273,7 +273,7 @@ export function FolkTalk({ id, town, onClose, onGo }) {
   const know = town.know();
   const picks = rest[0]?.picks && daring(rest[0].picks, know);
   // In the middle of a scene they say their part, and the scene goes on.
-  const staged = Boolean(town.cut) || urgent(id, know.flags);
+  const staged = Boolean(town.cut) || town.words?.id === id || urgent(id, know.flags);
   // One subject at a time. When something real has been said, that was the
   // talk, and the rest of it is for another moment. Cats have no subjects.
   const cat = id === "cat";

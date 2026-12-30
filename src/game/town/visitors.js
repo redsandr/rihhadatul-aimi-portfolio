@@ -7,12 +7,14 @@ import { friends, isHurt, isMet, trusts } from "../bonds.js";
 import { alone, dark, knocked, nightOf, open } from "../malam.js";
 import { image, parcels } from "../bag.js";
 import { OWN, ago, doors, rushing } from "../pace.js";
+import { ATHOME, FAVOURS } from "./datang.js";
 import { gives } from "./duet.js";
 import { smear, wipe } from "./looks.js";
 import { low } from "./nights.js";
 import { EDGE, dish, habit, holding } from "./piring.js";
 import { HELD, free, pose } from "./selasa/gerak.js";
 import { winter } from "./sky.js";
+import { talks } from "./way.js";
 import { box, knocks, potatoes, types } from "./malam/pintu.js";
 
 const on = (t, f) => t.flags.has(f);
@@ -23,7 +25,7 @@ const raining = (t) => t.skies.town.level === 1;
 const porch = (t) => (on(t, "r1-on") && !on(t, "r2-on")) || (on(t, "r6-home") && !on(t, "r6-ask"));
 
 // Nobody knocks in the middle of something.
-const calm = (t) =>
+export const calm = (t) =>
   t.mode === "play" && on(t, "pro") && !on(t, "posted") && !Number(t.vars.fri) && !t.vars.lost && !low(t) && !t.trip && !t.night && !t.company() && !t.feast && !alone(t) && !dark(t.flags) && !rushing(t.flags);
 const free4 = (t) => !t.cut && !t.held && !t.pending && !t.fade && !t.lens;
 
@@ -53,15 +55,6 @@ const SEA = `[shy] The boy starts on Tuesday.
   ? I’ll stand there with you. => [happy] Good. ... We don’t have to talk.
   ? What would we do there? => [calm] Nothing. That’s the hard part.
   + brave-cook`;
-const talks = function* (t, p, text) {
-  t.answer = null;
-  yield t.offers(p, text);
-  yield () => !t.held;
-  t.words = null;
-  const a = t.answer;
-  t.answer = null;
-  return a;
-};
 function* zul(t) {
   const { me } = t;
   const how = habit(t);
@@ -266,6 +259,8 @@ export const CALLERS = [
     says: ["Sebas? It’s only me.", "It’s raining.", "Another time, then. Sleep well."],
   },
 ];
+// The rest of the street, once they've started coming too (datang.js).
+const everybody = () => [...CALLERS, ...ATHOME];
 // How long somebody stands there, and when they try again.
 const TRIES = [0, 13, 27];
 const LEAVES = 33;
@@ -295,17 +290,24 @@ export function visitors(t, dt) {
   const here = t.indoors?.hop === t.hop ? t.indoors : (t.indoors = { hop: t.hop, sec: 0 });
   here.sec += dt;
   if (!c) {
-    if (t.vars.handle || t.me.sit?.edge) return;
-    const who = CALLERS.find((q) => here.sec > q.wait && (q.key === "kn" || !knocked(t)) && (t.expected ? t.expected === q.id : q.when(t)));
+    // One of them an evening. Whoever is second comes back another time.
+    if (t.vars.handle || t.me.sit?.edge || (t.calledHop === t.hop && !t.expected)) return;
+    const who = everybody().find((q) => here.sec > q.wait && (q.key === "kn" || !knocked(t)) && (t.expected ? t.expected === (q.key?.startsWith("come-") ? q.key : q.id) : q.when(t)));
     if (who) t.expected = null;
+    if (who && who.key !== "kn") t.calledHop = t.hop;
+    // Not everybody waits to be let in.
+    if (who?.enters) {
+      mark(t, "called", who.id);
+      return t.direct(who.play);
+    }
     if (who) t.caller = { who, hop: t.hop, sec: 0, n: 0, p: { id: who.id, x: who.at.x, y: 346, face: "up", outside: true } };
     return;
   }
   c.sec += dt;
   if (c.n < TRIES.length && c.sec >= TRIES[c.n]) {
-    const text = c.who.says[c.n++];
-    t.on.sound(c.who.sound);
-    t.after(0.9, () => t.caller === c && !t.cut && t.speak(c.p, text, "warm"));
+    const text = c.who.says?.[c.n];
+    if (!c.n++ || text) t.on.sound(c.who.sound);
+    if (text) t.after(0.9, () => t.caller === c && !t.cut && t.speak(c.p, text, "warm"));
     if (c.n === 1) t.after(0.2, () => t.caller === c && !t.me.moving && (t.me.face = "down"));
   }
   if (c.sec > LEAVES) gone(t);
@@ -342,7 +344,7 @@ function* handle(t) {
   yield t.says(t.me, "It’s on the handle. ... He left the grill for this.");
 }
 export function threshold({ home }) {
-  for (const who of CALLERS)
+  for (const who of everybody())
     home.props.push({
       id: `open-${who.key || who.id}`, x: who.at.x, y: who.at.y, reach: 40, first: true, mark: who.at.mark, verb: who.verb,
       gone: (s, t) => t.caller?.who !== who || Boolean(t.cut),
@@ -374,11 +376,12 @@ const PASSING = [
     says: ["[happy] Bang Sebas! One second! For your pocket!"],
   },
 ];
+const passing = () => [...PASSING, ...FAVOURS];
 const passes = (t, q) => t.sceneId === "street" && calm(t) && q.when(t);
 // Called out once for every time there is a reason.
 export function hails(t) {
-  if (!free4(t) || t.bike.on || t.sceneId !== "street" || t.bubbles.length) return;
-  for (const q of PASSING) {
+  if (!free4(t) || t.way?.thread || t.bike.on || t.sceneId !== "street" || t.bubbles.length) return;
+  for (const q of passing()) {
     if (!passes(t, q)) {
       if (t.hailedBy?.[q.id]) t.hailedBy[q.id] = null;
       continue;
@@ -392,7 +395,7 @@ export function hails(t) {
   }
 }
 export function inPassing(t, id) {
-  const q = PASSING.find((r) => r.id === id);
+  const q = passing().find((r) => r.id === id);
   return q && passes(t, q) && near(t, id, 90) ? q.play : null;
 }
 const PLASTER = [

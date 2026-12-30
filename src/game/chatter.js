@@ -1,5 +1,6 @@
 // What the town says to itself. Scripts are played whole and in order, only
 // when everybody in them is there. Several of them follow what Sebas did.
+import { close } from "./benang.js";
 import { closeness } from "./bonds.js";
 
 const has = (id) => (k) => k.flags.has(id);
@@ -9,9 +10,11 @@ const and =
     fs.every((f) => f(k));
 const knows = (id, n) => (k) => closeness(id, k) >= n;
 const over = (k) => k.finished;
-// Said only when two people who both trust him are standing together.
+// Said only when two people who get on are standing together: they found each
+// other by themselves, or through him.
+const PAIR = { photographer: "album", courier: "break", nurse: "round", driver: "water", student: "cups", rider: "post", keeper: "goats" };
 const duo = (a, b) =>
-  Object.assign((k) => closeness(a, k) >= 2 && closeness(b, k) >= 2, { duo: true });
+  Object.assign((k) => close(PAIR[a], k.vars) || (closeness(a, k) >= 2 && closeness(b, k) >= 2), { duo: true });
 
 export const exchanges = {
   street: [

@@ -1,5 +1,7 @@
-// Two people who both trust Sebas find out that they like each other. Now and
-// then one of them is over at the other's place, instead of at their own.
+// Two people find out that they like each other. Now and then one of them is
+// over at the other's place, instead of at their own. Either they got there by
+// themselves (../benang.js), or because they both trust the same man.
+import { close } from "../benang.js";
 import { trusts } from "../bonds.js";
 
 // key: [who visits, who is visited, where, the visitor's spot, the host's spot]
@@ -10,13 +12,12 @@ export const PAIRS = {
   round: ["nurse", "guard", "street", { x: 284, y: 242, face: "left" }, { x: 250, y: 242, face: "right" }],
   water: ["driver", "fisher", "street", { x: 266, y: 414, face: "down" }],
   post: ["rider", "archivist", "archive", { x: 262, y: 138, face: "left" }, { x: 226, y: 136, face: "right" }],
+  sea: ["fisher", "nenek", "street", { x: 366, y: 412, sit: "bench", above: 3 }],
   goats: ["keeper", "stars", "hill", { x: 500, y: 264, face: "left" }],
 };
-export const friendOf = (id, flags) => {
-  const p = Object.values(PAIRS).find(([a, b]) => a === id || b === id);
-  const other = p && (p[0] === id ? p[1] : p[0]);
-  return other && trusts(id, flags) && trusts(other, flags) ? other : null;
-};
+const bound = (key, flags, vars) => close(key, vars) || (key !== "sea" && trusts(PAIRS[key][0], flags) && trusts(PAIRS[key][1], flags));
+export const friendsOf = (id, { flags, vars }) =>
+  Object.keys(PAIRS).filter((key) => PAIRS[key].slice(0, 2).includes(id) && bound(key, flags, vars)).map((key) => (PAIRS[key][0] === id ? PAIRS[key][1] : PAIRS[key][0]));
 
 // Puts the second place into the scenes, and keeps everybody to one at a time.
 export function befriend(scenes, sheet) {
@@ -41,7 +42,7 @@ export function befriend(scenes, sheet) {
 export function pairing(t) {
   for (const [key, [a, b, scene]] of Object.entries(PAIRS)) {
     const old = t.duos[key];
-    if (!trusts(a, t.flags) || !trusts(b, t.flags) || t.mode === "title") {
+    if (!bound(key, t.flags, t.vars) || t.mode === "title") {
       delete t.duos[key];
       continue;
     }
@@ -50,7 +51,8 @@ export function pairing(t) {
     if (!old || (!involved && old.until < t.time)) {
       const seen = t.vars.duos || [];
       t.duos[key] = {
-        on: !seen.includes(key) || Math.random() < 0.5,
+        // Nobody is out visiting in two places, or away when somebody comes.
+        on: (!seen.includes(key) || Math.random() < 0.5) && !Object.entries(t.duos).some(([k, d]) => k !== key && d.on && PAIRS[k].slice(0, 2).some((id) => id === a || id === b)),
         until: t.time + 120,
       };
     }

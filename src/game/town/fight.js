@@ -130,9 +130,13 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     // Whatever he was thinking, he stops.
     t.on.stock?.("fight");
     t.musing = [];
-    // A supper, a plaster, and being stubborn.
-    const more = (t.vars.fed ? 1 : 0) + (t.vars.patched && kind !== "duel" ? 1 : 0) + Math.min(2, fails);
-    if (t.vars.patched && kind !== "duel") t.set("patched", null);
+    // A supper, a plaster, a mended coat, and being stubborn.
+    const real = kind !== "duel";
+    const more = (t.vars.fed ? 1 : 0) + (t.vars.patched && real ? 1 : 0) + (t.vars.mended && real ? 1 : 0) + Math.min(2, fails);
+    if (t.vars.patched && real) t.set("patched", null);
+    // Nenek's double thread lasts for one of these. Then there's a new hole.
+    if (t.vars.mended && real) t.set("mended", 0);
+    if (real) t.set("torn", 1);
     const soothed = kind !== "duel" && calm(t);
     const f = {
       kind,

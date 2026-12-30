@@ -21,6 +21,7 @@ import { whyHeld } from "./order.js";
 import { folk, nameOf } from "./talk.js";
 import { ART_SCENES } from "./town/art.js";
 import { RECEIPTS, STOPS } from "./town/scenes.js";
+import { whereabouts } from "./town/datang.js";
 import { PLACES as LAND, worldMap } from "./town/wilds.js";
 import { WORLD } from "./Trips.jsx";
 
@@ -342,6 +343,11 @@ const PLACES = [
   ["warung", "Warung kopi"],
   ["lane", "The lane, up the steps"],
 ];
+// Pak Ramli's round, written on the map for him.
+function Log({ town, scene, flags }) {
+  const who = whereabouts(town, scene).map((id) => nameOf(id, flags));
+  return who.length > 0 && <p className="fine">Pak Ramli’s log: {who.join(", ")}.</p>;
+}
 export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
   const [src] = useState(() => town.map());
   const [x] = useState(() => town.where());
@@ -443,6 +449,7 @@ export function MapPanel({ town, p, here, onVisit, onGo, onLead, onOpen }) {
                   ? `${lost} ${lost === 1 ? "receipt" : "receipts"} still lying around`
                   : "Every receipt picked up"}
               </p>
+              {p.flags.has("came-guard") && <Log town={town} scene={id} flags={p.flags} />}
               <div className="go-list">
                 {claims
                   .filter((c) => STOPS[c.id].scene === id)

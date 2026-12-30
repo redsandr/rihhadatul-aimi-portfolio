@@ -3,6 +3,8 @@
 // he can help, stand and watch, or walk past, and the road remembers which.
 import { canvas, sprite } from "./brush.js";
 import { beat } from "../pace.js";
+import { broken, due } from "./benang.js";
+import { comes } from "./datang.js";
 import { ERRANDS } from "./errands.js";
 import { UPSTAIRS } from "./lanetales.js";
 import { ask, dist, near, on, partOf, press, put, say, still } from "./way.js";
@@ -409,6 +411,7 @@ export function wayside(t, dt) {
     t.wayDone = false;
   }
   let w = t.way;
+  if ((w?.thread || w?.come) && broken(t, w)) return finish(t, w);
   // Not now. Whoever was out here for something else has run for it.
   if (w && t.danger) {
     for (const p of t.stage) if (p.mute) Object.assign(p, { vanish: false, flees: true });
@@ -424,6 +427,17 @@ export function wayside(t, dt) {
       w = t.way = { e, cue: 0, met: true, errand: true };
       w.run = e.play(t, w);
     }
+  }
+  // Somebody has come for him, and was here before he was.
+  if (!w && !t.trip && !t.danger && (w = comes(t))) {
+    t.way = w;
+    t.knotHop = t.hop;
+    t.wayDone = true;
+  }
+  // The neighbours have things to settle with each other. One of them a visit.
+  if (!w && !t.trip && !t.danger && t.wayWait <= 0 && t.knotHop !== t.hop && !t.bike.on && (w = due(t))) {
+    t.way = w;
+    t.knotHop = t.hop;
   }
   if (!w) {
     if (t.wayDone || t.trip || t.held || t.danger || (t.wayWait -= dt) > 0) return;
@@ -446,7 +460,7 @@ export function wayside(t, dt) {
   finish(t, w);
 }
 function finish(t, w) {
-  if (!w.errand && !seen(t).includes(w.e.id)) t.set("way", [...seen(t), w.e.id]);
+  if (!w.errand && !w.thread && !w.come && !seen(t).includes(w.e.id)) t.set("way", [...seen(t), w.e.id]);
   t.stage = t.stage.filter((p) => !p.mute && !(w.errand && /^(courier|tenma|cahara)$/.test(p.id)));
   t.way = null;
 }
@@ -455,13 +469,13 @@ function drop(t) {
   const w = t.way;
   if (!w) return;
   t.way = null;
-  if (w.errand) return;
+  if (w.errand || w.thread || w.come) return;
   if (!w.met && w.e.id !== "bus") return;
   if (!seen(t).includes(w.e.id)) t.set("way", [...seen(t), w.e.id]);
   if (w.e.missed && ![...t.flags].some((f) => f.startsWith(`way-${w.e.id}`))) t.on.flag(w.e.missed);
 }
 export function roadside(scenes) {
-  for (const id of ["street", "lane", "crossroad", "forest", "hill", "mill"]) {
+  for (const id of ["street", "lane", "crossroad", "forest", "hill", "mill", "warung", "archive"]) {
     const s = scenes[id];
     const [tick, actors] = [s.tick, s.actors];
     s.tick = function (t, state, dt) {

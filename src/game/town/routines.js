@@ -6,7 +6,7 @@ import { voiced } from "../talk.js";
 import { besides } from "./things.js";
 import { airOf } from "./habits.js";
 
-import { speaks, suited } from "./manner.js";
+import { greets, speaks, suited } from "./manner.js";
 
 const near = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * 1.3);
 const any = (list) => list[Math.floor(Math.random() * list.length)];
@@ -27,6 +27,7 @@ const facing = (q) => ({ x: q.x, y: q.y + 12, face: "up" });
 const person = (reach, who) => (t, p, home) =>
   any(t.people().filter((o) => o !== p && !o.frames && !o.trek && !o.pal && !o.led && !o.lying && !o.job?.at && (!who || who(o, t)) && near(o, home) < reach && near(o, t.me) > 50));
 
+const FOR = { barista: "student", driver: "guard", nurse: "fisher" };
 // id, who may do it, where, what the hands do, how long, what they mutter.
 // Without `find` they do it where they are.
 const JOBS = [
@@ -66,6 +67,8 @@ const JOBS = [
   { id: "book", who: ["student", "archivist", "tenma", "stars"], hold: "book", sec: [14, 26], say: { student: ["[tired] I’ve read this line four times. It’s getting worse."], stars: ["[calm] Page nine is a map of what we can’t see tonight."] } },
   { id: "whet", who: ["guts", "ciri"], hold: "whet", sec: [9, 16] },
   { id: "look-up", who: ["stars"], way: ["up", "draw"], sec: [5, 9], when: (t) => t.wx.cloud < 0.5, say: ["[happy] That one’s late. It’s always late.", "[calm] Count with me. One. ... That’s enough, really."] },
+  // Something hot for somebody else. Nobody has asked for it.
+  { id: "serve", who: Object.keys(FOR), find: (t, p, home) => t.people().find((o) => o.id === FOR[p.id] && !o.trek && !o.lying && !o.eat && !o.job && near(o, home) < 700), stand: (q, home) => beside(q, home, 29), serves: "cup", way: ["touch"], sec: [10, 14], turn: true, say: { barista: ["[calm] Drink it while it’s hot, this time."], driver: ["[happy] Hot tea, Pak! It fell off the thermos!"], nurse: ["[warm] It’s ginger. It’s not medicine. Drink it."] } },
   { id: "coin", who: ["cahara"], way: ["flip"], sec: [6, 11], say: ["[smug] Heads. ... Heads. ... I’ll stop when it’s interesting."] },
 ];
 const mine = (job, id) => (Array.isArray(job.say) ? job.say : job.say?.[id]) || [];
@@ -114,6 +117,7 @@ const there = (p) => !p.trek && !p.moving && (!p.job.at || (Math.abs(p.x - p.job
 export function drop(p) {
   if (!p.job) return;
   if (p.job.j.eat && p.eat === p.job.j.eat) p.eat = p.ate ?? null;
+  if (p.job.cup && p.job.cup.eat === p.job.j.serves) p.job.cup.eat = null;
   if (p.job.host?.job?.guest === p) p.job.host.job = null;
   p.job = null;
   p.rested = between(9, 26);
@@ -150,6 +154,12 @@ export function routines(t, dt) {
     job.clock += dt;
     const { j, q } = job;
     if (j.eat && !p.eat) (p.ate = p.eat ?? null), (p.eat = j.eat);
+    if (j.serves && !job.cup && job.clock > 1.2 && q && !q.eat && !q.trek) {
+      job.cup = q;
+      q.eat = j.serves;
+      t.hear(q, "cup");
+      t.show(q, "heart");
+    }
     // Two of them: the other one turns round for it.
     if (j.turn && q?.sheet) {
       p.stand = p.face = t.toward(p, q);
@@ -157,7 +167,7 @@ export function routines(t, dt) {
     }
     if ((job.beat -= dt) < 0) {
       job.beat = between(2.2, 4.2);
-      const idle = t.script || t.held;
+      const idle = t.script || t.held || t.way?.thread || t.way?.come;
       if ((j.way || j.talk) && !p.touch) {
         t.wag(p, j.talk ? speaks(p.id) : any(j.way));
         if (j.turn && q?.sheet && !q.sit && !idle && Math.random() < 0.6) t.wag(q, speaks(q.id), 1);
@@ -179,6 +189,24 @@ export function routines(t, dt) {
       }
     }
     if (job.clock > job.sec) drop(p);
+  }
+}
+// They know each other. Whoever comes past somebody lifts a hand, and gets one
+// back. Once a visit for each two of them, or the street turns into a parade.
+export function passing(t, dt) {
+  if ((t.passBeat = (t.passBeat ?? 1) - dt) > 0 || still(t) || t.held) return;
+  t.passBeat = 0.35;
+  if (t.passHop !== t.hop) (t.passHop = t.hop), (t.passed = new Set());
+  const list = t.scene.people.filter((p) => !p.frames && p.sheet?.arm && !p.act && !p.lying && !p.led && !(p.when && !p.when(t)) && t.onScreen(p));
+  for (const p of list) {
+    if (!p.moving && !p.trek) continue;
+    const q = list.find((o) => o !== p && near(o, p) < 44);
+    const key = q && [p.id, q.id].sort().join();
+    if (!q || t.passed.has(key)) continue;
+    t.passed.add(key);
+    t.wag(p, "nod");
+    if (!q.job && !q.moving) q.face = q.sit ? q.face : t.toward(q, p);
+    return t.wag(q, greets(q.id), 0.3);
   }
 }
 export const holding = (p) => (p.job?.j.hold && there(p) ? p.job.j.hold : null);

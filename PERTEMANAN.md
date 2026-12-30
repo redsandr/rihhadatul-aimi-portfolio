@@ -99,4 +99,6 @@ Sepanjang malam pemain belajar satu hal: orang yang peduli akan mengetuk. Di akh
 4. Simpanan lama yang sudah "A real friend" tetap begitu.
 5. Punya baris di ruang uji.
 
-Urutan yang disarankan: Pak Usman (membuka memancing bebas), Nenek, Fikri, Pak Ramli, lalu sisanya.
+**Keadaan 30 Desember 2026:** kedua belas warga di tabel sudah dibangun menurut syarat di atas (`src/game/town/datang.js`). Hubungan antarwarga punya aturannya sendiri di `RENCANA.md` bagian 12, dan tidak menunggu Sebas.
+
+Urutan yang dulu disarankan: Pak Usman (membuka memancing bebas), Nenek, Fikri, Pak Ramli, lalu sisanya.

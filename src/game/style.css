@@ -2447,9 +2447,21 @@ mark {
   background: var(--red);
   border-color: var(--red-deep);
 }
+/* Five names on a small sheet of paper: they may touch, but not hide each other. */
+.map.is-land button {
+  padding: 0 0.4rem;
+  font-size: 1.1rem;
+  line-height: 1.05;
+}
+@media (max-width: 520px) {
+  .map.is-land button {
+    padding: 0 0.25rem;
+    font-size: 0.95rem;
+  }
+}
 .map.is-land small {
-  margin-left: 0.45rem;
-  font-size: 1rem;
+  display: block;
+  font-size: 0.95rem;
   color: var(--flame);
 }
 .gauge.is-grill {

@@ -2,6 +2,7 @@
 // tekan, terjadi. Cuma ada di komputer sendiri, tidak ikut ke versi online.
 import { soon } from "../town/washing.js";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { THREADS } from "../benang.js";
 import { friends } from "../bonds.js";
 import { claims } from "../content.js";
 import { FILMS } from "../films.js";
@@ -12,6 +13,8 @@ import { replace, VERSION } from "../progress.js";
 import { FRIEND } from "../prologue.js";
 import { airs, play, solo, soundbook } from "../sfx.js";
 import { folk } from "../talk.js";
+import { spotOf, stage } from "../town/benang.js";
+import { invite, visits } from "../town/datang.js";
 import { again as oneMore, post } from "../town/friday.js";
 import { KINDS as FOES } from "../town/foes.js";
 import { OUTINGS } from "../town/outing.js";
@@ -405,6 +408,58 @@ export default function Uji({ world, progress, p, quest, playing, start, show, u
         mark([], own);
       }]),
     });
+    const ANTAR = { tile: "Fikri dan Pak Ramli: ubin", ride: "Bang Zul dan Yusri: pelanggan", tab: "Hamdan dan Naufal: kopi", bench: "Nenek dan Pak Usman: bangku", goat: "Rosna dan Dian: kambing", sit: "Kak Mutia dan Pak Ramli: lutut", thumb: "Laila dan Nenek: foto", late: "Pak Karim dan Wening: laci" };
+    for (const [key, q] of Object.entries(THREADS))
+      add("Kejadian", `Antarwarga: ${ANTAR[key]}`, "Berjalan sendiri. Sebas tetap bebas", null, {
+        words: "teman pertemanan persahabatan benang warga npc",
+        picks: q.parts.map((_, n) => [`Bagian ${n + 1}`, () => {
+          mark(["pro", "s-cat", ...(key === "late" ? ["pk"] : [])], ["posted"]);
+          t.set("fri", 0);
+          box.go(q.at);
+          const at = spotOf(key, n);
+          setTimeout(() => (box.put(at.x + 40, at.y + 26), stage(t, key, n)), 900);
+        }]),
+      });
+    for (const v of visits()) {
+      const comes = (repeat) => () => {
+        mark(["pro", "s-cat", "has-map", "pk", `met-${v.id}`, `name-${v.id}`, `gift-${v.id}`, ...(repeat ? [`came-${v.id}`] : [])], ["posted", ...(repeat ? [] : [`came-${v.id}`, `brave-${v.id}`])]);
+        t.set("fri", 0);
+        const at = repeat ? v.up : v.at;
+        if (t.sceneId === at) box.go(at === "street" ? "home" : "street");
+        setTimeout(() => {
+          // Whoever is at the door is there before he is.
+          if (at === "home") {
+            invite(t, v.id, repeat);
+            return void box.go(at);
+          }
+          box.go(at);
+          setTimeout(() => {
+            invite(t, v.id, repeat);
+            setTimeout(() => {
+              const p = t.stage.find((q) => q.mute && q.id === v.id);
+              if (p) box.put(p.x + 46, p.y + 16);
+            }, 700);
+          }, 700);
+        }, 700);
+      };
+      add("Kejadian", `Datang sendiri: ${nameOf(v.id)}`, v.at === "home" ? "Ke pintu kamar. Boleh tidak dibuka" : PLACES[v.at], null, {
+        words: "teman pertemanan persahabatan kunjungan warga berkunjung",
+        picks: [["Pertama kali", comes(false)], ...(v.again ? [["Kebiasaan sesudahnya", comes(true)]] : [])],
+      });
+    }
+    add("Kejadian", "Surat di bawah pintu", "Butuh Pak Karim sudah pernah menulis. Yang diselipkan surat Bang Zul", () => {
+      mark(["pro", "came-rider", "met-cook", "brave-cook"], ["posted"]);
+      t.set("mail", "cook");
+      box.go("home");
+      setTimeout(() => box.put(256, 300), 700);
+    }, { words: "pos surat kiriman" });
+    add("Kejadian", "Antarwarga: kabar yang terlewat", "Dekati Kak Mutia di jalan. Ia menceritakan yang tidak dilihat Sebas", () => {
+      mark(["pro", "met-nurse"], ["posted"]);
+      t.set("benang", { tile: { n: 1, at: 0, saw: [], owe: 0 } });
+      if (t.sceneId !== "street") box.go("street");
+      const who = t.people().find((q) => q.id === "nurse");
+      if (who) box.put(who.x + 50, who.y + 14);
+    }, { words: "gosip npc" });
     for (const e of box.roads) add("Kejadian", `Di jalan: ${ROADS[e.id] || e.id}`, PLACES[e.at], () => box.encounter(e), { words: `road ${e.id}` });
     for (const [id, o] of Object.entries(OUTINGS))
       add("Kejadian", `Jalan bareng: ${nameOf(id)}`, o.title, () => (o.scene && t.sceneId !== o.scene && box.go(o.scene), spend(id)), { words: "outing" });

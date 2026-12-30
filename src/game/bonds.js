@@ -814,6 +814,26 @@ export const friends = {
   },
 };
 
+// The rest of them come too, each in their own way (town/datang.js).
+const DOES = {
+  barista: [["came-barista", "He leaves a second cup on the counter. After that I don’t mind the dark so much."]],
+  courier: [["came-courier", "He takes things back for me. He’s got nothing to carry on the way home."], ["fik-back", "Bang Zul’s plate went back on the run."]],
+  guard: [["came-guard", "He puts where everybody is on my map, for the record."]],
+  fisher: [["came-fisher", "There’s a second rod next to his. I can go and stand there whenever I want."]],
+  nenek: [["came-nenek", "She walks in without knocking. She counted my pans."], ["nek-mend", "She sews up my coat after a fight. The next one hurts less."]],
+  driver: [["came-driver", "He waits at the crossroad with the engine running, and takes me back to town."]],
+  photographer: [["came-photographer", "She’s got a picture of me I didn’t know about. Sometimes there’s something in the background."]],
+  student: [["came-student", "When I’m stuck, there’s a question under my door. Never the answer."]],
+  archivist: [["came-archivist", "They write down what happens in town. If I’ve missed something, it’s on their desk."]],
+  keeper: [["came-keeper", "Eleven walks into town by herself now, and stands next to things I’ve lost."]],
+  stars: [["came-stars", "She can see the weather coming from up there. She tells me before I ask."]],
+  rider: [["came-rider", "People in this street have started writing to me."]],
+};
+for (const [id, does] of Object.entries(DOES)) {
+  Object.assign(friends[id], { comes: () => "That one isn’t up to me.", does });
+  friends[id].page.quiet ||= "There’s nothing left for me to do there. The rest is up to them.";
+}
+
 // ------------------------------------------------------------------ lookups
 const REPEAT = new Set(["cook", "barista", "courier", "guard", "fisher", "photographer"]);
 export const comesBack = (id) => REPEAT.has(id);
