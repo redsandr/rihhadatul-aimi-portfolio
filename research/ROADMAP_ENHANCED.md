@@ -1,6 +1,6 @@
 # Sebas Works Late · Peta pengembangan enhanced
 
-Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02A, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
+Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02B, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
 
 ## 01 · NPC dan kehidupan kota
 
@@ -71,11 +71,36 @@ Pada percobaan awal, waktu berhasil lebih dari 0,90 dan kurang dari 1,23 detik. 
 - Jalankan `node cek/combat-cues.mjs` untuk 48 kombinasi waktu dan pengaturan di Chrome. Tes membaca piksel kiri dan kanan lingkaran, lalu memanggil Swing dan Block berurutan untuk memeriksa meter, napas dan jeda. Tes juga membandingkan gambar empat arah dan memastikan posisi serta arah serangan tetap.
 - Pengujian ini memakai keadaan terkontrol. Belum ada pengukuran latensi layar sentuh, penilaian pemain terhadap kejelasan isyarat atau permainan lengkap kedua duel sampai epilog.
 
-## 02B–10 · Usulan berikutnya
+## 02B · Dua ancaman sekaligus
+
+Bagian ini menerapkan skenario B06 dari [kajian pertarungan](PERTARUNGAN_DAN_PENDAMPING.md). Aturan tanda ada di [reads.js](../src/game/town/reads.js). [fight.js](../src/game/town/fight.js) memperbarui tanda setelah musuh bergerak dan menentukan sasaran.
+
+### Cara membaca tanda
+
+Saat dua lawan mengincar Sebas, perhatikan tanda yang diapit kurung putih. Misalnya, musuh kiri berada 60 piksel dari Sebas dan masih bersiap selama 0,6 detik. Lawan kanan berjarak 90 piksel dan tinggal 0,2 detik lagi sebelum bergerak. Kurung muncul di kanan. Tanda di kiri tetap terlihat. Begitu ancang-ancang kanan berakhir, indikator tombol bisa beralih ke kiri.
+
+| Situasi | Keputusan game |
+| --- | --- |
+| Beberapa simbol dalam jarak kurang dari 150 piksel | Pilih waktu ancang-ancang tersisa paling pendek, lalu jarak terdekat jika waktunya sama. Ikon pelat retak mendapat giliran sesudah ancaman bertahan. |
+| Lawan mengincar teman | Pose dan jejak serangan tetap terlihat. Serangan terarah ini tidak meminta Sebas menekan tombol. Serangan area dan bahaya yang muncul dari bawah kaki tetap bisa memberi peringatan. |
+| Tipuan atau arah serbuan berubah | Saat menggertak tidak muncul perintah. Penunggang yang membidik ulang memakai sasaran gerakan terbaru. Bel belakang mengabaikan tipuan dan serangan ke pendamping. |
+| Bantuan pendamping dan serangan bersama | Petunjuk ancaman biasa berhenti sementara agar tidak bersaing dengan input khusus. |
+| Hindar tanpa arah | Utamakan terjangan aktif, lalu ancaman prioritas. Tombol arah dan jalur yang sudah dipilih pemain tetap didahulukan. |
+
+**Batas indikator.** Waktu di sini mengukur sisa ancang-ancang. Waktu tempuh setelah musuh menerjang belum masuk perhitungan. Sasaran yang berbeda tidak menjamin Sebas aman jika ia masuk ke lintasan musuh. Aturan kerusakan, biaya napas dan tempo serangan tetap.
+
+### Cara menguji
+
+- Di Test Room, buka Lawan dan gunakan pertarungan berkelompok. Berdiri di antara dua musuh. Bandingkan tanda saat kedua musuh mengincar Sebas dan saat satu beralih ke teman. Coba juga tanpa suara dan dengan gerakan dikurangi.
+- Jalankan node --test cek/threats.test.mjs untuk prioritas waktu, jarak, pergantian sasaran, fase bantuan dan tipuan.
+- Jalankan node cek/combat-cues.mjs untuk memeriksa piksel tanda kurung, arah hindar otomatis dan manual, serta sergapan dua musuh melalui simulasi pertarungan. Tes bel menghitung panggilan bunyi, bukan tingkat keterdengaran.
+- Belum ada pengamatan pemain baru untuk menentukan apakah mereka memahami tanda pada layar kecil. Ini masih bagian dari uji B06 dan B10.
+
+## 02C–10 · Usulan berikutnya
 
 | Bab dan kajian | Percobaan pertama | Syarat untuk lanjut |
 | --- | --- | --- |
-| [02B Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Uji dua ancang-ancang sekaligus, tipuan dan sasaran yang berbeda. | Pemain dapat membedakan ancaman yang menuju Sebas dan pendamping. |
+| [02C Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Uji Block, parry, napas dan pembatalan sentuhan. | Melepas atau membatalkan sentuhan tidak meninggalkan pertahanan aktif. Pemain dapat membedakan menahan dan menangkis. |
 | [03 Gerak dan kamera](GERAK_EKSPLORASI_MOTOR_KAMERA.md) | Bandingkan perjalanan pulang dengan berjalan dan naik motor. | Belokan terbaca dan pintu bisa dicapai dengan kedua cara. |
 | [04 Memancing](MEMANCING_DAN_EKOSISTEM_AIR.md) | Ukur jangkauan lemparan lalu uji riak dan pelampung. | Tiga lemparan bisa dimainkan dan dihentikan tanpa kehilangan kendali, termasuk saat hujan. |
 | [05 Warung](MEMASAK_SATE_WARUNG_DAN_MAKAN_BERSAMA.md) | Uji respons soal sendok dan serah terima porsi. | Pilihan duduk, bungkus dan batal tetap konsisten setelah muat ulang. |

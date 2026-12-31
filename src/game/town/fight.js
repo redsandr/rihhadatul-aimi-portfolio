@@ -7,7 +7,7 @@ import { smear } from "./looks.js";
 import { dropping, drops, fallen } from "./fall.js";
 import { JOLT, KINDS, WARDS, going, knight, picture, spawn, warning } from "./foes.js";
 import { apart, assist, drawPartner, partner, skill, SLAB, spare, turnTo } from "./mates.js";
-import { answerTo, BUTTON, drawSign, headOver, signOf } from "./reads.js";
+import { answerTo, drawSign, headOver, readThreats, threatensPlayer } from "./reads.js";
 import { helpers } from "./help.js";
 import { assistPhase, beginAssist, CLOSES, glanceTarget, resolveAssist } from "./combatCues.js";
 import { lesson } from "./lesson.js";
@@ -403,6 +403,9 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       r.y += ((prey.y - r.y) / d) * v;
       r.face = prey.x > r.x ? 1 : -1;
       if (r.clock > 0) return;
+      // An interrupted feint must not silence the next attack.
+      r.fake = false;
+      r.aimsAtPlayer = undefined;
       const low = r.hp / r.full;
       const pins = f.kind === "last" && ((low < 0.7 && !r.pins) || (low < 0.3 && r.pins === 1));
       if (pins) {
@@ -428,6 +431,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       } else {
         const q = r.prey === "ciri" && !(c.down > 0) ? c : me;
         const k = dist(r, q) || 1;
+        r.aimsAtPlayer = q === me;
         r.aim = [(q.x - r.x) / k, (q.y - r.y) / k];
         r.mode = "wind";
         r.clock = 0.78 * slow;
@@ -440,7 +444,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
         // The horse that isn't there stops dead, and he picks another line.
         const side = Math.max(-0.4, Math.min(0.4, f.habit));
         const [x, y] = [(prey.x - r.x) / d, (prey.y - r.y) / d];
-        Object.assign(r, { fake: false, clock: 0.44, aim: [x - y * side, y + x * side] });
+        Object.assign(r, { fake: false, aimsAtPlayer: prey === me, clock: 0.44, aim: [x - y * side, y + x * side] });
         t.on.sound("low");
       } else if (r.clock <= 0) {
         r.mode = "dash";
@@ -490,7 +494,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
         t.on.sound("clang");
       } else if (r.clock <= 0 && r.more) {
         // Straight round, and again.
-        Object.assign(r, { more: false, mode: "wind", clock: 0.46, aim: [(me.x - r.x) / (dist(r, me) || 1), (me.y - r.y) / (dist(r, me) || 1)] });
+        Object.assign(r, { more: false, mode: "wind", aimsAtPlayer: true, clock: 0.46, aim: [(me.x - r.x) / (dist(r, me) || 1), (me.y - r.y) / (dist(r, me) || 1)] });
         t.on.sound("low");
       } else if (r.clock <= 0) {
         r.mode = "rest";
@@ -778,7 +782,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     if (f.save || f.duo || f.kind === "duel" || f.time < f.saveAt || f.roll > 0 || f.hop > 0 || !f.mates.length) return null;
     const { me } = t;
     const all = [...f.foes, ...(f.boss && !f.foes.length ? [f.boss] : [])];
-    const at = all.filter((h) => /tell|wind|raise/.test(h.mode) && !h.fake && (h === f.boss ? h.prey !== "ciri" && !h.pinning : h.prey === me) && dist(h, me) < 130);
+    const at = all.filter((h) => /tell|wind|raise/.test(h.mode) && threatensPlayer(h, f, me) && dist(h, me) < 130);
     if (!(f.held || at.length > 1 || (at.length && (f.hp <= 2 || f.broken > 0)))) return null;
     const m = near(f.mates.filter((q) => !(q.down > 0 || q.pin > 0 || q.flick || q.whole > 0)), me);
     return m && { m, foes: [...new Set([...(f.held ? [f.held] : []), ...at])] };
@@ -930,7 +934,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     const { me } = t;
     if (f.kit.bell)
       for (const h of f.foes)
-        if (h.mode === "tell" && !h.rung && (h.x - me.x) * f.dir < 0 && dist(h, me) < 130) {
+        if (h.mode === "tell" && !h.rung && threatensPlayer(h, f, me) && (h.x - me.x) * f.dir < 0 && dist(h, me) < 130) {
           h.rung = true;
           if (f.kit.ears) t.speak(t.stray, "MRR!");
           t.on.sound(f.kit.ears ? "grump" : "bell");
@@ -949,6 +953,12 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
   };
 
   const tick = (t, f, dt) => {
+    const result = advance(t, f, dt);
+    // Read after hunt and ride, including the frame a feint becomes real.
+    readThreats(f, t.me, KINDS);
+    return result;
+  };
+  const advance = (t, f, dt) => {
     f.fx = age(f.fx, dt);
     if (f.over) return void (f.down && dropping(t, t.me, f.down));
     const { me } = t;
@@ -1011,10 +1021,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       const v = (f.safe ? 330 : 150) * (f.hop / HOP);
       shove(f.way[0] * v, f.way[1] * v);
     }
-    // What's coming, and which button that is.
     const all = [...f.foes, ...(f.boss ? [f.boss] : [])];
-    for (const h of all) h.sign = (h !== f.boss || h.prey !== "ciri") && !(h.prey && h !== f.boss && h.prey !== me) ? signOf(h, f, me, KINDS[h.kind]?.guard) : null;
-    f.due = BUTTON[near(all.filter((h) => h.sign && dist(h, me) < 150), me)?.sign] || null;
     const foe = near(all, me);
     if (!f.guard && !(f.swing > 0) && !(f.heavy > 0) && !(f.roll > 0) && !(f.hop > 0) && !(f.hurt > 0.85)) {
       if (foe && dist(foe, me) < 110) f.dir = foe.x >= me.x ? 1 : -1;
@@ -1362,8 +1369,12 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       const danger = near(all.filter((h) => /tell|leap|slam|under|wind|dash|raise/.test(h.mode)), me) || near(all, me);
       // Standing still, he gets out of the line of it, or simply backs off.
       if (!dx && !dy) {
-        const a = danger?.aim;
-        [dx, dy] = a ? [-a[1], a[0]] : danger ? [me.x - danger.x, me.y - danger.y] : [-f.dir, 0];
+        // Keep the original movement cost. Only automatic steering changes.
+        const active = near(all.filter(h => /^(leap|slam|dash)$/.test(h.mode) && threatensPlayer(h, f, me)), me);
+        const cue = readThreats(f, me, KINDS);
+        const avoid = active || (cue?.sign !== "break" && cue) || near(all.filter(h => threatensPlayer(h, f, me)), me);
+        const a = avoid?.aim;
+        [dx, dy] = a ? [-a[1], a[0]] : avoid ? [me.x - avoid.x, me.y - avoid.y] : [-f.dir, 0];
         const out = { x: me.x + dx * 40, y: me.y + dy * 40 };
         if (a && dist(out, { x: cx, y: cy }) > dist(me, { x: cx, y: cy })) [dx, dy] = [-dx, -dy];
       }
@@ -1567,7 +1578,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     drawImpacts(g, f.fx, ...t.origin);
     if (!f.over)
       for (const h of [...f.foes, ...(f.boss ? [f.boss] : [])])
-        if (h.sign) drawSign(g, h.sign, h.x - t.origin[0], h.y - t.origin[1] - headOver(h, f) + (t.reduced ? 0 : Math.round(Math.sin(t.time * 9))));
+        if (h.sign) drawSign(g, h.sign, h.x - t.origin[0], h.y - t.origin[1] - headOver(h, f) + (t.reduced ? 0 : Math.round(Math.sin(t.time * 9))), h === f.priority);
     f.lesson?.over(g, t, f);
     const s = f.save;
     if (!s || s.done || f.over) return;

@@ -30,7 +30,20 @@ export const SIGNS = {
   dodge: { color: "#ff9a6b", rows: ["#..#...", ".#..#..", "..#..#.", "...#..#", "..#..#.", ".#..#..", "#..#..."] },
   break: { color: "#dff1ff", rows: ["###.###", "#..#..#", "#.#...#", "#..#..#", ".#..##.", "..##...", "...#..."] },
 };
-export function drawSign(g, id, x, y) {
+export function drawSign(g, id, x, y, priority = false) {
+  // Brackets mark the next response without obscuring the second warning.
+  if (priority) {
+    for (const [fill, pad] of [["#120c12", 1], ["#fff6dc", 0]]) {
+      g.fillStyle = fill;
+      for (const side of [-1, 1]) {
+        const left = Math.round(x) + (side < 0 ? -13 : 11);
+        const top = Math.round(y) - 6;
+        g.fillRect(left - pad, top - pad, 2 + 2 * pad, 12 + 2 * pad);
+        for (const offset of [0, 10])
+          g.fillRect(left - (side > 0 ? 2 : 0) - pad, top + offset - pad, 4 + 2 * pad, 2 + 2 * pad);
+      }
+    }
+  }
   const { color, rows } = SIGNS[id];
   const [ox, oy] = [Math.round(x) - 7, Math.round(y) - 7];
   for (const [fill, grow] of [["#120c12", 1], [color, 0]]) {
@@ -42,3 +55,39 @@ export function drawSign(g, id, x, y) {
 export const BUTTON = { hold: "block", dodge: "roll", break: "strike" };
 const TOP = { clerk: 98, difference: 134, screen: 92, ghost: 94, alpha: 58, hands: 40 };
 export const headOver = (h, f) => (h === f.boss ? 118 : TOP[h.kind] || 44);
+
+// A committed charge keeps its target until the next aim. Area attacks
+// and attacks from underfoot threaten Sebas regardless of pursuit target.
+export function threatensPlayer(h, f, me) {
+  if (h.fake || h.up < 1 || h.hp <= 0) return false;
+  if (h === f.boss) {
+    if (h.mode === "raise" || h.mode === "frost") return true;
+    if (h.pinning) return false;
+    return h.aimsAtPlayer ?? (h.prey !== "ciri");
+  }
+  if (h.mode === "sprout" || h.mode === "under") return true;
+  return !h.prey || h.prey === me;
+}
+
+// Compare remaining wind-up time, not enemy type or animation length.
+// Breaking a guard is optional and never takes priority over defence.
+export function readThreats(f, me, kinds) {
+  let primary = null, count = 0, soonest = Infinity, nearest = Infinity;
+  const paused = f.over || f.duo || f.save;
+  for (const h of f.boss ? [...f.foes, f.boss] : f.foes) {
+    h.sign = !paused && threatensPlayer(h, f, me) ? signOf(h, f, me, kinds[h.kind]?.guard) : null;
+    if (!h.sign) continue;
+    const distance = Math.hypot(h.x - me.x, h.y - me.y);
+    if (distance >= 150) continue;
+    count++;
+    const delay = h.sign === "break" ? Infinity : Math.max(0, h.clock ?? 0);
+    if (delay < soonest || (delay === soonest && distance < nearest)) {
+      primary = h;
+      soonest = delay;
+      nearest = distance;
+    }
+  }
+  f.due = BUTTON[primary?.sign] || null;
+  f.priority = count > 1 ? primary : null;
+  return primary;
+}

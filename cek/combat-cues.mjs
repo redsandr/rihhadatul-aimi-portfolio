@@ -66,6 +66,76 @@ try {
   `);
   assert.deepEqual(directions, [4, 4]);
   console.log("Four distinct visual directions, unchanged combat direction and position OK");
+  const attacks = await b.ev(`
+    const {bout}=await import("/src/game/town/fight.js");
+    const fight=bout({at:[100,100]});
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=200;
+    const g=canvas.getContext("2d");
+    const t={me:{x:100,y:130},keys:new Set(),origin:[0,0],reduced:true,time:0,stop(){},on:{sound(){}}};
+    const left={x:60,y:130,up:1,kind:"hound",mode:"tell",clock:0.6,prey:t.me};
+    const right={...left,x:175,kind:"screen",clock:0.2};
+    const f={time:3,dir:1,habit:0,stop:1,fx:[],foes:[left,right],breath:6};
+    const redraw=()=>{
+      fight.tick(t,f,0.01);
+      g.clearRect(0,0,200,200);
+      fight.sparks(g,t,f);
+      const pixel=(x,y)=>g.getImageData(x,y,1,1).data[3]>0;
+      return [f.due,pixel(162,38),pixel(47,86),left.sign,right.sign];
+    };
+    const both=redraw();
+    left.prey={x:65,y:120};
+    const ally=redraw();
+    right.fake=true;
+    const fake=redraw();
+    right.fake=false;
+    f.stop=0;
+    const roll=(keys,path)=>{
+      t.keys=new Set(keys);t.path=path;
+      const state={...f,fx:[],breath:6};
+      fight.duck(t,state,"roll");
+      return state.way;
+    };
+    return [both,ally,fake,roll([],null),roll(["ArrowRight"],null),roll([],[{x:100,y:80}])];
+  `);
+  assert.deepEqual(attacks, [
+    ["roll", true, false, "hold", "dodge"],
+    ["roll", false, false, null, "dodge"],
+    [null, false, false, null, null],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+  ]);
+  console.log("Two-sided signs, feint, companion target and automatic/manual dodge OK");
+  const pincer = await b.ev(`
+    const {bout}=await import("/src/game/town/fight.js");
+    const fight=bout({at:[300,300]});
+    const t=Object.create(__town);
+    let bells=0;
+    Object.assign(t,{
+      me:{x:300,y:300,face:"right"}, keys:new Set(),vars:{},scene:{state:{}},
+      on:{sound(id){if(id==="bell") bells++}}, reduced:true,
+      set(k,v){this.vars[k]=v},stop(){},hush(){},think(){},speak(){},company:()=>null,
+      free:(x,y)=>({x,y}),
+    });
+    const f=fight.start(t,"pack");
+    Object.assign(f,{kit:{bell:true},mates:[],pinch:0,dir:1});
+    f.foes.length=2;
+    const [a,b]=f.foes;
+    for(const h of f.foes) Object.assign(h,{mode:"stalk",up:1,come:null,clock:1,x:h===a?240:380,y:300});
+    const step=()=>fight.tick(t,f,1/60);
+    step();
+    const linked=!!f.link && a.prey===t.me && b.prey===t.me && f.priority===a && f.due==="block";
+    const behind=()=>{f.dir=1; step();return bells};
+    a.fake=true;
+    const fake=behind();
+    a.fake=false;a.prey={x:240,y:302};
+    const ally=behind();
+    a.prey=t.me;
+    return [linked,fake,ally,behind(),behind()];
+  `);
+  assert.deepEqual(pincer, [true, 0, 0, 1, 1]);
+  console.log("Live pincer and one rear warning for a real attack OK");
   assert.deepEqual(b.errors, []);
   console.log("48 canvas and input checks passed, including double input and reduced motion");
 } finally {
