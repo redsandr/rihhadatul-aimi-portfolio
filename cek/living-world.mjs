@@ -127,6 +127,38 @@ try {
   `);
   assert.deepEqual(failures, []);
   console.log("24 staged story checkpoints OK");
+  const waterfront = await run(`
+    t.swap("street");
+    t.hush();
+    t.way=null;
+    t.duos.water={on:true,until:t.time+120};
+    Object.assign(t.me,{x:288,y:380});
+    t.snap();t.place();t.gather();
+    const setPhase=n=>t.set("benang",{...t.vars.benang,ride:{n,saw:[]}});
+    setPhase(2);
+    const actors=["driver","fisher"].map(id=>t.speaker(id));
+    if(actors.some(p=>!p)) return ["missing"];
+    for(const p of actors) Object.assign(p,{trek:null,act:null,job:null,led:false});
+    const say=()=>{t.nextBubble=0;t.chatter(0.1)};
+    say();
+    if(t.script?.waterfront!==2) return ["start",t.wetness,t.mode,actors.map(p=>[p.x,p.y,t.onScreen(p)])];
+    t.me.x=620;
+    say();
+    const interrupted=!t.script?.waterfront && !t.vars.waterfrontHeard;
+    t.hush();
+    t.me.x=288;
+    t.hop++;
+    for(let i=0;i<4;i++) say();
+    const heard=t.vars.waterfrontHeard;
+    t.hush();
+    t.hop++;
+    const repeated=!!t.pickScript()?.waterfront;
+    setPhase(3);
+    const next=t.pickScript()?.waterfront;
+    return [interrupted,heard,repeated,next,t.vars.benang.ride.saw];
+  `);
+  assert.deepEqual(waterfront,[true,2,false,3,[]]);
+  console.log("Waterfront: walk away, retry, no repeat or false witness OK");
   const post = await run(`
     const {doors}=await import('/src/game/pace.js');
     const {wayside}=await import('/src/game/town/road.js');

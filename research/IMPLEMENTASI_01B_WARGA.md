@@ -36,7 +36,7 @@ Data replies menyimpan status tiap penerima. Ketiadaan status berarti belum ditu
 
 Aturan bersama berada di [neighbours.js](../src/game/neighbours.js). Save lama tetap memakai hitungan pesanan yang tersedia. Riwayat baru disimpan lewat town.set. Penolakan Mutia disimpan terpisah dari sapaan berikutnya. Penanda foto menyimpan ID barang. Pembatas menyimpan kunci kisah dan nomor halaman. Pertanyaan Naufal disimpan ketika kertas tiba agar isinya tetap sama sampai dibaca.
 
-- Jalankan `node --test cek/neighbours.test.mjs cek/town-memory.test.mjs` untuk 20 tes aturan dan memori.
+- Jalankan `node --test cek/neighbours.test.mjs cek/town-memory.test.mjs` untuk tes aturan dan memori termasuk [01D](ROADMAP_ENHANCED.md).
 - Jalankan `node cek/living-world.mjs 9425` untuk pemeriksaan Chrome dengan profil sementara. Cakupannya termasuk 24 titik cerita yang dipicu langsung, pembatas arsip, joran, foto, perjalanan yang diputus dan dua alamat pengantaran.
 - Jalankan `npm run build` untuk memeriksa build produksi.
 

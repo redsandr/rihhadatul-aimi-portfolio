@@ -1,3 +1,4 @@
+import { waterfrontTalk } from "../src/game/townMemory.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as n from "../src/game/neighbours.js";
@@ -159,4 +160,43 @@ test("Karim must have both doors and a clear trip", () => {
   }
   t.flags.delete("pk");
   assert.ok(!route());
+});
+
+test("waterfront talk follows the row, mediation and reconciliation without spoilers", () => {
+  const t = town();
+  Object.assign(t, {
+    mode: "play",
+    sceneId: "street",
+    duos: { water: { on: true } },
+    me: { x: 270, y: 410 },
+    speaker: (id) => ({ id, x: id === "driver" ? 266 : 308, y: 414 }),
+    onScreen: () => true,
+  });
+  assert.equal(waterfrontTalk(t), null);
+  for (const n of [1, 2, 3]) {
+    t.vars.benang = { ride: { n, saw: [] } };
+    assert.equal(waterfrontTalk(t).waterfront, n);
+    assert.ok(waterfrontTalk(t).lines.every(([id]) => ["driver", "fisher"].includes(id)));
+    t.vars.waterfrontHeard = n;
+    assert.equal(waterfrontTalk(t), null);
+  }
+});
+
+test("a relationship alone cannot start a conversation through rain, danger or an absent friend", () => {
+  const t = town();
+  Object.assign(t, {
+    mode: "play",
+    sceneId: "street",
+    duos: { water: { on: true } },
+    me: { x: 270, y: 410 },
+    speaker: (id) => ({ id, x: 270, y: 414 }),
+    onScreen: () => true,
+  });
+  t.vars.benang = { ride: { n: 1 } };
+  for (const key of ["wetness", "trip", "way", "danger", "night", "held", "cut"]) {
+    assert.equal(waterfrontTalk({ ...t, [key]: true }), null);
+  }
+  assert.equal(waterfrontTalk({ ...t, duos: {} }), null);
+  assert.equal(waterfrontTalk({ ...t, speaker: () => null }), null);
+  assert.equal(waterfrontTalk({ ...t, onScreen: () => false }), null);
 });

@@ -55,7 +55,7 @@ import { thursday } from "./kamis/index.js";
 import { visits } from "./kamis/kincir.js";
 import { tuesday } from "./selasa/index.js";
 import { canCheckStitch } from "../neighbours.js";
-import { acknowledgeCat, takingABreak, tileSpeed } from "../townMemory.js";
+import { acknowledgeCat, takingABreak, tileSpeed, waterfrontTalk } from "../townMemory.js";
 import { feud, gossip, meanwhile, traces } from "./benang.js";
 import { arriving, belongings } from "./datang.js";
 import { befriend, pairing } from "./pairs.js";
@@ -2931,6 +2931,8 @@ export class Town {
     if (this.held || this.pending || this.cut || this.trip || this.night || this.feast || unlit(this) || (this.bike.on && this.company()) || this.scene.state?.fight || this.scene.state?.iron || this.way?.met || (this.nextBubble -= dt) > 0)
       return;
     this.nextBubble = 0.6;
+    if (this.script?.waterfront && waterfrontTalk(this)?.waterfront !== this.script.waterfront)
+      this.script = null;
     if (!this.script) this.script = this.pickScript();
     const line = this.script?.lines[this.script.i];
     if (!line) {
@@ -2951,6 +2953,12 @@ export class Town {
       this.think(line[1]);
       this.nextBubble = 1.5 + line[1].length * 0.045;
       return;
+    }
+    if (this.script.waterfront) {
+      const other = this.speaker(p.id === "driver" ? "fisher" : "driver");
+      p.face = this.toward(p, other);
+      this.wag(p, p.id === "driver" ? "chest" : "nod");
+      if (this.script.i === this.script.lines.length) this.set("waterfrontHeard", this.script.waterfront);
     }
     if (this.script.plate) {
       if (p.id === "courier") this.wag(p, "foot");
@@ -2992,6 +3000,13 @@ export class Town {
   pickScript() {
     // Nobody makes small talk over her family.
     if (this.sceneId === "mill" && this.flags.has("t4-on") && !this.flags.has("t4")) return null;
+    if (this.waterfrontHop !== this.hop) {
+      const talk = waterfrontTalk(this);
+      if (talk) {
+        this.waterfrontHop = this.hop;
+        return talk;
+      }
+    }
     if (takingABreak(this) && this.plateHop !== this.hop) {
       const ready = ["cook", "courier"].every(id => {
         const p = this.speaker(id);
