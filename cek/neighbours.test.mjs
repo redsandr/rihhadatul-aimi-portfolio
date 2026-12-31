@@ -124,3 +124,39 @@ test("Karim checks access, relationship and previous delivery", () => {
   t.vars.letters = ["cook"];
   assert.ok(!n.mayDeliver(t, "cook"));
 });
+
+test("only read letters with a real address can be answered, including on older saves", () => {
+  const t = town("pk", "came-rider", "name-barista", "name-archivist", "name-cook");
+  assert.equal(n.replyFor(t, "unwritten"), undefined);
+  t.vars.letters = ["cook", "barista", "archivist"];
+  assert.equal(n.replyFor(t, "unwritten"), "barista");
+  t.vars.replies = { barista: "waiting", archivist: "waiting" };
+  t.vars = JSON.parse(JSON.stringify(t.vars));
+  assert.equal(n.replyFor(t, "waiting"), "barista");
+  t.vars.replies.barista = "delivered";
+  assert.equal(n.replyFor(t, "waiting"), "archivist");
+  t.flags.add("posted");
+  assert.equal(n.replyFor(t, "waiting"), undefined);
+});
+
+test("Karim must have both doors and a clear trip", () => {
+  const t = town("pk", "came-rider", "name-barista");
+  t.vars.letters = ["barista"];
+  t.vars.replies = { barista: "waiting" };
+  t.sceneId = "street";
+  t.scene.doors = [{ to: "home" }];
+  const route = () => n.replyRoute(t, "barista");
+  assert.ok(!route());
+  const door = { to: "warung", lock: () => true };
+  t.scene.doors.push(door);
+  assert.ok(!route());
+  door.lock = () => false;
+  assert.equal(route().to, door);
+  for (const key of ["wetness", "danger", "trip", "night"]) {
+    t[key] = true;
+    assert.ok(!route());
+    t[key] = false;
+  }
+  t.flags.delete("pk");
+  assert.ok(!route());
+});

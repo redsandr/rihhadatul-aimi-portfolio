@@ -127,6 +127,43 @@ try {
   `);
   assert.deepEqual(failures, []);
   console.log("24 staged story checkpoints OK");
+  const post = await run(`
+    const {doors}=await import('/src/game/pace.js');
+    const {wayside}=await import('/src/game/town/road.js');
+    const {calm}=await import('/src/game/town/visitors.js');
+    t.swap("home");
+    for(const f of ["came-rider","pk","met-barista","met-archivist","name-barista","name-archivist"]) t.flags.add(f);
+    t.set("letters",["barista","archivist"]);
+    t.set("mail",0);
+    const paper=t.scene.props.find(p=>p.id==="reply");
+    if(paper.gone(null,t)) return ["missing",calm(t),!!t.cut,!!t.caller];
+    paper.act(null,t);
+    paper.act(null,t);
+    if(!paper.gone(null,t)) return ["duplicate"];
+    const result=[];
+    for (const frames of [40,700,700]){
+      t.set("paw",{...t.vars.paw,doors:doors(t.vars)+2});
+      t.swap("street");
+      t.hush();
+      if(t.come?.id!=="rider") return [["unexpected visitor",t.come?.id,calm(t),t.wetness,t.vars.again]];
+      let x;
+      for(let i=0;i<frames;i++){
+        wayside(t,1/30);
+        const p=t.stage.find(p=>p.id==="rider");
+        if(p) x=Math.round(p.x);
+        if(!t.way) break;
+      }
+      result.push([t.vars.replies.barista,t.vars.replies.archivist,x]);
+      t.swap("home");
+    }
+    return result;
+  `);
+  assert.deepEqual(post.map(row=>row.slice(0,2)), [
+    ["waiting","waiting"], ["delivered","waiting"], ["delivered","delivered"],
+  ], JSON.stringify(post));
+  assert.ok(post[0][2]>544 && post[0][2]<928);
+  assert.ok(Math.abs(post[1][2]-928)<20 && Math.abs(post[2][2]-184)<20);
+  console.log("Karim: interruption, retry, warung and archive OK");
   assert.deepEqual(b.errors, []);
   console.log("Daybook: close, resume, back, source and pending news OK");
 } catch (e) {

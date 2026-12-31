@@ -83,16 +83,49 @@ export function bookmark(stories, mark) {
   return { title: story.title, next };
 }
 
-export const mayDeliver = (t, id) =>
+const postOpen = (t, id) =>
   t.flags.has("pk") &&
   t.flags.has("came-rider") &&
   t.flags.has("name-" + id) &&
-  !(t.vars.letters || []).includes(id) &&
   !t.flags.has("posted") &&
   !Number(t.vars.fri) &&
   !rushing(t.flags) &&
   !t.night &&
   !t.trip;
+
+export const mayDeliver = (t, id) => postOpen(t, id) && !(t.vars.letters || []).includes(id);
+
+export const addresses = {
+  barista: { name: "Hamdan", to: "warung", note: "Keep the big cup out. I’ll come and help you dry it." },
+  archivist: {
+    name: "Wening",
+    to: "archive",
+    note: "Leave my line blank a little longer. I’m still working out what to write.",
+  },
+};
+
+export function replyFor(t, status) {
+  return (t.vars.letters || []).find(
+    (id) => Object.hasOwn(addresses, id) && postOpen(t, id) && (t.vars.replies?.[id] ?? "unwritten") === status,
+  );
+}
+
+export function replyRoute(t, id) {
+  if (
+    !id ||
+    replyFor(t, "waiting") !== id ||
+    t.sceneId !== "street" ||
+    t.danger ||
+    t.wetness ||
+    t.bike.on ||
+    t.company()
+  )
+    return null;
+  const door = (to) => t.scene.doors.find((d) => d.to === to && !d.lock?.(t));
+  const from = door("home");
+  const to = door(addresses[id].to);
+  return from && to ? { from, to } : null;
+}
 
 export function nextSky(t) {
   const sky = t.skies.town;

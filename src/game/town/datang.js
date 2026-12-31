@@ -8,7 +8,7 @@
 import { image } from "../bag.js";
 import { isMet } from "../bonds.js";
 import { ago, beat, doors } from "../pace.js";
-import { atRod, canLift, canReturnPlate, coffeeFree, mayDeliver, nextSky, paperQuestion, sameReceipt, sew } from "../neighbours.js";
+import { addresses, replyFor, replyRoute, atRod, canLift, canReturnPlate, coffeeFree, mayDeliver, nextSky, paperQuestion, sameReceipt, sew } from "../neighbours.js";
 import { parts } from "../benang.js";
 import { nextVisitor } from "../townMemory.js";
 import { along, show, takes } from "./benang.js";
@@ -308,6 +308,41 @@ const forecast = function* (t) {
   yield 1.5;
 };
 
+// Only a completed hand-off changes the saved reply. Leaving the street
+// or a story interruption leaves the envelope for next time.
+const delivery = function* (t) {
+  const id = replyFor(t, "waiting");
+  const route = replyRoute(t, id);
+  if (!route || !calm(t) || !isMet(id, t.flags)) return;
+  const { from, to } = route;
+  const start = t.free(from.x, from.y + 16);
+  const him = t.actor("rider", start.x, start.y, { mute: true, face: "up", mood: "calm" });
+  show(him, envelope);
+  yield 0.5;
+  const walk = t.goes(him, to.x, to.y + 14, 72);
+  const eligible = () => calm(t) && isMet(id, t.flags) && replyRoute(t, id);
+  let left = 15;
+  yield dt => !eligible() || (left -= dt) <= 0 || walk(dt);
+  if (!eligible() || left <= 0 || Math.hypot(him.x - to.x, him.y - to.y) > 32) return;
+  Object.assign(him, { moving: false, face: "up", step: 0 });
+  t.wag(him, "offer");
+  yield 0.7;
+  if (!eligible()) return;
+  free(him);
+  t.set("replies", { ...t.vars.replies, [id]: "delivered" });
+  if (t.onScreen(him)) {
+    t.on.sound("paper");
+    yield t.says(him, "For " + addresses[id].name + ". From Sebas.", "warm");
+  }
+  yield t.goes(him, to.x, to.y, 48);
+};
+
+const writable = t => {
+  if (!t || t.cut || t.caller || t.vars.mail || !calm(t)) return null;
+  const id = replyFor(t, "unwritten");
+  return id && isMet(id, t.flags) ? id : null;
+};
+
 const BOX = { x: 440, y: 402 };
 const karim = function* (t) {
   const him = t.actor("rider", BOX.x, BOX.y, { mute: true, face: "down", mood: "calm" });
@@ -337,7 +372,10 @@ const HERE = {
   driver: { at: "crossroad", play: yusri, when: canLift, again: lift, every: 4 },
   keeper: { at: "street", play: eleven, again: found, every: 4, still: (t) => lostHere(t) },
   stars: { at: "street", play: dian, again: forecast, up: "hill", every: 3, still: t => Boolean(nextSky(t)) },
-  rider: { at: "street", play: karim, when: (t) => on(t, "pk") },
+  rider: {
+    at: "street", play: karim, when: (t) => on(t, "pk"), again: delivery, every: 1,
+    still: t => Boolean(replyRoute(t, replyFor(t, "waiting"))),
+  },
 };
 const LODGERS = new Set(["fisher", "barista", "guard", "photographer"]);
 
@@ -577,6 +615,7 @@ function* reads(t) {
   if (!LETTERS.some(([key])=>key===id) || (t.vars.letters || []).includes(id)) return;
   t.set("letters", [...(t.vars.letters || []), id]);
   yield t.says(t.me, LETTERS.find(([k]) => k === id)[1]);
+  if (Object.hasOwn(addresses, id)) yield t.says(t.me, "There’s paper by the kettle. I could write back.");
 }
 
 // ------------------------------------------------------------- in passing, later
@@ -652,6 +691,18 @@ export function belongings(scenes) {
     id: "daybook", x: 252, y: 146, reach: 26, mark: [240, 108], verb: "Read what happened in town",
     gone: (_, t) => !has(t, "came-archivist"),
     act: (_, t) => { t.on.arrive("daybook"); return [null, null]; },
+  });
+  room.items.push({ img: (_, __, t) => writable(t) ? paper : null, x: 350, y: 306, above: 20 });
+  room.props.push({
+    id: "reply", x: 350, y: 304, reach: 24, mark: [350, 284],
+    gone: (_, t) => !writable(t),
+    verb: (_, t) => "Write back to " + (addresses[writable(t)]?.name || "a neighbour"),
+    act: (_, t) => {
+      const id = writable(t);
+      if (!id) return [null, null];
+      t.set("replies", { ...t.vars.replies, [id]: "waiting" });
+      return ["paper", "“" + addresses[id].note + "” I’ll leave it for Pak Karim."];
+    },
   });
   const lies = (t) => (t.vars.mail ? (t.vars.mail === "ask" ? paper : envelope) : t.caller?.who.under || null);
   room.items.push({ img: (_, __, t) => (t && !t.cut ? lies(t) : null), x: 256, y: 328, above: -20 });

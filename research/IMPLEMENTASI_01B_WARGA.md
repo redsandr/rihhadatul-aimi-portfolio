@@ -19,14 +19,25 @@ Tahap ini meneruskan [01A](IMPLEMENTASI_01_KEHIDUPAN_KOTA.md) dan menerapkan gag
 | Wening | Pemain mencari sendiri kisah terakhir di daftar. | Baca satu dari beberapa halaman yang sudah terjadi, tutup, lalu pilih Continue at the ribbon. Pembatas hilang saat kisah selesai dibaca. |
 | Rosna dan Eleven | Eleven bisa terus mengarah ke titik lama. | Ambil barang saat Eleven mendekat. Ia beralih ke tepi jalan tanpa memanggil pemain ke titik kosong. Perubahan lokasi juga membatalkan arah lama. |
 | Dian | Ada jawaban umum saat prakiraan tidak tersedia. | Temui Dian di bukit. Ia membaca antrean cuaca kota saat bertemu. Langit berbeda, antrean kosong atau cuaca terkunci menahan ramalan susulan. |
-| Pak Karim | Pemilihan surat susulan mengandalkan riwayat perkenalan. | Setelah pk dan kunjungan Karim, periksa surat di bawah pintu saat kembali ke rumah. Pengirim harus sudah dikenal dan dipercaya. Surat yang pernah dibaca tidak dikirim lagi. Pengantaran masih memakai mekanik bawah pintu. Animasi perjalanan kurir antarrumah belum dibuat. |
+| Pak Karim | Pemilihan surat susulan mengandalkan riwayat perkenalan. | Setelah pk dan kunjungan Karim, periksa surat di bawah pintu saat kembali ke rumah. Pengirim harus sudah dikenal dan dipercaya. Surat yang pernah dibaca tidak dikirim lagi. Surat masuk tetap lewat bawah pintu. Tahap 01C menambahkan perjalanan untuk balasan ke dua alamat. |
+
+## 01C · Balasan untuk Hamdan dan Wening
+
+Sebas sekarang bisa membalas dua surat yang punya tujuan jelas di jalan utama. Hamdan mendapat jawaban tentang cangkir besar. Wening mendapat permintaan agar baris di buku arsip tetap kosong sebentar lagi. Surat warga lain tetap bisa dibaca seperti biasa.
+
+1. Baca surat Hamdan atau Wening sampai selesai. Save lama yang sudah mencatat surat itu juga bisa digunakan. Jika ada surat lain di bawah pintu, baca dulu.
+2. Dekati kertas di atas peti sebelah ketel di rumah. Pilih **Write back to Hamdan** atau **Write back to Wening** sesuai urutan surat yang dibaca. Tindakan ini langsung menitipkan satu balasan dengan teks tetap. Membaca saja tidak mengirim apa pun.
+3. Keluar ke jalan saat cuaca tenang dan tanpa pendamping. Pertemuan pertama warga lain dan urusan cerita tetap bisa mendahului pengantaran. Pak Karim membawa amplop dari pintu rumah Sebas ke warung di kanan atau arsip di kiri. Pemain bebas berjalan.
+4. Untuk menguji interupsi, masuk kembali ke rumah sebelum Pak Karim sampai. Saat ada kesempatan berikutnya ia berangkat lagi dari rumah. Setelah ia menyerahkan amplop, balasan yang sama tidak ditawarkan kembali.
+
+Data replies menyimpan status tiap penerima. Ketiadaan status berarti belum ditulis. Tindakan menulis mengubah status menjadi waiting. Hanya penyerahan di dekat pintu tujuan yang mengubahnya menjadi delivered. Urutan mengikuti daftar surat masuk yang telah dibaca. Satu kesempatan kunjungan membawa paling banyak satu amplop. Posisi di tengah jalan tidak disimpan.
 
 ## Data dan pemeriksaan
 
 Aturan bersama berada di [neighbours.js](../src/game/neighbours.js). Save lama tetap memakai hitungan pesanan yang tersedia. Riwayat baru disimpan lewat town.set. Penolakan Mutia disimpan terpisah dari sapaan berikutnya. Penanda foto menyimpan ID barang. Pembatas menyimpan kunci kisah dan nomor halaman. Pertanyaan Naufal disimpan ketika kertas tiba agar isinya tetap sama sampai dibaca.
 
-- Jalankan `node --test cek/neighbours.test.mjs cek/town-memory.test.mjs` untuk 18 tes aturan dan memori.
-- Jalankan `node cek/living-world.mjs 9425` untuk pemeriksaan Chrome dengan profil sementara. Cakupannya termasuk 24 titik cerita yang dipicu langsung, pembatas arsip, joran dan foto.
+- Jalankan `node --test cek/neighbours.test.mjs cek/town-memory.test.mjs` untuk 20 tes aturan dan memori.
+- Jalankan `node cek/living-world.mjs 9425` untuk pemeriksaan Chrome dengan profil sementara. Cakupannya termasuk 24 titik cerita yang dipicu langsung, pembatas arsip, joran, foto, perjalanan yang diputus dan dua alamat pengantaran.
 - Jalankan `npm run build` untuk memeriksa build produksi.
 
 Tes yang dipercepat belum memastikan semua pertemuan muncul secara alami dalam satu permainan. Arah cahaya, tempo gerakan dan kenyamanan memilih di layar sentuh masih perlu dinilai saat bermain.
