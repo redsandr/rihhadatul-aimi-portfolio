@@ -1,6 +1,6 @@
 # Sebas Works Late · Peta pengembangan enhanced
 
-Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 01E, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
+Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02A, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
 
 ## 01 · NPC dan kehidupan kota
 
@@ -44,11 +44,38 @@ Untuk menguji, dekati pasangan yang sedang berkunjung saat keduanya terlihat dan
 
 **Batas pengujian.** Tes browser mengatur pergantian tempat duduk dan memeriksa posisi akhir jalur. Tes aturan memeriksa giliran pasangan dan pemuatan ulang penghitung kunjungan. Pengujian konflik dan hujan memeriksa syarat percakapan secara terpisah. Belum ada uji permainan penuh dari save lama sampai epilog.
 
-## 02–10 · Usulan sesudah kehidupan kota
+## 02A · Lingkaran bantuan dan arah pendamping
+
+Implementasi awal dari [kajian pertarungan](PERTARUNGAN_DAN_PENDAMPING.md), terutama B01, B02 dan sebagian B07–B08. Aturan waktu dan arah ada di [combatCues.js](../src/game/town/combatCues.js).
+
+### Yang berubah saat bermain
+
+| Momen | Sebelumnya | Sekarang |
+| --- | --- | --- |
+| Bantuan pendamping | Warna memakai batas waktu terpisah. Pemain bisa menekan saat warna siap dan tetap gagal. | Dua celah di kiri dan kanan lingkaran menutup saat tombol diterima sebagai serangan bersama. Warna dan bentuk mengikuti putusan input yang sama. |
+| Gerakan dikurangi | Lingkaran luar tetap mengecil. | Hanya ada dua bentuk tetap, bercelah atau utuh. Waktu input tetap sama. |
+| Pertemuan pertama | Panah dan lingkaran menandai jalan keluar. | Saat tujuan berubah, pendamping yang bebas menoleh ke celah selama paling lama 1,2 detik. Panah tetap ada. |
+| Pertemuan kedua | Petunjuk ek disampaikan lewat percakapan. | Ketika petunjuk muncul dan penunggang sedang mengintai sendirian, pendamping juga menghadap ek hingga 1,2 detik. Jika sibuk bertarung atau jatuh, aksi itu tetap diutamakan. |
+
+### Cara mencoba
+
+1. Di duel pertama, bertahan sampai tujuan berubah menjadi **Get to the gap by the path**. Perhatikan arah pendamping dan bergerak ke celah. Ulangi dengan suara dimatikan.
+2. Dalam pertemuan terakhir, tunggu sampai kawanan habis dan penunggang mengintai. Amati saat pendamping memberi petunjuk tentang pohon. Pemain tetap boleh memilih cara lain.
+3. Saat bantuan muncul, tunggu lingkaran dalam utuh lalu tekan Swing satu kali. Bunyi tap adalah aba-aba untuk bersiap. Coba lagi dengan gerak dikurangi.
+
+Pada percobaan awal, waktu berhasil lebih dari 0,90 dan kurang dari 1,23 detik. Sesudah kalah, batasnya lebih dari 0,85 dan kurang dari 1,27 detik. Batas mengikuti rumus lama. Sebelum 0,24 detik input diabaikan. Setelahnya, input pertama menyelesaikan kesempatan. Hasil terakhir hanya ada pada pertarungan aktif di lastAssist, dengan nilai early, ready, late atau missed. Tidak ada perubahan format save.
+
+### Verifikasi dan batas
+
+- Jalankan `node --test cek/combat-cues.test.mjs` untuk batas ketat, sampel simulasi 30 dan 60 langkah per detik, pergantian tujuan duel dan pembatalan isyarat ek.
+- Jalankan `node cek/combat-cues.mjs` untuk 48 kombinasi waktu dan pengaturan di Chrome. Tes membaca piksel kiri dan kanan lingkaran, lalu memanggil Swing dan Block berurutan untuk memeriksa meter, napas dan jeda. Tes juga membandingkan gambar empat arah dan memastikan posisi serta arah serangan tetap.
+- Pengujian ini memakai keadaan terkontrol. Belum ada pengukuran latensi layar sentuh, penilaian pemain terhadap kejelasan isyarat atau permainan lengkap kedua duel sampai epilog.
+
+## 02B–10 · Usulan berikutnya
 
 | Bab dan kajian | Percobaan pertama | Syarat untuk lanjut |
 | --- | --- | --- |
-| [02 Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Arah pandang pendamping saat dua pertemuan di pohon ek. | Pemain bisa membaca sasaran dan mencoba lagi tanpa pendamping tersangkut. |
+| [02B Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Uji dua ancang-ancang sekaligus, tipuan dan sasaran yang berbeda. | Pemain dapat membedakan ancaman yang menuju Sebas dan pendamping. |
 | [03 Gerak dan kamera](GERAK_EKSPLORASI_MOTOR_KAMERA.md) | Bandingkan perjalanan pulang dengan berjalan dan naik motor. | Belokan terbaca dan pintu bisa dicapai dengan kedua cara. |
 | [04 Memancing](MEMANCING_DAN_EKOSISTEM_AIR.md) | Ukur jangkauan lemparan lalu uji riak dan pelampung. | Tiga lemparan bisa dimainkan dan dihentikan tanpa kehilangan kendali, termasuk saat hujan. |
 | [05 Warung](MEMASAK_SATE_WARUNG_DAN_MAKAN_BERSAMA.md) | Uji respons soal sendok dan serah terima porsi. | Pilihan duduk, bungkus dan batal tetap konsisten setelah muat ulang. |

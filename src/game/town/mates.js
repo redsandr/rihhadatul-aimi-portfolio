@@ -191,12 +191,13 @@ export function apart(mates, me) {
       if (d < 27) m.x += ((dx || 1) / (d || 1)) * (27 - d) * 0.3;
     }
 }
-export function drawPartner(m, t, { metal, foe, act } = {}) {
+export function drawPartner(m, t, { metal, foe, act, glance } = {}) {
   const style = STYLE[m.id];
   const sheet = t.guest(m.id);
   if (foe && !(m.swing > 0)) m.way = foe.x >= m.x ? 1 : -1;
   else if (!foe && m.step) m.way = m.face === "left" ? -1 : m.face === "right" ? 1 : m.way;
-  const dir = m.way || 1;
+  const look = glance && turnTo(m, glance);
+  const dir = look === "left" ? -1 : look === "right" ? 1 : m.way || 1;
   const list = m.trail.map((g) => ({
     img: sheet[dir > 0 ? "right" : "left"][1], x: g.x, y: g.y, z: g.y - 1, ghost: Math.max(0, 0.45 - g.age),
   }));
@@ -219,7 +220,7 @@ export function drawPartner(m, t, { metal, foe, act } = {}) {
         ? { kind: m.block || "brace", k: 1 - m.brace / 0.55 }
         : { kind: foe ? style.ready : m.id === "guts" ? "carry" : "idle" });
   list.push(
-    puppet(m, { ...doing, style: m.id }, {
+    puppet(m, { ...doing, look, style: m.id }, {
       sheet, dir,
       walks: m.step > 0 && !(m.away > 0),
       metal: act?.bare ? null : metal || style.metal,

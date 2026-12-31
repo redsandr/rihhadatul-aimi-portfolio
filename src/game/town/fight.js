@@ -9,6 +9,7 @@ import { JOLT, KINDS, WARDS, going, knight, picture, spawn, warning } from "./fo
 import { apart, assist, drawPartner, partner, skill, SLAB, spare, turnTo } from "./mates.js";
 import { answerTo, BUTTON, drawSign, headOver, signOf } from "./reads.js";
 import { helpers } from "./help.js";
+import { assistPhase, beginAssist, CLOSES, glanceTarget, resolveAssist } from "./combatCues.js";
 import { lesson } from "./lesson.js";
 import { sheets } from "./shots.js";
 import {
@@ -56,8 +57,6 @@ const TIMELY = 0.2;
 const REBOUND = 0.3;
 const BROKEN = 0.95;
 const FOCUS = 24; // seconds until he can do it again
-// Help: how long the ring takes to close, and when it counts.
-const CLOSES = 1.05;
 const HELPED = { ciri: ["Hold on! On my word!", "Duck when I say!"], guts: ["Stay low.", "Wait for it."] };
 const GOT = { ciri: ["HA! Did you SEE that?", "Again! Like that!"], guts: ["Good.", "Hm. Better."] };
 // Where it's coming from: 0 above, 1 straight on, 2 at the knees, 3 all of it.
@@ -785,7 +784,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     return m && { m, foes: [...new Set([...(f.held ? [f.held] : []), ...at])] };
   };
   const comes = (f, t, { m, foes }) => {
-    f.save = { m, foes, at: 0, done: null };
+    f.save = beginAssist(m, foes, f.fails);
     Object.assign(f, { guard: false, swing: 0, heavy: 0, rest: 0, push: null });
     Object.assign(m, { swing: 0, brace: 0, parry: 0, step: 0 });
     t.stop();
@@ -793,12 +792,10 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     t.speak(m, HELPED[m.id][(f.time | 0) % 2], m.id === "guts" ? "calm" : "worried");
   };
   // Pressed. Once only: hammering on it isn't timing.
-  const now = (f, t) => {
+  const now = (f, t, timeout = false) => {
     const s = f.save;
-    if (!s || s.done || s.at < 0.24) return;
-    const [a, b] = f.fails ? [0.2, 0.22] : [0.15, 0.18];
-    s.done = s.at > CLOSES - a && s.at < CLOSES + b ? "good" : "late";
-    s.end = s.at;
+    if (!resolveAssist(s, timeout)) return;
+    f.lastAssist = { reason: s.reason, at: s.end };
     const { m } = s;
     const foes = s.foes.filter((h) => h === f.boss || f.foes.includes(h));
     f.saveAt = f.time + (s.done === "good" ? 12 : 17);
@@ -825,7 +822,10 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       dust(f.fx, m.x, m.y, 7);
       t.on.sound("clang");
       if (m.id === "guts") Object.assign(m, { brace: 0.9, block: "brace" });
-      else (m.down = 2.6), t.speak(m, "Ow. ... I’m fine. You were EARLY. Or late. One of those.", "tired");
+      else {
+        m.down = 2.6;
+        t.speak(m, s.reason === "missed" ? "Ow. ... I’m fine. Keep moving!" : "Ow. ... I’m fine. You were EARLY. Or late. One of those.", "tired");
+      }
     }
     f.hurt = Math.max(f.hurt, 0.55);
   };
@@ -851,7 +851,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       m.way = side;
       f.dir = side;
       if (was < CLOSES - 0.3 && s.at >= CLOSES - 0.3) t.on.sound("tap");
-      if (s.at > CLOSES + (f.fails ? 0.22 : 0.18)) now(f, t);
+      if (s.at > s.closes) now(f, t, true);
     }
     m.trail = m.trail.filter((g) => (g.age += dt) < 0.4);
     m.flash = Math.max(0, (m.flash || 0) - dt);
@@ -1221,6 +1221,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       // The oak is the one thing here that's stronger than he is.
       if (trunk && !f.foes.length && !f.trunks && !f.oak && c && !(c.down > 0 || c.pin > 0) && r.mode === "stalk" && (f.alone = (f.alone || 0) + dt) > 5) {
         f.oak = true;
+        f.oakAt = f.time;
         t.speak(c, "The OAK! Stand in front of it, and don’t be there when he comes!", "worried");
       }
       if (r.hp < 7) aside?.(t, f);
@@ -1535,6 +1536,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     for (const m of f.mates)
       list.push(
         ...drawPartner(m, t, {
+          glance: glanceTarget(f, m, trunk),
           metal: f.kind === "last" ? METAL.iron : null,
           foe: near([...f.foes, ...(r ? [r] : [])], m),
           act: f.won ? partnerWon(m, t.time - (f.wonAt ?? t.time)) : withHim(f, m),
@@ -1567,21 +1569,24 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       for (const h of [...f.foes, ...(f.boss ? [f.boss] : [])])
         if (h.sign) drawSign(g, h.sign, h.x - t.origin[0], h.y - t.origin[1] - headOver(h, f) + (t.reduced ? 0 : Math.round(Math.sin(t.time * 9))));
     f.lesson?.over(g, t, f);
-    // The ring that closes. When the two of them are one, that's when.
     const s = f.save;
-    if (!s || s.done) return;
-    const [x, y] = [t.me.x - t.origin[0], t.me.y - 30 - t.origin[1]];
-    const k = Math.max(0, 1 - s.at / CLOSES);
-    const ready = Math.abs(s.at - CLOSES) < 0.17;
-    circle(g, x, y, 27, ready ? "#fff0c4" : "#ffcf70", 1, 2);
-    circle(g, x, y, 27 + k * 44, "#ffffff", 0.85, 2);
+    if (!s || s.done || f.over) return;
+    const x = t.me.x - t.origin[0], y = t.me.y - 30 - t.origin[1];
+    const ready = assistPhase(s) === "ready";
+    const radius = 27 + Math.max(0, 1 - s.at / CLOSES) * 44;
+    // Never let the shrinking rim fill the two missing arcs after the window.
+    if (!t.reduced && radius > 31) circle(g, x, y, radius, "#ffffff", 0.85, false);
+    circle(g, x, y, 27, ready ? "#fff0c4" : "#ffcf70", 1, !ready);
   };
-  // Round, unlike the ones on the ground.
-  const circle = (g, x, y, r, color, alpha, w) => {
+  const circle = (g, x, y, r, color, alpha, gaps) => {
     g.globalAlpha = alpha;
     g.fillStyle = color;
-    const n = Math.round(r * 4);
-    for (let i = 0; i < n; i++) g.fillRect(Math.round(x + Math.cos((i / n) * 6.283) * r) - 1, Math.round(y + Math.sin((i / n) * 6.283) * r) - 1, w, w);
+    const n = Math.ceil(r * 2 * Math.PI);
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * 2 * Math.PI;
+      if (gaps && Math.abs(Math.sin(angle)) < 0.18) continue;
+      g.fillRect(Math.round(x + Math.cos(angle) * r) - 1, Math.round(y + Math.sin(angle) * r) - 1, 2, 2);
+    }
     g.globalAlpha = 1;
   };
   const loop = (g, x, y, r, color, alpha, gap = 1) => {

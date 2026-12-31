@@ -592,7 +592,7 @@ export function puppet(p, act, { sheet, dir = 1, step = 0, metal = null, long = 
     if (k < 1) pose = { ...pose, ...mixPose(p.held.from, pose, k) };
     Object.assign(p.held, { pose, at: now });
     // Once round on one heel, with the sword held out.
-    const turn = /spin|away/.test(act.kind) && !still ? ROUND[dir][Math.min(3, Math.floor(clamp(act.k || 0) * 4))] : side;
+    const turn = /spin|away/.test(act.kind) && !still ? ROUND[dir][Math.min(3, Math.floor(clamp(act.k || 0) * 4))] : act.look || side;
     if (turn !== side) f.turn(turn);
     if (!still) {
       const w = sway(p, dir);
