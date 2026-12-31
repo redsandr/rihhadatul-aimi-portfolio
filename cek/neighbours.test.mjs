@@ -1,4 +1,6 @@
-import { waterfrontTalk } from "../src/game/townMemory.js";
+import { pairTalk, nextPairTalk } from "../src/game/pairTalk.js";
+import { PAIRS } from "../src/game/town/pairs.js";
+import { DONE } from "../src/game/benang.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as n from "../src/game/neighbours.js";
@@ -172,13 +174,13 @@ test("waterfront talk follows the row, mediation and reconciliation without spoi
     speaker: (id) => ({ id, x: id === "driver" ? 266 : 308, y: 414 }),
     onScreen: () => true,
   });
-  assert.equal(waterfrontTalk(t), null);
+  assert.equal(nextPairTalk(t), null);
   for (const n of [1, 2, 3]) {
     t.vars.benang = { ride: { n, saw: [] } };
-    assert.equal(waterfrontTalk(t).waterfront, n);
-    assert.ok(waterfrontTalk(t).lines.every(([id]) => ["driver", "fisher"].includes(id)));
+    assert.equal(nextPairTalk(t).phase, n);
+    assert.ok(nextPairTalk(t).lines.every(([id]) => ["driver", "fisher"].includes(id)));
     t.vars.waterfrontHeard = n;
-    assert.equal(waterfrontTalk(t), null);
+    assert.equal(nextPairTalk(t), null);
   }
 });
 
@@ -194,9 +196,48 @@ test("a relationship alone cannot start a conversation through rain, danger or a
   });
   t.vars.benang = { ride: { n: 1 } };
   for (const key of ["wetness", "trip", "way", "danger", "night", "held", "cut"]) {
-    assert.equal(waterfrontTalk({ ...t, [key]: true }), null);
+    assert.equal(nextPairTalk({ ...t, [key]: true }), null);
   }
-  assert.equal(waterfrontTalk({ ...t, duos: {} }), null);
-  assert.equal(waterfrontTalk({ ...t, speaker: () => null }), null);
-  assert.equal(waterfrontTalk({ ...t, onScreen: () => false }), null);
+  assert.equal(nextPairTalk({ ...t, duos: {} }), null);
+  assert.equal(nextPairTalk({ ...t, speaker: () => null }), null);
+  assert.equal(nextPairTalk({ ...t, onScreen: () => false }), null);
+});
+
+test("all eight visits follow their own story and remember only completed conversations", () => {
+  let count = 0;
+  for (const [key, [guest, host, sceneId]] of Object.entries(PAIRS)) {
+    const t = town();
+    Object.assign(t, {
+      mode: "play",
+      sceneId,
+      hop: 1,
+      duos: { [key]: { on: true } },
+      me: { x: 0, y: 0 },
+      speaker: (id) => ({ id, x: 0, y: 0 }),
+      onScreen: () => true,
+    });
+    for (let n = 0; n <= 3; n++) {
+      t.vars.benang = { [DONE[key][0]]: { n, saw: [] } };
+      if (!n || (key === "sea" && n < 3)) {
+        assert.equal(nextPairTalk(t), null);
+        continue;
+      }
+      if (key === "break" && n === 3) {
+        assert.equal(nextPairTalk(t), null);
+        t.vars.breakPlate = true;
+      }
+      const talk = nextPairTalk(t);
+      assert.equal(talk.phase, n, key);
+      assert.deepEqual(new Set(talk.lines.map(([id]) => id)), new Set([guest, host]));
+      t.pairHops = { [key]: t.hop };
+      assert.equal(nextPairTalk(t), null);
+      assert.ok(pairTalk(t, key));
+      t.hop++;
+      assert.ok(nextPairTalk(t));
+      t.vars.pairHeard = { [key]: n };
+      assert.equal(nextPairTalk(t), null);
+      count++;
+    }
+  }
+  assert.equal(count, 22);
 });

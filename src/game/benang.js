@@ -163,7 +163,7 @@ export function ripe(key, flags, vars) {
 }
 // These two get on, and they found that out by themselves.
 // (The courier has time for the cook now that he stops for a tile.)
-const DONE = {
+export const DONE = {
   cups: ["tab", 3], water: ["ride", 3], round: ["sit", 3], album: ["thumb", 3], goats: ["goat", 3], post: ["late", 3],
   break: ["tile", 3], sea: ["bench", 3],
 };

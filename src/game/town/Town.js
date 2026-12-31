@@ -55,7 +55,8 @@ import { thursday } from "./kamis/index.js";
 import { visits } from "./kamis/kincir.js";
 import { tuesday } from "./selasa/index.js";
 import { canCheckStitch } from "../neighbours.js";
-import { acknowledgeCat, takingABreak, tileSpeed, waterfrontTalk } from "../townMemory.js";
+import { acknowledgeCat, takingABreak, tileSpeed } from "../townMemory.js";
+import { nextPairTalk, pairTalk } from "../pairTalk.js";
 import { feud, gossip, meanwhile, traces } from "./benang.js";
 import { arriving, belongings } from "./datang.js";
 import { befriend, pairing } from "./pairs.js";
@@ -2931,7 +2932,7 @@ export class Town {
     if (this.held || this.pending || this.cut || this.trip || this.night || this.feast || unlit(this) || (this.bike.on && this.company()) || this.scene.state?.fight || this.scene.state?.iron || this.way?.met || (this.nextBubble -= dt) > 0)
       return;
     this.nextBubble = 0.6;
-    if (this.script?.waterfront && waterfrontTalk(this)?.waterfront !== this.script.waterfront)
+    if (this.script?.pair && pairTalk(this, this.script.pair)?.phase !== this.script.phase)
       this.script = null;
     if (!this.script) this.script = this.pickScript();
     const line = this.script?.lines[this.script.i];
@@ -2954,11 +2955,12 @@ export class Town {
       this.nextBubble = 1.5 + line[1].length * 0.045;
       return;
     }
-    if (this.script.waterfront) {
-      const other = this.speaker(p.id === "driver" ? "fisher" : "driver");
-      p.face = this.toward(p, other);
+    if (this.script.pair) {
+      const { pair, phase, i, lines } = this.script;
+      const other = this.speaker(lines.find(([id]) => id !== p.id)[0]);
+      if (!p.sit) p.face = this.toward(p, other);
       this.wag(p, p.id === "driver" ? "chest" : "nod");
-      if (this.script.i === this.script.lines.length) this.set("waterfrontHeard", this.script.waterfront);
+      if (i === lines.length) this.set("pairHeard", { ...this.vars.pairHeard, [pair]: phase });
     }
     if (this.script.plate) {
       if (p.id === "courier") this.wag(p, "foot");
@@ -3000,12 +3002,10 @@ export class Town {
   pickScript() {
     // Nobody makes small talk over her family.
     if (this.sceneId === "mill" && this.flags.has("t4-on") && !this.flags.has("t4")) return null;
-    if (this.waterfrontHop !== this.hop) {
-      const talk = waterfrontTalk(this);
-      if (talk) {
-        this.waterfrontHop = this.hop;
-        return talk;
-      }
+    const talk = nextPairTalk(this);
+    if (talk) {
+      (this.pairHops ??= {})[talk.pair] = this.hop;
+      return talk;
     }
     if (takingABreak(this) && this.plateHop !== this.hop) {
       const ready = ["cook", "courier"].every(id => {

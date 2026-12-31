@@ -9,10 +9,27 @@ Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomo
 | [01A](IMPLEMENTASI_01_KEHIDUPAN_KOTA.md) | Tinggalkan kejadian di tengah jalan, baca arsip, bandingkan dengan menyaksikan langsung. | Sudah dikodekan, 6c43d74 |
 | [01B](IMPLEMENTASI_01B_WARGA.md) | Coba kebiasaan 14 warga, termasuk menolak tumpangan dan menemukan barang lebih dulu. | Sudah dikodekan, b4801be |
 | [01C](IMPLEMENTASI_01B_WARGA.md#01c--balasan-untuk-hamdan-dan-wening) | Tulis balasan untuk Hamdan atau Wening. Putus perjalanan Karim lalu kembali. | Sudah dikodekan, 85450eb |
-| 01D | Dekati Yusri dan Pak Usman ketika keduanya sedang di tepi laut. Isi obrolan berubah sesudah pertengkaran, saat Pak Usman menjadi perantara, lalu setelah perdamaian. | Implementasi pertama pada satu pasangan |
+| 01D | Dekati Yusri dan Pak Usman ketika keduanya sedang di tepi laut. Isi obrolan berubah sesudah pertengkaran, saat Pak Usman menjadi perantara, lalu setelah perdamaian. | Sudah dikodekan untuk delapan pasangan |
 | 01E | Uji Follow saat Pak Usman berpeluang ikut dua pasangan. Uji juga hujan, darurat, pergantian adegan dan save lama. | Usulan penutup bab |
 
 **Cara memeriksa 01D.** Saat cuaca cerah, berjalanlah ke dekat kedua warga di tepi laut. Mereka perlu sedang berkunjung bersama. Jika pertemanan terbuka lebih awal lewat kepercayaan, percakapan baru tetap menunggu bagian pertama kisah Ten sticks selesai. Jauhi mereka sebelum kalimat terakhir lalu kembali pada kunjungan lain. Obrolan yang terputus boleh dicoba lagi. Setelah selesai, fase yang sama tidak diulang. Mendengar obrolan tidak otomatis mencatat Sebas sebagai saksi peristiwa asal.
+
+### Delapan pasangan di 01D
+
+Ada 22 percakapan yang mengikuti perkembangan cerita. Hanya fase yang sedang berlaku yang bisa muncul. Jika Sebas melewatkan satu fase, isi arsip tetap mengikuti peristiwa yang benar-benar sudah terjadi. Save lama tetap mengenali percakapan Yusri dan Pak Usman yang sudah didengar.
+
+| Pasangan | Tempat | Perubahan yang bisa diamati |
+| --- | --- | --- |
+| Yusri dan Pak Usman | Tepi laut | Dari penumpang yang terburu-buru sampai sepuluh tusuk sate. |
+| Laila dan Nenek Salmah | Jalan utama | Foto tangan, cetakan untuk dompet, lalu jempol dalam bingkai. |
+| Fikri dan Bang Zul | Gerobak | Lutut setelah terjatuh, garis putih, lalu langkah pelan setelah adegan piring. |
+| Naufal dan Hamdan | Warung | Radio, gelas yang dicuci, lalu bagian tesis yang sulit dibaca. |
+| Mutia dan Pak Ramli | Pos jaga | Lutut, aturan lima menit dan jam yang berhenti. |
+| Pak Karim dan Wening | Arsip | Cap pos lama, laci macet dan tanda tangan penerima. |
+| Rosna dan Dian | Bukit | Peta yang tergigit, selimut dan nama Eleven. |
+| Pak Usman dan Nenek Salmah | Bangku | Satu percakapan setelah keduanya duduk bersama di akhir kisah bangku. |
+
+Untuk menguji, dekati pasangan yang sedang berkunjung saat keduanya terlihat dan tidak sibuk. Menjauh atau perubahan cuaca bisa memotong obrolan. Status selesai tersimpan per pasangan ketika kalimat terakhir muncul. Percakapan yang belum selesai bisa dimulai ulang pada kunjungan berikutnya jika fasenya masih sama.
 
 ## 02–10 · Usulan sesudah kehidupan kota
 
