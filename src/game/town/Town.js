@@ -54,6 +54,7 @@ import { wednesday } from "./rabu/index.js";
 import { thursday } from "./kamis/index.js";
 import { visits } from "./kamis/kincir.js";
 import { tuesday } from "./selasa/index.js";
+import { canCheckStitch } from "../neighbours.js";
 import { acknowledgeCat, takingABreak, tileSpeed } from "../townMemory.js";
 import { feud, gossip, meanwhile, traces } from "./benang.js";
 import { arriving, belongings } from "./datang.js";
@@ -2863,6 +2864,14 @@ export class Town {
       this.wag(p, greets(p.id));
       return void (p.touch && !this.bike.on && this.wag(this.me, greets("sebas"), 0.35));
     }
+    if (p.id === "nenek" && !p.mute && !p.job && far(p,this.me) < 52 && this.onScreen(p) && canCheckStitch(this)) {
+      this.set("stitchAt", null);
+      p.hailed = true;
+      this.wag(p, "point");
+      this.speak(p, "That seam’s holding. Good. You can bend your elbow now.", "warm");
+      this.quietFor = 3;
+      return;
+    }
     if (p.id === "cook" && acknowledgeCat(this, p)) return;
     const life = lives[p.id];
     const fast = this.bike.on && (this.rev || 0) > 0.5;
@@ -4220,6 +4229,10 @@ export class Town {
       wide(l.x + swing, l.y, l.r, 1 + lamps.fog * 0.45 - lamps.cold * 0.08, l.color, l.power * wave * (1 - late * 0.85) * (0.92 - lamps.fog * 0.12 + lamps.wet * 0.08));
     }
     for (const { p, k } of this.open ? torches(this) : []) {
+      if (p.torchLow) {
+        spot(p.x, p.y + 12, 23, "255,238,205", 0.45 * k * (1 - late));
+        continue;
+      }
       const [vx, vy] = WAY[p.face];
       for (const [d, r, a] of [[24, 30, 0.6], [56, 42, 0.6], [94, 54, 0.45]]) spot(p.x + vx * d, p.y - 16 + vy * d, r, "255,238,205", a * k * (1 - late));
     }

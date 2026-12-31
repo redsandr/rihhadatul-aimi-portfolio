@@ -13,6 +13,7 @@ import { smear, wipe } from "./looks.js";
 import { low } from "./nights.js";
 import { EDGE, dish, habit, holding } from "./piring.js";
 import { HELD, free, pose } from "./selasa/gerak.js";
+import { watchRain } from "../neighbours.js";
 import { winter } from "./sky.js";
 import { talks } from "./way.js";
 import { box, knocks, potatoes, types } from "./malam/pintu.js";
@@ -57,7 +58,9 @@ const SEA = `[shy] The boy starts on Tuesday.
   + brave-cook`;
 function* zul(t) {
   const { me } = t;
-  const how = habit(t);
+  const usual = habit(t);
+  const how = usual ?? "wrap";
+  const greeting = usual ? NOTICED[usual] : "[warm] I brought it wrapped. You can always put it on a plate.";
   yield t.goes(me, 224, 306, 84);
   me.face = "right";
   yield 0.3;
@@ -68,7 +71,7 @@ function* zul(t) {
   yield t.goes(cook, 256, 306, 46);
   Object.assign(cook, { face: "left", step: 0, moving: false });
   yield 0.4;
-  const a = yield* talks(t, cook, `${NOTICED[how]}\n${on(t, "kn") ? "" : LEFT}\n${IN}\n${BYE[how]}`);
+  const a = yield* talks(t, cook, `${greeting}\n${on(t, "kn") ? "" : LEFT}\n${IN}\n${BYE[how]}`);
   if (a === "in") yield* inside(t, cook, how);
   else {
     yield* hands(t, cook, how);
@@ -128,7 +131,12 @@ function* mutia(t, w) {
   t.on.sound("creak");
   yield 0.6;
   t.sharing = t.hop;
-  const a = yield* talks(t, w.p, on(t, "mut-rain") ? GLASSES : GLASS);
+  const again = t.vars.mutiaLater;
+  const a = yield* talks(t, w.p, again ? "[warm] Another shower. Room for two on the bench?\n" + GLASSES.slice(GLASSES.indexOf("?")) : on(t, "mut-rain") ? GLASSES : GLASS);
+  if (a === "no") {
+    t.set("mutiaWait", true);
+    t.set("mutiaLater", true);
+  } else if (a === "out" && again) t.set("mutiaLater", false);
   t.on.flag("brave-nurse");
   mark(t, "visited", "nurse");
   if (a !== "out") return;
@@ -255,7 +263,7 @@ export const CALLERS = [
   },
   {
     id: "nurse", at: WINDOW, verb: "Open the window", sound: "tap", wait: 5, play: mutia,
-    when: (t) => (on(t, "nurse-word") || on(t, "brave-nurse")) && raining(t) && !porch(t) && !t.away("nurse") && ago(t.vars, "visited", "nurse") >= 2 && ago(t.vars, "called", "nurse") >= (on(t, "mut-rain") ? 12 : 5),
+    when: (t) => !t.vars.mutiaWait && (on(t, "nurse-word") || on(t, "brave-nurse")) && raining(t) && !porch(t) && !t.away("nurse") && ago(t.vars, "visited", "nurse") >= 2 && ago(t.vars, "called", "nurse") >= (on(t, "mut-rain") ? 12 : 5),
     says: ["Sebas? It’s only me.", "It’s raining.", "Another time, then. Sleep well."],
   },
 ];
@@ -268,7 +276,7 @@ const LEAVES = 33;
 // She said the next rain, so there will be one. It comes up slowly, while he's
 // at home, and it goes over again if he goes out before she gets there.
 const SOON = 16;
-const owed = (t) => !knocked(t) && on(t, "nurse-word") && !on(t, "mut-rain") && t.sceneId === "home" && calm(t) && !winter(t) && !porch(t) && ago(t.vars, "went", "nurse") >= 3 && ago(t.vars, "called", "nurse") >= 5;
+const owed = (t) => !t.vars.mutiaWait && !knocked(t) && on(t, "nurse-word") && !on(t, "mut-rain") && t.sceneId === "home" && calm(t) && !winter(t) && !porch(t) && ago(t.vars, "went", "nurse") >= 3 && ago(t.vars, "called", "nurse") >= 5;
 export function brews(t) {
   // From her knock until she has gone home.
   if (t.expected === "nurse") return "rain";
@@ -278,6 +286,7 @@ export function brews(t) {
 }
 
 export function visitors(t, dt) {
+  watchRain(t);
   // Whom he has been to see, counted from the last time they talked.
   const l = t.lastTalk;
   if (l && OWN[l.id] && l.at !== t.sawAt) {
@@ -305,7 +314,8 @@ export function visitors(t, dt) {
   }
   c.sec += dt;
   if (c.n < TRIES.length && c.sec >= TRIES[c.n]) {
-    const text = c.who.says?.[c.n];
+    const quietTap = c.who.id === "nurse" && t.vars.mutiaLater;
+    const text = quietTap ? (c.n === 0 ? "It’s Mutia. Take your time." : null) : c.who.says?.[c.n];
     if (!c.n++ || text) t.on.sound(c.who.sound);
     if (text) t.after(0.9, () => t.caller === c && !t.cut && t.speak(c.p, text, "warm"));
     if (c.n === 1) t.after(0.2, () => t.caller === c && !t.me.moving && (t.me.face = "down"));

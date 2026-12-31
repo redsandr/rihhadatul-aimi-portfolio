@@ -171,12 +171,15 @@ function StampMark({ children }) {
   );
 }
 
-function ClaimPanel({ claim, progress, onChecked, onVisit }) {
+function ClaimPanel({ claim, progress, onChecked, onVisit, town }) {
   const already = progress.done.includes(claim.id);
   const [view, setView] = useState(already ? "evidence" : "puzzle");
   const [round, setRound] = useState(0);
   const [solved, setSolved] = useState(false);
   const [fresh, setFresh] = useState(false);
+  useEffect(() => {
+    if (view === "evidence" && town && town.vars.lastEvidence !== claim.id) town.set("lastEvidence", claim.id);
+  }, [claim.id, view, town]);
   const Puzzle = puzzles[claim.id];
   const top = useRef(null);
   const reveal = () => {
@@ -1957,6 +1960,7 @@ export default function Game() {
               <div className="panel-scroll">
                 {claim && (
                   <ClaimPanel
+                    town={world.current}
                     claim={claim}
                     progress={progress}
                     onVisit={visit}

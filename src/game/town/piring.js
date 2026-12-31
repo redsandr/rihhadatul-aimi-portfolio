@@ -2,8 +2,9 @@
 // food came through a door that was hardly open. Now there's a stool next to
 // it. He can sit down, have it wrapped, or walk on, and the cook remembers
 // which. Nobody becomes a friend by it, and nothing goes in the notes.
+import { usualOrder } from "../neighbours.js";
 import { isMet } from "../bonds.js";
-import { parcels } from "../bag.js";
+import { image, parcels } from "../bag.js";
 import { laid } from "../supper.js";
 import { nextTalk } from "../talk.js";
 import { sprite } from "./brush.js";
@@ -90,9 +91,20 @@ function* visit(t) {
   if (!cook) return;
   const s = state(t);
   t.me.face = t.toward(t.me, cook);
-  const text = s.n ? AGAIN[s.how] : isMet("cook", t.flags) ? `${ASK}\n${CHOICE}\n${NO}` : `${FACE}\n${PLATE_TOO}\n${CHOICE}\n${HOME}`;
-  yield t.offers(cook, text);
-  yield () => !t.held;
+  const usual = habit(t);
+  const text = s.n && usual ? AGAIN[usual] : isMet("cook", t.flags) ? `${ASK}\n${CHOICE}\n${NO}` : `${FACE}\n${PLATE_TOO}\n${CHOICE}\n${HOME}`;
+  const prepare = usual && !cook.act && !cook.trek;
+  const gesture = prepare && {
+    ...HELD, kind: "pose",
+    paint: holding(usual === "sit" ? dish[0] : image({ id: "wrapped", art: "sate" })),
+  };
+  if (gesture) cook.act = gesture;
+  try {
+    yield t.offers(cook, text);
+    yield () => !t.held;
+  } finally {
+    if (gesture && cook.act === gesture) free(cook);
+  }
   t.words = null;
   const how = t.answer;
   t.answer = null;
@@ -109,11 +121,12 @@ const count = (t, how) => {
 // What he usually has. A save from before anybody counted knows the last time.
 const sits = (s) => s.sits ?? (s.how === "sit" ? s.n : 0);
 const packs = (s) => s.packs ?? (s.how === "wrap" ? s.n : 0);
-export const habit = (t) => (sits(state(t)) > packs(state(t)) ? "sit" : "wrap");
+export const habit = (t) => usualOrder(state(t));
 // The other thing than usual, and the cook sees it.
 const unlike = (t, how) => {
   const s = state(t);
-  return s.n > 2 && habit(t) !== how && Math.max(sits(s), packs(s)) >= 2;
+  const usual = habit(t);
+  return s.n > 2 && usual !== null && usual !== how && Math.max(sits(s), packs(s)) >= 2;
 };
 // The cook of this play, standing where the real one stood.
 const chef = (t) => {

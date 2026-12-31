@@ -6,11 +6,13 @@
 //   HERE   out in the town: they are already there when he walks in
 //   ATHOME at his own door; visitors.js does the knocking
 import { image } from "../bag.js";
-import { isMet, trusts } from "../bonds.js";
+import { isMet } from "../bonds.js";
 import { ago, beat, doors } from "../pace.js";
+import { atRod, canLift, canReturnPlate, coffeeFree, mayDeliver, nextSky, paperQuestion, sameReceipt, sew } from "../neighbours.js";
+import { parts } from "../benang.js";
 import { nextVisitor } from "../townMemory.js";
 import { along, show, takes } from "./benang.js";
-import { sprite } from "./brush.js";
+import { flip, sprite } from "./brush.js";
 import { gives } from "./duet.js";
 import * as make from "./props.js";
 import { HELD, LOW, free, pose } from "./selasa/gerak.js";
@@ -37,15 +39,20 @@ const envelope = flat(15, 10, (b) => b.r(0, 0, 15, 10, "#e9dfc6").line(0, 0, 7, 
 const book = sprite(13, 15, (b) => b.r(1, 1, 11, 13, "#3f5c4a").r(1, 1, 2, 13, "#2c4235").r(4, 4, 6, 2, "#dcc48e").r(11, 2, 1, 11, "#e9dfc6"));
 const tag = sprite(7, 7, (b) => b.r(1, 1, 5, 5, "#f3ecdc").r(2, 3, 3, 1, "#6d675e"));
 const rod = make.rod();
-const ojek = make.bike("side", [0, 0, "#3f7a5b", "#6aa27c"]);
+const ojek = flip(make.bike("side", [0, 0, "#3f7a5b", "#6aa27c"]));
 
 // ------------------------------------------------------------------- in the town
 const ROD = { x: 274, y: 440 };
 const usman = function* (t, w) {
   const old = takes(t, "fisher");
   const there = { x: 280, y: 413 };
-  w.extras = () => [put(rod, ROD)];
+  let shift = 0;
+  w.extras = () => [put(rod, { ...ROD, x: ROD.x + 8 - shift })];
   yield* press(t, w, there.x, there.y, "Stand next to him", 44);
+  old.face = "left";
+  t.wag(old, "offer");
+  yield dt => (shift = Math.min(8, shift + (t.reduced ? 8 : dt * 20))) >= 8;
+  old.face = "down";
   yield t.goes(t.me, there.x, there.y, 60);
   Object.assign(t.me, { face: "down", step: 0, moving: false });
   old.face = "down";
@@ -63,20 +70,22 @@ const usman = function* (t, w) {
 };
 
 const TOP = [{ x: 124, y: 131 }, { x: 139, y: 131 }];
-const cups = (n) => TOP.slice(0, n).map((p) => put(cup, p, { z: 160 }));
+const cups = (t,n) => TOP.slice(0,n).map((p,i) =>
+  put(cup, parts(t.vars,"tab") >= 3 && i === 1 ? { ...p, x: 107 } : p, { z:160 }));
 const COUNTER = { x: 131, y: 172 };
 const hamdan = function* (t, w) {
   const him = takes(t, "barista");
-  w.extras = () => cups(2);
+  w.extras = () => cups(t,2);
   yield close(t, COUNTER, 96);
   yield t.goes(him, 112, 130, 44);
   yield t.says(him, "You’re late.", "calm");
   yield t.says(t.me, "For what?");
   yield t.says(him, "Nothing. I’d poured two.", "shy");
+  if (parts(t.vars,"tab") >= 3) yield t.says(him, "Yours is on the left. I’m keeping his next page dry.", "warm");
   yield* press(t, w, COUNTER.x, COUNTER.y, "Take a cup", 40);
   t.me.face = "up";
   t.hear(t.me, "cup");
-  w.extras = () => cups(1);
+  w.extras = () => cups(t,1);
   yield 0.6;
   yield t.says(t.me, "Whose is this one?");
   yield t.says(him, "It was his.", "calm");
@@ -94,7 +103,7 @@ const hamdan = function* (t, w) {
   yield t.says(him, "Go home when you like. There’ll be one here.", "warm");
 };
 const cupLeft = function* (t, w) {
-  w.extras = () => cups(1);
+  w.extras = () => cups(t,1);
   yield* press(t, w, COUNTER.x, COUNTER.y, "Take the cup he’s left out", 40);
   w.extras = null;
   t.me.face = "up";
@@ -159,7 +168,12 @@ const laila = function* (t, w) {
 
 const PARKED = { x: 92, y: 336 };
 const rides = function* (t, w, him) {
-  yield* press(t, w, PARKED.x + 20, PARKED.y, "Get on the back", 46);
+  yield* press(t, w, PARKED.x + 20, PARKED.y, "Ask about a lift", 46);
+  if (t.bike.on || t.trip || t.company()) return;
+  const choice = yield* talks(t, him, `[calm] Back to the street?
+    ? I’ll ride with you. => [happy] Feet up. @ans-ride
+    ? I’ll walk. => [warm] All right. I’ll see you there. @ans-walk`);
+  if (choice !== "ride" || t.bike.on || t.trip || t.company()) return;
   t.on.engine(0.5);
   yield 0.4;
   t.visit("street");
@@ -230,17 +244,24 @@ const eleven = function* (t, w) {
 };
 // She has found something of his, and she stays with it until he comes.
 function* stands(t, goat, r) {
-  yield walks(goat, { x: r.x + 24, y: r.y + 2 }, 74);
-  Object.assign(goat, { moving: false, dir: -1 });
-  // A goat's patience, which is more than most people's, but not endless.
+  const current = () => sameReceipt(r,lostHere(t,r.id));
+  const approach = walks(goat, { x:r.x + 24, y:r.y + 2 },74);
+  yield dt => !current() || approach(dt);
+  Object.assign(goat,{moving:false,dir:-1});
   let sec = 80;
-  yield (dt) => !lostHere(t, r.id) || (sec -= dt) < 0;
-  t.hear(goat, "goat");
-  yield 1;
-  yield walks(goat, { x: goat.x + 420, y: 330 }, 66);
+  yield dt => !current() || (sec -= dt) < 0;
+  // She goes back to the verge instead of calling at an empty patch of pavement.
+  if (current()) t.hear(goat,"goat");
+  else {
+    yield walks(goat,{x:goat.x+32,y:330},52);
+    goat.moving=false;
+    yield 1.4;
+  }
+  yield walks(goat,{x:goat.x+420,y:330},66);
 }
 const found = function* (t, w) {
   const r = lostHere(t);
+  if (!r) return;
   const goat = { x: r.x + 24, y: r.y + 2, dir: -1, moving: false };
   w.extras = (time) => [drawGoat(goat, time)];
   yield* stands(t, goat, r);
@@ -274,12 +295,15 @@ const AHEAD = [
   [/fog|mist/, "It’ll be fog next. It’s already sitting on the water."],
   [/wind|breeze/, "There’s wind coming. Hold on to your papers."],
   [/overcast/, "Cloud next. I’ll have to do it from memory."],
-  [/./, "It’s going to clear. Look up when you get to the bottom."],
+  [/clear/, "It’s going to clear. Look up when you get to the bottom."],
+  [/haze/, "There’s a haze coming. See how the lamps soften on the way down."],
+  [/./, "Watch the sky on the way down. It’s changing."],
 ];
 const forecast = function* (t) {
   const her = takes(t, "stars");
   yield close(t, her, 84);
-  const next = t.skies.town.spell?.[0]?.[0] || t.skies.town.kind || "clear";
+  const next = nextSky(t);
+  if (!next) return;
   yield t.says(her, AHEAD.find(([re]) => re.test(next))[1], "calm");
   yield 1.5;
 };
@@ -307,12 +331,12 @@ const karim = function* (t) {
 // `every`: so many doors between one time and the next, once it's a habit.
 const HERE = {
   fisher: { at: "street", play: usman },
-  barista: { at: "warung", play: hamdan, again: cupLeft, every: 6 },
+  barista: { at: "warung", when: coffeeFree, play: hamdan, again: cupLeft, every: 6 },
   guard: { at: "street", play: ramli },
   photographer: { at: "street", play: laila },
-  driver: { at: "crossroad", play: yusri, when: (t, from) => from !== "street", again: lift, every: 4 },
+  driver: { at: "crossroad", play: yusri, when: canLift, again: lift, every: 4 },
   keeper: { at: "street", play: eleven, again: found, every: 4, still: (t) => lostHere(t) },
-  stars: { at: "street", play: dian, again: forecast, up: "hill", every: 3 },
+  stars: { at: "street", play: dian, again: forecast, up: "hill", every: 3, still: t => Boolean(nextSky(t)) },
   rider: { at: "street", play: karim, when: (t) => on(t, "pk") },
 };
 const LODGERS = new Set(["fisher", "barista", "guard", "photographer"]);
@@ -337,6 +361,9 @@ function* leaves(t, p) {
 }
 const fikri = function* (t) {
   const boy = yield* opening(t, "courier", { mood: "excited" });
+  t.wag(boy,"foot");
+  yield 0.55;
+  Object.assign(boy,{moving:false,step:0});
   yield t.says(boy, "I rang twice! And I stood here!", "excited");
   yield t.says(t.me, "I heard.");
   yield t.says(boy, "I didn’t bring anything. I wanted to see what happens after the bell.", "shy");
@@ -388,21 +415,21 @@ const salmah = function* (t) {
   yield t.says(her, "... Hm. Hold still, then.", "calm");
   yield 2;
   free(her);
-  t.set("mended", 1);
-  t.set("torn", 0);
+  sew(t);
   came(t, "nenek");
   yield t.says(her, "When it’s torn again, you come to the bench. Don’t say you fell.", "warm");
   yield* leaves(t, her);
 };
 const naufal = function* (t) {
   yield* picksUp(t, paper);
-  yield t.says(t.me, "“Which number didn’t you want to check?”");
+  const prompt = paperQuestion(t);
+  yield t.says(t.me, prompt ? "“" + prompt + "”" : "“Which number didn’t you want to check?”");
   yield 1.2;
   t.on.sound("door");
   yield 0.8;
   yield t.says(t.me, "There’s nobody on the stairs. ... He’s put a page number on it.");
   yield 0.6;
-  yield t.says(t.me, "The February one. I didn’t want to check the February one.");
+  yield t.says(t.me, prompt ? "I’ll keep this beside the evidence." : "The February one. I didn’t want to check the February one.");
   came(t, "student");
 };
 function* picksUp(t, img) {
@@ -522,18 +549,17 @@ const LETTERS = [
 const POST = 5;
 const STUCK = 12;
 // One good question when nothing has moved for a while. Never the answer.
-const question = (t) =>
-  t.goal?.npc ? "“Who did you say you’d go and see?”" : t.goal?.scene && t.goal.scene !== "home" ? "“Where were you going, before you came back here?”" : "“What’s the smallest thing you could do next?”";
 function slides(t) {
   const b = beat(t.flags);
   if (t.vars.moved?.b !== b) t.set("moved", { b, at: doors(t.vars) });
   if (t.vars.mail) return;
-  if (on(t, "came-student") && doors(t.vars) - t.vars.moved.at >= STUCK) {
+  if (on(t, "came-student") && paperQuestion(t) && doors(t.vars) - t.vars.moved.at >= STUCK) {
     t.set("moved", { b, at: doors(t.vars) });
+    t.set("noteQuestion",paperQuestion(t));
     return t.set("mail", "ask");
   }
   if (!on(t, "came-rider") || ago(t.vars, "again", "rider") < POST) return;
-  const next = LETTERS.find(([id]) => trusts(id, t.flags) && !(t.vars.letters || []).includes(id));
+  const next = LETTERS.find(([id]) => isMet(id,t.flags) && mayDeliver(t,id));
   if (!next) return;
   mark(t, "again", "rider");
   t.set("mail", next[0]);
@@ -542,7 +568,13 @@ function* reads(t) {
   const id = t.vars.mail;
   yield* picksUp(t, id === "ask" ? paper : envelope);
   t.set("mail", 0);
-  if (id === "ask") return void (yield t.says(t.me, `It’s his handwriting. ${question(t)}`));
+  if (id === "ask") {
+    const text=t.vars.noteQuestion || paperQuestion(t) || "What would you like to check next?";
+    t.set("noteQuestion",null);
+    yield t.says(t.me,"It’s his handwriting. “" + text + "”");
+    return;
+  }
+  if (!LETTERS.some(([key])=>key===id) || (t.vars.letters || []).includes(id)) return;
   t.set("letters", [...(t.vars.letters || []), id]);
   yield t.says(t.me, LETTERS.find(([k]) => k === id)[1]);
 }
@@ -551,6 +583,7 @@ function* reads(t) {
 // The plate goes back with somebody who always goes back empty.
 const plate = function* (t) {
   const old = t.people().find((p) => p.id === "courier");
+  if (!old || !canReturnPlate(t.flags)) return;
   const boy = t.actor("courier", old.x, old.y, { mood: "excited" });
   t.me.face = t.toward(t.me, boy);
   yield* gives(t, t.me, boy, image({ id: "zulplate", art: "zulplate" }));
@@ -577,13 +610,12 @@ const sews = function* (t) {
   t.on.sound("cloth");
   yield 2;
   yield t.says(her, "On somebody, by the look of it. ... There. Double thread.", "calm");
-  t.set("mended", 1);
-  t.set("torn", 0);
+  sew(t);
   t.on.flag("nek-mend");
   t.hand("nenek", her.x, her.y);
 };
 export const FAVOURS = [
-  { id: "courier", r: 160, play: plate, when: (t) => on(t, "came-courier") && on(t, "zul-plate") && !on(t, "zul-back"), says: ["[excited] Is that Bang Zul’s plate? I’m going that way! I’ll take it BACK!"] },
+  { id: "courier", r: 160, play: plate, when: (t) => on(t, "came-courier") && canReturnPlate(t.flags), says: ["[excited] Is that Bang Zul’s plate? I’m going that way! I’ll take it BACK!"] },
   { id: "nenek", r: 150, play: sews, when: (t) => on(t, "came-nenek") && Boolean(t.vars.torn) && !t.vars.mended && roomBy(t, "nenek"), says: ["[calm] That sleeve. Come here."] },
 ];
 
@@ -601,15 +633,17 @@ export function belongings(scenes) {
   street.props.push(
     {
       id: "own-rod", x: 280, y: 413, reach: 26, mark: [274, 380], verb: "Fish with your own rod",
-      gone: (_, t) => !has(t, "came-fisher") || Boolean(t.trip || t.company()) || !t.people().some((p) => p.id === "fisher" && !p.trek),
-      act: (_, t) => (t.outing("fisher"), [null, null]),
+      gone: (_, t) => !has(t, "came-fisher") || !atRod(t),
+      act: (_, t) => { if (has(t,"came-fisher") && atRod(t)) t.outing("fisher"); return [null,null]; },
     },
     {
       id: "own-photo", x: GLASS.x, y: GLASS.y, reach: 22, quiet: true, mark: [PRINT.x, 148], verb: "Look at the photograph of you",
       gone: (_, t) => !has(t, "came-photographer") || on(t, "own-photo"),
       // She never looks at the background. He does.
       act: (_, t) => {
-        const r = t.lost().find((q) => q.scene !== "street");
+        const r = t.lost().find((q) => SEEN[q.scene]);
+        if (!r && t.got.has(t.vars.photoHint)) return ["paper","I found the paper. Now I notice the light on my sleeve. She caught me smiling."];
+        if (r && t.vars.photoHint !== r.id) t.set("photoHint", r.id);
         return ["paper", r ? `There’s something small and white behind me, out of focus. ${SEEN[r.scene]}` : "Just me, and a lamp, and the sea. Nothing in the background tonight."];
       },
     },

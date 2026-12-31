@@ -100,7 +100,8 @@ export function habit(p, t) {
   const [kind, on, off, who] = work ? [work, 9, 0.9, () => true] : does[air] || [];
   const beat = kind && (t.time + seedOf(p)) % (on + off) < on;
   const busy = p.touch || p.aside || t.cut || (t.held && t.with === p) || (p.moving && kind !== "torch" && kind !== "cover") || (p.sit && !/fan|blow|knit|book|note|net|glass|whet/.test(kind));
-  const want = kind && beat && !busy && who(t, p) && !(kind === "cover" && dry(t.sceneId, p.x, p.y));
+  if (p.torchRest && p.habit?.kind === "torch") p.habit = null;
+  const want = !(p.torchRest && kind === "torch") && kind && beat && !busy && who(t, p) && !(kind === "cover" && dry(t.sceneId, p.x, p.y));
   const s = (p.habit ||= { k: 0, at: t.time });
   const dt = Math.min(0.1, Math.max(0, t.time - s.at));
   s.at = t.time;
@@ -108,7 +109,7 @@ export function habit(p, t) {
   else if ((s.k -= dt * 2.6) <= 0) Object.assign(s, { k: 0, kind: null });
   return s.kind ? { kind: s.kind, k: s.k } : null;
 }
-export const torches = (t) => t.people().filter((p) => p.habit?.kind === "torch").map((p) => ({ p, k: p.habit.k }));
+export const torches = (t) => t.people().filter((p) => !p.torchRest && p.habit?.kind === "torch").map((p) => ({ p, k: p.habit.k }));
 
 // ------------------------------------------------------------- what they say
 // Short, their own way of putting it, and only about what is really happening.

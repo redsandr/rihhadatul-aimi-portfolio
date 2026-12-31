@@ -75,7 +75,7 @@ try {
   assert.deepEqual(await state(), [[0], 2]);
   await click("Close");
   await run(book);
-  await click("The loose tile");
+  await click("Continue at the ribbon");
   assert.deepEqual(await state(), [[0, 1], 2]);
   await click("Next entry");
   await click("Previous entry");
@@ -87,6 +87,25 @@ try {
   assert.deepEqual(saved.saw, [0, 1, 2]);
   assert.equal(saved.owe, null);
   await nap(150);
+  const props = await run(`
+    const prop=id=>t.scenes.street.props.find(p=>p.id===id);
+    const rod=prop("own-rod"), photo=prop("own-photo");
+    const fisher={id:"fisher",x:308,y:413};
+    let trips=0;
+    const x={vars:{},set(k,v){this.vars[k]=v},got:new Set(),
+      flags:new Set(["came-fisher","came-photographer"]),bike:{on:false},
+      company:()=>null,people:()=>[fisher],outing:()=>trips++,
+      lost(){return this.got.has("a")?[]:[{id:"a",scene:"archive"}]}};
+    const visible=!rod.gone(null,x);
+    fisher.trek=true;
+    rod.act(null,x);
+    const hint=photo.act(null,x)[1];
+    x.got.add("a");
+    const memory=photo.act(null,x)[1];
+    return [visible,trips,rod.gone(null,x),hint.includes("green lamps"),memory.includes("smiling")];
+  `);
+  assert.deepEqual(props, [true, 0, true, true, true]);
+  console.log("Usman and Laila: check again after the target changes OK");
   const failures = await run(`
     const {THREADS}=await import('/src/game/benang.js');
     const {stage,spotOf}=await import('/src/game/town/benang.js');

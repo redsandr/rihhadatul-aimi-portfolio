@@ -1,10 +1,12 @@
 import { useRef, useState, useEffect } from "react";
+import { bookmark } from "./neighbours.js";
 import { daybook, learn } from "./benang.js";
 
 export function Daybook({ town }) {
   const [page, setPage] = useState(null);
   const heading = useRef(null);
   const stories = daybook(town.vars);
+  const ribbon = bookmark(stories, town.vars.daybookMark);
   const all = stories.flatMap((s) => s.pages);
   const story = stories.find((s) => s.key === page?.key);
   const index = all.findIndex((p) => p.key === page?.key && p.n === page?.n);
@@ -13,6 +15,9 @@ export function Daybook({ town }) {
   const open = (p, every = false) => {
     const next = learn(town.vars, p.key, p.n, "read");
     if (next !== town.vars.benang) town.set("benang", next);
+    const partial = daybook(town.vars).find(s => s.key === p.key)?.unread;
+    if (partial || town.vars.daybookMark?.key === p.key)
+      town.set("daybookMark", partial ? { key:p.key,n:p.n } : null);
     setPage({ key: p.key, n: p.n, all: every });
     town.on.sound("paper");
   };
@@ -49,6 +54,9 @@ export function Daybook({ town }) {
         </>
       ) : all.length ? (
         <div className="choices">
+          {ribbon && <button className="choice choice-wide" onClick={() => open(ribbon.next)}>
+            Continue at the ribbon · {ribbon.title}
+          </button>}
           {stories.map((s) => (
             <button
               key={s.key}

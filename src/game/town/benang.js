@@ -575,9 +575,11 @@ const swaps = function* (t) {
   her.face = "left";
   yield 0.6;
   her.asleep = true;
+  watch.torchRest = true;
   yield 2.2;
   yield tells(t, watch, her, "Bu. You’re asleep.", "worried");
   her.asleep = false;
+  watch.torchRest = false;
   yield tells(t, her, watch, "I’m walking.", "tired");
   yield tells(t, watch, her, "You’ve stopped.");
   rises(t, watch);
@@ -590,9 +592,12 @@ const swaps = function* (t) {
   yield tells(t, her, watch, "Five minutes.", "tired");
   yield 1;
   her.asleep = true;
+  watch.torchRest = true;
   watch.face = "down";
   yield 12;
   her.asleep = false;
+  watch.torchRest = false;
+  watch.torchLow = true;
   yield tells(t, watch, her, "All quiet.", "calm");
   witness(t);
   yield 2;
