@@ -1,5 +1,6 @@
 import Bag from "./Bag.jsx";
 import { AskAgain, SaveBox } from "./Save.jsx";
+import { Daybook } from "./Daybook.jsx";
 import { FRIEND, dayOf } from "./prologue.js";
 import { PACKED, carried } from "./bag.js";
 import { goodFor, learned } from "./kit.js";
@@ -98,6 +99,7 @@ const titles = {
   bag: "Bag",
   board: "Notice board",
   tapes: "Tapes",
+  daybook: "The town daybook",
   people: "My notebook",
   console: "Console",
   box: "Puzzle box",
@@ -2088,6 +2090,7 @@ export default function Game() {
                 {open === "cutting" && <Cutting onSolve={() => flag("pl-cut")} onClose={close} />}
                 {open === "note" && <Wayside ask={world.current?.message} onClose={close} />}
                 {open === "way" && <Wayside ask={world.current?.way?.ask} onClose={close} />}
+                {open === "daybook" && <Daybook town={world.current} />}
                 {open === "people" && (
                   <Notebook
                     town={world.current}

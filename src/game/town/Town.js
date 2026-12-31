@@ -54,6 +54,7 @@ import { wednesday } from "./rabu/index.js";
 import { thursday } from "./kamis/index.js";
 import { visits } from "./kamis/kincir.js";
 import { tuesday } from "./selasa/index.js";
+import { acknowledgeCat, takingABreak, tileSpeed } from "../townMemory.js";
 import { feud, gossip, meanwhile, traces } from "./benang.js";
 import { arriving, belongings } from "./datang.js";
 import { befriend, pairing } from "./pairs.js";
@@ -839,7 +840,9 @@ export class Town {
       w.to = { x: to.x, y: to.y };
       w.wait = 0.3;
     }
-    let v = pace * dt;
+    const next = w.pts[0];
+    const scale = p.trek && next ? tileSpeed(this, p, next.x - p.x, next.y - p.y) : 1;
+    let v = pace * dt * scale;
     p.moving = true;
     while (w.pts.length && v > 0) {
       const q = w.pts[0];
@@ -2661,7 +2664,7 @@ export class Town {
         p.face = close ? this.toward(p) : p.glance || p.face;
         continue;
       }
-      this.stroll(p, p.dir, dt);
+      this.stroll(p, p.dir, dt * tileSpeed(this, p, p.dir));
       if (p.x > p.walk[1] || p.x < p.walk[0]) {
         p.x = clamp(p.x, ...p.walk);
         p.dir *= -1;
@@ -2860,6 +2863,7 @@ export class Town {
       this.wag(p, greets(p.id));
       return void (p.touch && !this.bike.on && this.wag(this.me, greets("sebas"), 0.35));
     }
+    if (p.id === "cook" && acknowledgeCat(this, p)) return;
     const life = lives[p.id];
     const fast = this.bike.on && (this.rev || 0) > 0.5;
     if (!life?.hail || p.hailed || this.quietFor > 0) return;
@@ -2868,7 +2872,7 @@ export class Town {
       // The others can pick their talk up again once he has been greeted.
       if (this.script.lines.some(([id]) => id === p.id || id === "sebas"))
         return;
-      this.played[this.script.at].delete(this.script.n);
+      this.played[this.script.at]?.delete(this.script.n);
       this.script = null;
       this.nextBubble = 3;
     }
@@ -2939,6 +2943,11 @@ export class Town {
       this.nextBubble = 1.5 + line[1].length * 0.045;
       return;
     }
+    if (this.script.plate) {
+      if (p.id === "courier") this.wag(p, "foot");
+      else this.wag(p, "offer");
+      if (this.script.i === this.script.lines.length) this.set("breakPlate", true);
+    }
     this.nextBubble = this.speak(p, line[1], line[2]) * 0.78;
   }
   speak(p, text, mood) {
@@ -2974,6 +2983,20 @@ export class Town {
   pickScript() {
     // Nobody makes small talk over her family.
     if (this.sceneId === "mill" && this.flags.has("t4-on") && !this.flags.has("t4")) return null;
+    if (takingABreak(this) && this.plateHop !== this.hop) {
+      const ready = ["cook", "courier"].every(id => {
+        const p = this.speaker(id);
+        return p && !p.trek && !p.act && !p.job && !p.mute && this.onScreen(p) && far(p, this.me) < 138;
+      });
+      if (ready) {
+        this.plateHop = this.hop;
+        return { plate: true, i: 0, lines: [
+          ["cook", "Wrapped up as usual?", "happy"],
+          ["courier", "A plate, please. I’ve got time to sit.", "shy"],
+          ["cook", "A plate! I’ll get you a plate.", "warm"],
+        ] };
+      }
+    }
     const list = ambientOf(this.sceneId, this.know());
     const at = this.sceneId + (low(this) ? "-low" : "");
     const seen = (this.played[at] ??= new Set());

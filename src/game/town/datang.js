@@ -7,8 +7,8 @@
 //   ATHOME at his own door; visitors.js does the knocking
 import { image } from "../bag.js";
 import { isMet, trusts } from "../bonds.js";
-import { THREADS, parts, thread } from "../benang.js";
 import { ago, beat, doors } from "../pace.js";
+import { nextVisitor } from "../townMemory.js";
 import { along, show, takes } from "./benang.js";
 import { sprite } from "./brush.js";
 import { gives } from "./duet.js";
@@ -472,11 +472,15 @@ export function arriving(t, from) {
   if (!calm(t)) return;
   if (t.sceneId === "home") slides(t);
   if (t.wetness) return;
+  const candidates = [];
   for (const [id, h] of Object.entries(HERE)) {
     const first = h.at === t.sceneId && ready(t, id) && (!h.when || h.when(t, from));
     const again = !first && h.again && on(t, `came-${id}`) && (h.up || h.at) === t.sceneId && ago(t.vars, "again", id) >= h.every && (!h.still || h.still(t)) && (h.up || !h.when || h.when(t, from));
-    if ((first || again) && present(t, id)) return void (t.come = { id, play: first ? h.play : h.again, first });
+    if ((first || again) && present(t, id)) candidates.push({ id, play: first ? h.play : h.again, first });
   }
+  t.come = nextVisitor(candidates, t.vars.lastVisitor?.[t.sceneId]);
+  if (t.come && candidates.length > 1)
+    t.set("lastVisitor", { ...t.vars.lastVisitor, [t.sceneId]: t.come.id });
 }
 // The test room asks for one by name, and skips the waiting.
 export function invite(t, id, repeat = false) {
@@ -613,7 +617,7 @@ export function belongings(scenes) {
   archive.props.push({
     id: "daybook", x: 252, y: 146, reach: 26, mark: [240, 108], verb: "Read what happened in town",
     gone: (_, t) => !has(t, "came-archivist"),
-    act: (_, t) => ["paper", catchesUp(t)],
+    act: (_, t) => { t.on.arrive("daybook"); return [null, null]; },
   });
   const lies = (t) => (t.vars.mail ? (t.vars.mail === "ask" ? paper : envelope) : t.caller?.who.under || null);
   room.items.push({ img: (_, __, t) => (t && !t.cut ? lies(t) : null), x: 256, y: 328, above: -20 });
@@ -630,18 +634,3 @@ const SEEN = {
   archive: "That’s one of the green lamps in the archive.",
   warung: "Those are the tiles in the warung.",
 };
-// Everything he wasn't there for, in small, neat handwriting.
-function catchesUp(t) {
-  const news = [];
-  const all = { ...t.vars.benang };
-  for (const [key, q] of Object.entries(THREADS)) {
-    const s = thread(t.vars, key);
-    const gap = [...Array(parts(t.vars, key)).keys()].filter((n) => !s.saw.includes(n));
-    if (!gap.length) continue;
-    for (const n of gap) news.push(q.parts[n].note);
-    all[key] = { ...s, saw: [...s.saw, ...gap].sort(), owe: null };
-  }
-  if (!news.length) return "“A quiet day. Mr S. was there for all of it.”";
-  t.set("benang", all);
-  return news;
-}

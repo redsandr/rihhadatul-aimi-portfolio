@@ -2,7 +2,8 @@
 // is in ../benang.js; here is what they do. None of it is a scene he is held in:
 // he can stop and watch, or walk on, and it goes on behind him. Whatever they
 // leave lying about stays there. road.js decides when there is room for one.
-import { GAP, PATIENCE, THREADS, parts, ripe, thread } from "../benang.js";
+import { TILE } from "../townMemory.js";
+import { GAP, PATIENCE, THREADS, learn, parts, ripe, thread } from "../benang.js";
 import { isMet } from "../bonds.js";
 import { doors, rushing } from "../pace.js";
 import { sprite } from "./brush.js";
@@ -100,7 +101,7 @@ function* stands(p) {
 }
 
 // ------------------------------------------------------------ the courier's tile
-const TILE = { x: 372, y: 240 };
+
 const trips = function* (t, w) {
   const [boy, watch] = [takes(t, "courier"), takes(t, "guard")];
   yield t.goes(boy, TILE.x + 5, TILE.y, 126);
@@ -118,6 +119,7 @@ const trips = function* (t, w) {
   yield* crouches(watch);
   w.extras = null;
   show(watch, parcel);
+  witness(t);
   yield 0.4;
   yield tells(t, watch, boy, "That’s the third time. It’s the same tile.");
   yield tells(t, boy, watch, "It comes up at me!", "worried");
@@ -138,6 +140,7 @@ const paints = function* (t, w) {
     t.hear(watch, "leaf");
     n++;
   }
+  witness(t);
   const boy = takes(t, "courier");
   yield t.goes(boy, TILE.x + 48, TILE.y, 120);
   yield tells(t, boy, watch, "What’s that?", "curious");
@@ -169,6 +172,7 @@ const slows = function* (t) {
   t.wag(boy, "count");
   boy.hop = 0.4;
   yield t.goes(boy, TILE.x - 22, TILE.y, 40);
+  witness(t);
   t.wag(boy, "salute");
   yield tells(t, boy, watch, "Evening, Pak!", "happy");
   yield tells(t, watch, boy, "Evening.");
@@ -193,6 +197,7 @@ const shouts = function* (t) {
   yield tells(t, cook, ojek, "Look at them. They’re going cold. All ten.", "sad");
   yield 0.5;
   yield tells(t, ojek, cook, "Then don’t cook so slowly!", "angry");
+  witness(t);
   yield 1.5;
   yield tells(t, cook, ojek, "... Slowly.", "sad");
   // There's nothing after that. They both find something else to look at.
@@ -209,6 +214,7 @@ const between3 = function* (t, w) {
   yield tells(t, old, ojek, "Tyre.");
   yield tells(t, ojek, old, "Tell him I know.", "tired");
   yield tells(t, old, cook, "He knows.");
+  witness(t);
   yield tells(t, cook, old, "Tell him there’s a pump behind the cart. If anybody wants one.");
   yield tells(t, old, ojek, "Pump.");
   yield 1;
@@ -263,6 +269,7 @@ const sorry = function* (t, w) {
   yield tells(t, cook, ojek, "Ten sticks. You’re eating them here.", "warm");
   yield tells(t, ojek, cook, "All ten?", "surprised");
   yield tells(t, cook, ojek, "Slowly.", "happy");
+  witness(t);
   Object.assign(ojek, { face: "right", eat: "sate", eaten: 0, bite: 0.8 });
   yield 9;
   ojek.eat = null;
@@ -292,6 +299,7 @@ const sleeps = function* (t, w) {
   // The radio, down to where it's only just there.
   t.hear(him, "tap");
   yield* stands(him);
+  witness(t);
   yield tells(t, boy, boy, "... in conclusion ...", "tired");
   yield 2.6;
   if (far(t.me, him) < 170) yield tells(t, him, t.me, "Shh. He’s only just stopped.", "warm");
@@ -325,6 +333,7 @@ const washes = function* (t) {
     yield pose(boy, { hand: [9, -25] }, 0.5);
   }
   yield tells(t, him, boy, "That one’s clean.", "warm");
+  witness(t);
   yield tells(t, boy, him, "I know. I’m thinking.", "tired");
   yield 4;
 };
@@ -348,6 +357,7 @@ const reads = function* (t, w) {
   yield t.goes(him, COUNTER.x + 40, COUNTER.y, 44);
   him.face = "down";
   w.laid = true;
+  witness(t);
   yield* stands(him);
   t.hear(him, "paper");
   yield 2;
@@ -367,6 +377,7 @@ const wobbles = function* (t, w) {
   yield 0.7;
   yield* crouches(her, [15, -5]);
   w.laid = true;
+  witness(t);
   t.hear(her, "paper");
   yield 0.5;
   yield* stands(her);
@@ -396,6 +407,7 @@ const ties = function* (t, w) {
     t.hear(old, "cloth");
   }
   w.laid = true;
+  witness(t);
   if (old.act) old.act.paint = null;
   yield 0.6;
   yield* stands(old);
@@ -419,6 +431,7 @@ const shares = function* (t) {
   yield* seats(t, old, 366, 412, "bench", 3);
   yield 3.4;
   yield tells(t, her, old, "It doesn’t rock with two.", "calm");
+  witness(t);
   yield tells(t, old, her, "No.", "warm");
   // The sea does the rest of the talking.
   yield 14;
@@ -445,6 +458,7 @@ const bites = function* (t, w) {
   t.hear(sky, "goat");
   yield 0.8;
   yield tells(t, sky, boss, "That corner took me a week.", "sad");
+  witness(t);
   yield 0.9;
   yield tells(t, boss, sky, "... I’m sorry. She’s got no idea what’s important.", "shy");
   yield tells(t, sky, boss, "It’s all right. It was mostly cloud.", "warm");
@@ -473,6 +487,7 @@ const warms = function* (t, w) {
   boss.face = "left";
   yield* crouches(boss, [15, -14]);
   w.laid = true;
+  witness(t);
   t.hear(boss, "cloth");
   yield* stands(boss);
   yield tells(t, boss, sky, "It’s from the hut. It smells of all eleven.");
@@ -491,6 +506,7 @@ const names = function* (t) {
   yield tells(t, sky, boss, "Look. There. Next to the bite.", "excited");
   yield tells(t, boss, sky, "What is it?", "curious");
   yield tells(t, sky, boss, "It hadn’t got a name. It’s called Eleven now.", "happy");
+  witness(t);
   yield 1.4;
   boss.face = "up";
   t.wag(boss, "count");
@@ -517,6 +533,7 @@ const knees = function* (t) {
   yield tells(t, watch, her, "That’s the boots.", "shy");
   yield tells(t, her, watch, "Boots don’t do that. You need five minutes off it, every hour.", "worried");
   yield tells(t, watch, her, "A guard doesn’t sit, Bu. There’s no form for it.");
+  witness(t);
   yield 1.3;
   yield tells(t, her, watch, "Isn’t there.", "curious");
   yield t.goes(her, Math.min(watch.x + 330, 640), 246, 44);
@@ -546,6 +563,7 @@ const orders = function* (t, w) {
   yield* seats(t, watch, POST.x, POST.y, "front", 4);
   yield 1.4;
   yield tells(t, her, watch, "And?", "curious");
+  witness(t);
   yield tells(t, watch, her, "... It’s lower than I thought.", "shy");
   yield 5;
 };
@@ -576,6 +594,7 @@ const swaps = function* (t) {
   yield 12;
   her.asleep = false;
   yield tells(t, watch, her, "All quiet.", "calm");
+  witness(t);
   yield 2;
 };
 
@@ -599,6 +618,7 @@ const asksHands = function* (t) {
   yield 0.7;
   t.hear(eye, "lens");
   yield 1;
+  witness(t);
   yield* stands(eye);
 };
 const mothers = function* (t) {
@@ -612,6 +632,7 @@ const mothers = function* (t) {
   yield tells(t, eye, her, "They’re yours, Nek. I was there.");
   yield 1.4;
   yield tells(t, her, eye, "She held a needle like that.", "sad");
+  witness(t);
   yield 2;
   yield tells(t, her, eye, "Who takes yours?", "curious");
   yield tells(t, eye, her, "Nobody. I’m the one holding it.", "shy");
@@ -643,6 +664,7 @@ const thumbs = function* (t, w) {
   yield 1;
   yield tells(t, eye, her, "... It’s going in the window.", "warm");
   w.laid = true;
+  witness(t);
   yield* along(her, 392, 416);
   Object.assign(her, { y: 412, sit: "bench", above: 3, face: "down" });
   yield 1;
@@ -669,6 +691,7 @@ const late = function* (t) {
   yield 1;
   yield tells(t, them, post, "This is from before I was here.", "surprised");
   yield tells(t, post, them, "Forty years. I am sorry.", "sad");
+  witness(t);
   yield tells(t, them, post, "Don’t be. Everything in here is late.", "warm");
   yield 1.4;
 };
@@ -701,6 +724,7 @@ const drawer = function* (t, w) {
   t.hear(them, "stamp");
   yield* stands(them);
   yield tells(t, them, post, "“Without a door.” I’ve left room underneath.", "warm");
+  witness(t);
   yield 1.6;
 };
 const claimed = function* (t) {
@@ -722,6 +746,7 @@ const claimed = function* (t) {
   them.face = "up";
   yield pose(them, { hand: [7, -27] }, 0.4);
   t.hear(them, "stamp");
+  witness(t);
   yield 0.6;
   yield* stands(them);
   yield 2.4;
@@ -800,9 +825,18 @@ export function due(t) {
   }
   return null;
 }
+function witness(t) {
+  const w = t.way;
+  if (!w?.thread || t.held || t.cut || t.danger) return;
+  const spot = spotOf(w.thread, w.nth);
+  if (far(t.me, spot) > CLOSE || !t.onScreen(spot)) return;
+  const next = learn(t.vars, w.thread, w.nth, "seen");
+  if (next !== t.vars.benang) t.set("benang", next);
+}
+
 export function begin(t, key, n) {
   const e = PLAYS[key][n];
-  write(t, key, { n: n + 1, at: doors(t.vars), saw: [...thread(t.vars, key).saw.filter((k) => k !== n), n], owe: null });
+  write(t, key, { n: n + 1, at: doors(t.vars), owe: n });
   t.set("benangAt", doors(t.vars));
   const w = { e: { id: key, at: THREADS[key].at }, cue: 0, met: true, thread: key, nth: n };
   w.run = e.play(t, w);
@@ -846,7 +880,7 @@ export function gossip(t, dt) {
     const [who, text] = q.parts[s.owe].word;
     const p = isMet(who, t.flags) && t.people().find((o) => o.id === who && !o.trek && !o.mute && !o.lying && far(o, t.me) < 84 && t.onScreen(o));
     if (!p) continue;
-    write(t, key, { saw: [...s.saw, s.owe], owe: null });
+    t.set("benang", learn(t.vars, key, s.owe, "heard"));
     t.hearWait = 9;
     p.hailed = true;
     return t.cry(p, [text]);
@@ -860,6 +894,13 @@ export const feud = (vars, ids) => ids.includes("cook") && ids.includes("driver"
 const laid = (t, key, n) => Boolean(t) && parts(t.vars, key) >= n && !(t.way?.thread === key && t.way.nth === n - 1 && !t.way.laid);
 export function traces(scenes) {
   const add = (scene, img, x, y, key, from, more) => scenes[scene].items.push({ img: (_, __, t) => (laid(t, key, from) && !(more?.to && laid(t, key, more.to)) ? img : null), x, y, above: more?.above });
+  scenes.street.props.push({
+    id: "white-line", ...TILE, reach: 23, quiet: true, verb: "Look at the white line",
+    gone: (_, t) => !laid(t, "tile", 2) || !calm(t) || Boolean(t.way || t.cut || t.bike.on),
+    act: (_, t) => ["tap", thread(t.vars, "tile").saw.includes(1)
+      ? "The guard went round all four sides. One small square of pavement."
+      : "A white line round one loose tile. Somebody wants people to see it."],
+  });
   add("street", line[3], TILE.x, TILE.y + 7, "tile", 2, { above: -34 });
   add("street", sack, SACK.x, SACK.y, "ride", 3);
   add("street", news, LEG.x, LEG.y + 1, "bench", 1, { to: 2 });

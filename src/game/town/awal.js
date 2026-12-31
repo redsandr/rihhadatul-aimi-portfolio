@@ -3,6 +3,7 @@
 // take two people to shut, a plate brought to a table, and a map on the ground.
 // What is said in here is written in ../awal.js.
 import { HOME, ON_THE_HOUSE, PIECES, READY, SMALL_ONE, TABLE, closed, leavable, pieces, two, wantsTwo } from "../awal.js";
+import { canSeeCat } from "../townMemory.js";
 import { BROTH } from "../antre.js";
 import { queued, whispers } from "./antre.js";
 import { into } from "./duet.js";
@@ -32,7 +33,7 @@ function* packs(t) {
   const { me } = t;
   const old = find(t, "cook");
   const cook = t.actor("cook", old.x, old.y, { mood: "happy" });
-  const say = two(t.flags);
+  const say = two(t.flags, canSeeCat(t, cook), t.catHome);
   me.face = t.toward(me, cook);
   yield* asks(t, cook, say.hello);
   t.on.flag("met-cook");

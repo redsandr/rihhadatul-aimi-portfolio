@@ -18,11 +18,11 @@ export const THREADS = {
       },
       {
         note: "The guard painted a white line round the loose tile.",
-        word: ["driver", "[curious] Did you see the guard? He was down on one knee with a tin of paint."],
+        word: ["driver", "[curious] The guard painted a line round that loose tile. Down on one knee, in uniform."],
       },
       {
         note: "The courier stops running for one step now. Then he runs again.",
-        word: ["nenek", "[warm] That boy slowed down. For one step. The guard wrote it in his book."],
+        word: ["nenek", "[warm] At the white line by the post, the courier slowed down. Just one step."],
       },
     ],
   },
@@ -169,7 +169,37 @@ const DONE = {
 };
 export const close = (key, vars) => Boolean(DONE[key]) && parts(vars, DONE[key][0]) >= DONE[key][1];
 // What he knows about somebody and the others, for that person's page.
+export const titles = {
+  tile: "The loose tile", ride: "Ten sticks", tab: "The coffee tab",
+  bench: "The bench by the sea", goat: "The star chart", sit: "Five minutes",
+  thumb: "A photograph", late: "The letter",
+};
+
+// n belongs to the town. saw is what Sebas knows, including old saves with no source.
+export function learn(vars, key, n, source) {
+  const s = thread(vars, key);
+  if (!THREADS[key]?.parts[n] || !Number.isInteger(n) || n >= s.n || s.saw.includes(n)) return vars.benang;
+  return {
+    ...vars.benang,
+    [key]: {
+      ...s, saw: [...s.saw, n].sort((a, b) => a - b),
+      sources: { ...s.sources, [n]: source },
+      owe: s.owe === n ? null : s.owe,
+    },
+  };
+}
+
+export function daybook(vars) {
+  return Object.entries(THREADS).flatMap(([key, story]) => {
+    const s = thread(vars, key);
+    const pages = story.parts.slice(0, s.n).map(({ note }, n) => ({
+      key, n, note, known: s.saw.includes(n),
+    }));
+    return pages.length ? [{ key, title: titles[key], pages, unread: pages.filter(p => !p.known).length }] : [];
+  });
+}
+
 export const between = (id, { vars }) =>
   Object.entries(THREADS)
     .filter(([, q]) => q.who.includes(id))
-    .flatMap(([key, q]) => thread(vars, key).saw.map((n) => ({ key, n, text: q.parts[n].note })));
+    .flatMap(([key, q]) => thread(vars, key).saw.map((n) => ({ key, n, source: thread(vars, key).sources?.[n], text: q.parts[n].note })));

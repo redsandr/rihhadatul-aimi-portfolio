@@ -29,7 +29,10 @@ if (hanya !== "buku") {
     console.log(id, JSON.stringify(r), JSON.stringify(await b.ev("return [ucap,__town.vars.mail,__town.vars.letters,!!__town.trip,!!__town.cut]")));
   };
   await benda("home", "mail", "T.set('mail','cook')"); await benda("home", "mail", "T.set('mail','ask')");
-  await benda("archive", "daybook"); await benda("street", "own-photo"); await benda("street", "own-rod");
+  await benda("archive", "daybook");
+  await b.ev("document.querySelector('.panel-close')?.click()");
+  await nap(200);
+  await benda("street", "own-photo"); await benda("street", "own-rod");
   await b.ev("const T=__town;T.endTrip();T.endCut()");
   for (const id of ["nenek", "courier"]) {
     await b.ev("const T=__town;T.endTrip();cerah();ucap.length=0;T.swap('home');T.swap('street')"); await maju(10);

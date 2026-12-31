@@ -2,6 +2,8 @@
 // woman who fell out of the air, one crowded table, a map, a coffee, and the
 // last quiet hour before the road. Same small language as talk.js. The plays
 // that go with it are in town/awal.js, and both read their lines from here.
+import { askedCook, knowsSafe } from "./townMemory.js";
+
 const has = (...ids) => (k) => ids.every((id) => k.flags.has(id));
 const but = (yes, no) => (k) => [yes].flat().every((id) => k.flags.has(id)) && !k.flags.has(no);
 const and = (...fs) => (k) => fs.every((f) => f(k));
@@ -29,11 +31,19 @@ const TWO = {
     > That’s me. I’m Sebas.
     [happy] Bang Sebas! I’ve never seen the rest of you!
     + met-cook`,
-  again: `[curious] Bang! Did you find her? The one with no manners?
-    > By the mailbox. She was fine.
-    [happy] Of COURSE she was fine! She’s had one of my sticks!
-    > Two portions, please. Extra sauce.
-    [warm] I know. I know that one with my eyes shut.`,
+  usual: `[curious] Two portions, extra sauce?
+    > Please.
+    [warm] I know that one with my eyes shut.`,
+  together: `[happy] There she is! I’ll move these sticks.
+    + cook-saw-cat`,
+  home: `[curious] Any luck?
+    > She’s home. I found her by the mailbox.
+    + cook-told-cat
+    [warm] Good. She’s home.`,
+  found: `[curious] Any luck?
+    > I found her by the mailbox. She’s fine.
+    + cook-told-cat
+    [happy] I’ll keep the next stick for you, then.`,
   wait: `[curious] Who’s the other one for?
     ? A friend. I left in the middle of supper. => [scared] In the MIDDLE? Then I’ll be quick.
     ? Somebody who thinks I don’t eat. => [calm] She’s right. I’ve seen you order rice and forget it.
@@ -46,7 +56,11 @@ const TWO = {
     [happy] It’s waited since the fasting month. It can wait for a supper.`,
   go: `[happy] Here. Two portions, and the broth’s in its own bag. If it’s too hot, tell your friend it’s MY fault.`,
 };
-export const two = (flags) => ({ hello: flags.has("met-cook") ? TWO.again : TWO.first, wait: TWO.wait, go: TWO.go });
+export function two(flags, visible = false, home = false) {
+  const order = flags.has("met-cook") ? TWO.usual : TWO.first;
+  const news = !askedCook(flags) || knowsSafe(flags) ? "" : visible ? TWO.together : home ? TWO.home : TWO.found;
+  return { hello: news ? news + "\n" + order : order, wait: TWO.wait, go: TWO.go };
+}
 // The same thing without anybody sitting down, should the play not be possible.
 export const TWO_KEY = [wantsTwo, `[curious] Two portions, extra sauce?
   > Please. One’s for a friend.

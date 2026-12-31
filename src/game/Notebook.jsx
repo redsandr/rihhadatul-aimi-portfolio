@@ -157,7 +157,10 @@ function Page({ id, town, know, p, isOpen, isDone, onBack, onLead, onFollow }) {
           <h3 className="page-head">Them and the others</h3>
           <ol className="jotted">
             {theirs.map((b) => (
-              <li key={b.key + b.n}>{b.text}</li>
+              <li key={b.key + b.n}>
+                {b.text}
+                {b.source && <small> · {{ seen: "I was there", heard: "Word of mouth", read: "Daybook" }[b.source]}</small>}
+              </li>
             ))}
           </ol>
         </>

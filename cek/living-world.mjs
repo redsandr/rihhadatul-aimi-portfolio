@@ -1,0 +1,119 @@
+// Run with node cek/living-world.mjs. Uses a disposable Chrome profile.
+import assert from "node:assert/strict";
+import { createServer } from "vite";
+import { open, nap } from "./chrome.mjs";
+
+const server = await createServer({ server: { host: "127.0.0.1", port: 5377 } });
+await server.listen();
+const url = server.resolvedUrls.local[0] + "game/";
+const b = await open(Number(process.argv[2]) || 9411, { w: 960, h: 540 });
+try {
+  await b.go(url);
+  await b.until("document.readyState==='complete'");
+  await b.ev(`
+    const m = await import('/src/game/uji/langkah.js');
+    const s = m.stateAt('r1',0).state;
+    s.flags = [...new Set([...s.flags,'pro','pk','met-cook','came-archivist'])];
+    localStorage.setItem('audit-progress-v1', JSON.stringify(s));
+  `);
+  await b.go(url);
+  await b.until("window.__town && __town.w && document.querySelector('.btn-big:not(:disabled)')");
+  await b.ev("document.querySelector('.btn-big:not(:disabled)').click()");
+  await b.until("__town.mode==='play'");
+  await nap(500);
+  const run = (code) => b.ev("const t=__town; " + code);
+  await run("t.swap('street');t.nextBubble=999;t.hearWait=999;");
+  await nap(400);
+  const paint = async (walkAway) =>
+    run(`
+    const m=await import('/src/game/town/benang.js');
+    t.hearWait=999;t.nextBubble=999;
+    Object.assign(t.me,{x:408,y:268});t.snap();t.gather();
+    m.stage(t,'tile',1);
+    const before=t.vars.benang.tile.saw;
+    if (${walkAway}) { Object.assign(t.me,{x:1000,y:300});t.snap(); }
+    t.place();
+    for(let i=0;i<1600 && t.way?.thread==='tile';i++) t.update(1/30);
+    return [before,t.vars.benang.tile.saw,t.vars.benang.tile.owe,!!t.way?.thread];
+  `);
+  assert.deepEqual(await paint(true), [[0], [0], 1, false]);
+  assert.deepEqual(await paint(false), [[0], [0, 1], null, false]);
+  console.log("White line: walk away vs witness OK");
+  const cat = await run(`
+    const {canSeeCat}=await import('/src/game/townMemory.js');
+    const {two}=await import('/src/game/awal.js');
+    const {parse}=await import('/src/game/talk.js');
+    const p=t.speaker('cook');
+    t.on.flag("s-cat"); t.on.flag("cook-search"); t.set("cat","with");
+    Object.assign(t.me,{x:687,y:395});t.snap();t.place();
+    Object.assign(t.stray,{x:690,y:384,inside:null});
+    const visible=canSeeCat(t,p);
+    const flags=()=>parse(two(t.flags,canSeeCat(t,p),t.catHome).hello).filter(l=>l.flag).map(l=>l.flag);
+    const seen=flags();
+    t.set('cat','home');
+    return [visible,seen,flags()];
+  `);
+  assert.deepEqual(cat, [true, ["cook-saw-cat"], ["cook-told-cat"]]);
+  console.log("Stall: line of sight and spoken update OK");
+  await run("t.swap('archive');t.hearWait=999;t.nextBubble=999");
+  await nap(350);
+  const book =
+    "const p=t.scene.props.find(p=>p.id==='daybook');if(p.gone(t.scene.state,t))throw Error('daybook locked');p.act(t.scene.state,t)";
+  await run("t.set('benang',{tile:{n:3,at:0,saw:[],owe:2}});" + book);
+  const buttons = "Array.from(document.querySelectorAll('.panel button'))";
+  async function click(label) {
+    const find = buttons + ".find(p=>p.textContent.includes(" + JSON.stringify(label) + "))";
+    await b.until(find, 4000);
+    await b.ev(find + ".click()");
+    await nap(180);
+  }
+  await click("Close");
+  const state = () => run("return [t.vars.benang.tile.saw,t.vars.benang.tile.owe]");
+  assert.deepEqual(await state(), [[], 2]);
+  await run(book);
+  await click("The loose tile");
+  assert.deepEqual(await state(), [[0], 2]);
+  await click("Close");
+  await run(book);
+  await click("The loose tile");
+  assert.deepEqual(await state(), [[0, 1], 2]);
+  await click("Next entry");
+  await click("Previous entry");
+  assert.deepEqual(await state(), [[0, 1, 2], null]);
+  await click("Close");
+  assert.deepEqual(await run("return Object.values(t.vars.benang.tile.sources)"), ["read", "read", "read"]);
+  await nap(500);
+  const saved = await run("return JSON.parse(localStorage.getItem('audit-progress-v1')).vars.benang.tile");
+  assert.deepEqual(saved.saw, [0, 1, 2]);
+  assert.equal(saved.owe, null);
+  await nap(150);
+  const failures = await run(`
+    const {THREADS}=await import('/src/game/benang.js');
+    const {stage,spotOf}=await import('/src/game/town/benang.js');
+    const {wayside}=await import('/src/game/town/road.js');
+    const failed=[];
+    for (const [key,story] of Object.entries(THREADS)) {
+      if(t.sceneId!==story.at) t.swap(story.at);
+      t.wayHop=t.hop;
+      for(let n=0;n<story.parts.length;n++) {
+        const spot=spotOf(key,n);
+        Object.assign(t.me,t.free(spot.x+35,spot.y+20)); t.snap(); t.place(); t.gather();
+        t.hush();stage(t,key,n);
+        for(let i=0;i<2500 && t.way?.thread===key;i++) wayside(t,1/30);
+        if (t.way?.thread || t.vars.benang[key].sources?.[n]!=="seen")
+          failed.push([key,n,!!t.way,t.onScreen(spot),!!t.cut]);
+      }
+    }
+    return failed;
+  `);
+  assert.deepEqual(failures, []);
+  console.log("24 staged story checkpoints OK");
+  assert.deepEqual(b.errors, []);
+  console.log("Daybook: close, resume, back, source and pending news OK");
+} catch (e) {
+  console.error(b.errors.slice(0, 4), e);
+  process.exitCode = 1;
+} finally {
+  await b.close();
+  await server.close();
+}

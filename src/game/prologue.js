@@ -13,6 +13,7 @@ const ASK = `> Excuse me. Have you seen a cat? White. Small. Disappointed.`;
 // What each of them says about the cat, before anybody has said a name.
 const SEEN = {
   cook: `[excited] White? Fast? It took ONE STICK and it looked me in the EYE!
+    + cook-search
     > That’s the one. I’ll pay for the stick.
     [curious] Hang on. I know that sleeve. Two portions, extra sauce, one hand round the door. That’s YOU?`,
   barista: `[calm] A cat came in, looked at the chairs, and left. I respected it.
