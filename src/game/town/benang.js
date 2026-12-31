@@ -864,7 +864,8 @@ export const broken = (t, w) => {
 // What he wasn't there for has happened all the same. Decided at a door, one at
 // a time, and never in the room he is just walking into.
 export function meanwhile(t) {
-  if (t.mode !== "play" || !t.flags.has("pro") || t.flags.has("posted") || partOf(t)) return;
+  // Do not advance an unseen chapter while the player is rushing home.
+  if (t.mode !== "play" || !t.flags.has("pro") || t.flags.has("posted") || partOf(t) || rushing(t.flags)) return;
   const last = t.vars.benangAt;
   if (last !== undefined && last !== null && doors(t.vars) - last < 3) return;
   const key = Object.keys(THREADS)

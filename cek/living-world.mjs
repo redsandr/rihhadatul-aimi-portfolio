@@ -9,7 +9,7 @@ const url = server.resolvedUrls.local[0] + "game/";
 const b = await open(Number(process.argv[2]) || 9411, { w: 960, h: 540 });
 try {
   await b.go(url);
-  await b.until("document.readyState==='complete'");
+  await b.until("document.readyState==='complete'", 60000);
   await b.ev(`
     const m = await import('/src/game/uji/langkah.js');
     const s = m.stateAt('r1',0).state;
@@ -196,6 +196,63 @@ try {
   assert.ok(post[0][2]>544 && post[0][2]<928);
   assert.ok(Math.abs(post[1][2]-928)<20 && Math.abs(post[2][2]-184)<20);
   console.log("Karim: interruption, retry, warung and archive OK");
+  const follow = await run(`
+    const goal={scene:"street",npc:"fisher"};
+    t.setGoal(goal);
+    t.swap("street");
+    t.way=null;
+    t.hush();
+    t.duos={water:{on:true,until:9999},sea:{on:false,until:9999}};
+    const first=t.here()?.who===t.speaker("fisher") && t.here()?.who?.id==="fisher";
+    const visit=t.visit;
+    // Swap the active visit between choosing a target and arriving.
+    t.visit=(_,arrive)=>{
+      t.duos.water.on=false;
+      t.duos.sea.on=true;
+      Object.assign(t.me,{x:450,y:380});
+      arrive();
+    };
+    try { t.lead(goal); } finally { t.visit=visit; }
+    const target=t.here()?.who;
+    const end=t.path?.at(-1);
+    const count=t.people().filter(p=>p.id==="fisher").length;
+    const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+    const reachable=!!end && near(target,end)<=34 && near(t.speaker("nenek"),end)>near(target,end);
+    const guest=t.actor("fisher",500,350,{mute:true});
+    const silent=t.spotOf(goal)===null;
+    guest.mute=false;
+    const live=t.spotOf(goal)?.who===guest;
+    return [first,target?.x,count,reachable,silent,live,end];
+  `);
+  assert.deepEqual(follow.slice(0,6),[true,366,1,true,true,true],JSON.stringify(follow));
+  console.log("Follow: changed seat, reachable path, one Usman and live actor OK");
+  const interruptions = await run(`
+    const {meanwhile,feud}=await import('/src/game/town/benang.js');
+    const {arriving}=await import('/src/game/town/datang.js');
+    const {pairTalk}=await import('/src/game/pairTalk.js');
+    const checks=[];
+    for(const phase of [1,2,3]){
+      const vars={benang:{ride:{n:phase}}};
+      checks.push(feud(vars,["driver","cook"]));
+    }
+    for(const flag of ["r4-met","posted","friday","clear"]){
+      const x=Object.create(t);
+      x.flags=new Set(["pro",flag]);
+      x.vars={paw:{doors:100},fri:flag==="friday"?1:0};
+      x.sceneId="home";
+      x.set=(k,v)=>x.vars[k]=v;
+      meanwhile(x);
+      if(flag==="clear") { checks.push(!!x.vars.benang); continue; }
+      x.come={id:"fisher"};
+      arriving(x,"street");
+      checks.push(!x.vars.benang && !x.come && !x.vars.mail);
+    }
+    const rainy={mode:"play",duos:{water:{on:true}},wetness:1};
+    checks.push(pairTalk(rainy,"water")===null);
+    return checks;
+  `);
+  assert.deepEqual(interruptions,[true,true,false,true,true,true,true,true]);
+  console.log("Feud, rain, emergencies, post and Friday checks OK");
   assert.deepEqual(b.errors, []);
   console.log("Daybook: close, resume, back, source and pending news OK");
 } catch (e) {

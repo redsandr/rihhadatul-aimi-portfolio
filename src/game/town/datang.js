@@ -10,7 +10,7 @@ import { isMet } from "../bonds.js";
 import { ago, beat, doors } from "../pace.js";
 import { addresses, replyFor, replyRoute, atRod, canLift, canReturnPlate, coffeeFree, mayDeliver, nextSky, paperQuestion, sameReceipt, sew } from "../neighbours.js";
 import { parts } from "../benang.js";
-import { nextVisitor } from "../townMemory.js";
+import { scheduleVisit } from "../townMemory.js";
 import { along, show, takes } from "./benang.js";
 import { flip, sprite } from "./brush.js";
 import { gives } from "./duet.js";
@@ -539,13 +539,13 @@ export function arriving(t, from) {
   if (t.wetness) return;
   const candidates = [];
   for (const [id, h] of Object.entries(HERE)) {
+    // A surprise visit must not replace a Follow target with a silent actor.
+    if (t.goal?.npc === id || t.awaited?.has(id)) continue;
     const first = h.at === t.sceneId && ready(t, id) && (!h.when || h.when(t, from));
     const again = !first && h.again && on(t, `came-${id}`) && (h.up || h.at) === t.sceneId && ago(t.vars, "again", id) >= h.every && (!h.still || h.still(t)) && (h.up || !h.when || h.when(t, from));
     if ((first || again) && present(t, id)) candidates.push({ id, play: first ? h.play : h.again, first });
   }
-  t.come = nextVisitor(candidates, t.vars.lastVisitor?.[t.sceneId]);
-  if (t.come && candidates.length > 1)
-    t.set("lastVisitor", { ...t.vars.lastVisitor, [t.sceneId]: t.come.id });
+  t.come = scheduleVisit(t, candidates);
 }
 // The test room asks for one by name, and skips the waiting.
 export function invite(t, id, repeat = false) {

@@ -1246,18 +1246,24 @@ export class Town {
   }
   // A comfortable place beside somebody, or nothing if he's already in one or
   // there's a counter between them.
-  apart(p) {
+  apart(p, leading = false) {
     const { me } = this;
     const [dx, dy] = [me.x - p.x, me.y - p.y];
-    if (Math.abs(dx) >= ROOM - 5 && Math.abs(dx) <= ROOM + 12 && Math.abs(dy) < 14) return null;
-    if (Math.abs(dy) > 9 && this.blocked(p.x + dx / 2, p.y + dy / 2, false)) return null;
+    if (!leading && Math.abs(dx) >= ROOM - 5 && Math.abs(dx) <= ROOM + 12 && Math.abs(dy) < 14) return null;
+    if (!leading && Math.abs(dy) > 9 && this.blocked(p.x + dx / 2, p.y + dy / 2, false)) return null;
     const near = dx < 0 ? -1 : 1;
     const others = this.people().filter((q) => q !== p);
-    for (const room of [ROOM, ROOM - 7])
+    // For Follow, favour a spot in talking range where the intended
+    // neighbour is closer than the person sitting beside them.
+    for (const room of leading ? [24, 18, 0] : [ROOM, ROOM - 7])
       for (const side of [near, -near])
-        for (const y of [p.y + 2, p.y + 8, p.y - 6, p.y + 14, p.y + 20]) {
+        for (const y of room ? [p.y + 2, p.y + 8, p.y - 6, p.y + 14, p.y + 20] : [p.y - 24, p.y + 24]) {
           const x = p.x + side * room;
           if (this.blocked(x, y, false) || others.some((q) => Math.abs(q.x - x) < 16 && Math.abs(q.y - y) < 12)) continue;
+          if (leading) {
+            const distance = far(p, { x, y });
+            if (distance > (p.reach || 28) || others.some(q => far(q, { x, y }) <= distance)) continue;
+          }
           if (this.clear(me, { x, y }, false)) return { x, y };
           // Round the end of the bench, if it isn't far.
           let long = 0;
@@ -1266,7 +1272,7 @@ export class Town {
             long += far(last, q);
             last = q;
           }
-          if (long && long < 90 && far(last, { x, y }) < 3) return { x, y };
+          if (long && (leading || long < 90) && far(last, { x, y }) < 3) return { x, y };
         }
     return null;
   }
@@ -1535,6 +1541,21 @@ export class Town {
           mark: [pal.x, pal.y - 62],
           who: pal,
         };
+      // Seats and staged actors can replace a resident's usual body. Follow
+      // the same person the player can interact with in this room.
+      if (!goal.scene || goal.scene === this.sceneId) {
+        const here = this.speaker(goal.npc);
+        if (here && !this.away(here.id)) {
+          if (here.mute) return null;
+          return {
+            scene: this.sceneId,
+            x: here.x,
+            y: here.y + 4,
+            mark: [here.x, here.y - (here.frames ? 24 : 62)],
+            who: here,
+          };
+        }
+      }
       for (const [scene, s] of Object.entries(this.scenes)) {
         if (goal.scene && goal.scene !== scene) continue;
         const p = s.people.find(
@@ -1611,11 +1632,13 @@ export class Town {
     if (goal.stop) return this.travel(goal.stop);
     this.stand();
     // Somebody who isn’t there yet: at least he goes to where they’ll be.
-    const spot = this.spotOf(goal) || (goal.scene && { scene: goal.scene });
-    if (!spot) return this.think("Not yet. There’s something else first.");
-    if (spot.x === undefined && spot.scene === this.sceneId) return this.think("It should be around here somewhere.");
-    this.visit(spot.scene, () => {
-      if (spot.x === undefined) return;
+    const destination = this.spotOf(goal) || (goal.scene && { scene: goal.scene });
+    if (!destination) return this.think("Not yet. There’s something else first.");
+    if (destination.x === undefined && destination.scene === this.sceneId) return this.think("It should be around here somewhere.");
+    this.visit(destination.scene, () => {
+      // Entering can change a visit or move someone to a different seat.
+      const spot = goal.npc ? this.spotOf(goal) : destination;
+      if (!spot || spot.scene !== this.sceneId || spot.x === undefined) return;
       if (far(this.me, spot) > 340)
         Object.assign(
           this.me,
@@ -1625,8 +1648,8 @@ export class Town {
       this.snap();
       // Next to somebody, not inside them.
       const by = goal.npc ? (this.me.x < spot.x ? -26 : 26) : 0;
-      const at = this.free(spot.x + by, spot.y + (by ? 3 : 0));
-      this.walkTo(at.x, at.y, by ? () => (this.me.face = by < 0 ? "right" : "left") : undefined);
+      const at = (spot.who && this.apart(spot.who, true)) || this.free(spot.x + by, spot.y + (by ? 3 : 0));
+      this.walkTo(at.x, at.y, by ? () => (this.me.face = this.toward(this.me, spot.who || spot)) : undefined);
     });
   }
   // The street, small, for the map panel.

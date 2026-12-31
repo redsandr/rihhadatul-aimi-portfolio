@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { THREADS, between, daybook, learn } from "../src/game/benang.js";
-import { acknowledgeCat, canSeeCat, nextVisitor, tileSpeed, takingABreak } from "../src/game/townMemory.js";
+import { acknowledgeCat, canSeeCat, nextVisitor, scheduleVisit, tileSpeed, takingABreak } from "../src/game/townMemory.js";
+import { pairing } from "../src/game/town/pairs.js";
 import { two } from "../src/game/awal.js";
 
 function street(...flags) {
@@ -124,4 +125,37 @@ test("first visits take priority and rotate among eligible neighbours", () => {
   assert.equal(nextVisitor([c, a, b], a.id), b);
   assert.equal(nextVisitor([c, a, b], b.id), a);
   assert.equal(nextVisitor([c], a.id), c);
+});
+
+test("only eligible doors count when visitors compete, even across reloads", () => {
+  const t = { sceneId: "street", vars: {}, set(k,v) { this.vars[k] = v; } };
+  const a = {id:"guard",first:true}, b = {id:"fisher",first:true}, c = {id:"keeper",first:true};
+  assert.equal(scheduleVisit(t,[a,b]),a);
+  assert.equal(scheduleVisit(t,[]),null);
+  assert.equal(scheduleVisit(t,[a,c]),c);
+  t.vars=JSON.parse(JSON.stringify(t.vars));
+  assert.equal(t.vars.visitWait.street.fisher,1);
+  assert.equal(scheduleVisit(t,[c,b]),b);
+  assert.equal(t.vars.visitWait.street.fisher,undefined);
+  t.sceneId="hill";
+  assert.equal(scheduleVisit(t,[c,b]),c);
+  assert.equal(t.vars.visitWait.street.keeper,1);
+  assert.equal(nextVisitor([a,{...b,first:false}],null,{fisher:10}),a);
+});
+
+test("water and sea share Usman without changing seats in sight", () => {
+  const t={ flags:new Set(),mode:"play",duos:{},sceneId:"street",scene:{people:[]},time:0,
+    vars:{benang:{ride:{n:3},bench:{n:3}}},set(k,v){this.vars[k]=v;} };
+  pairing(t);
+  assert.ok(t.duos.water.on && !t.duos.sea.on);
+  t.time=125;
+  pairing(t);
+  assert.ok(t.duos.water.on && !t.duos.sea.on);
+  t.sceneId="home";
+  pairing(t);
+  assert.ok(!t.duos.water.on && t.duos.sea.on);
+  t.sceneId="street";
+  pairing(t);
+  assert.deepEqual(t.vars.duos,["water","sea"]);
+  assert.equal(t.duos.sea.wait,0);
 });

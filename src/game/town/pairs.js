@@ -40,23 +40,36 @@ export function befriend(scenes, sheet) {
 // Decided at a door, never while he is looking, and never so that somebody
 // he has just left is standing in the next place as well.
 export function pairing(t) {
+  const seen = t.vars.duos || [];
+  const occupied = new Set();
+  const pending = [];
   for (const [key, [a, b, scene]] of Object.entries(PAIRS)) {
     const old = t.duos[key];
     if (!bound(key, t.flags, t.vars) || t.mode === "title") {
       delete t.duos[key];
       continue;
     }
-    const involved =
-      scene === t.sceneId || t.scene.people.some((p) => p.id === a || p.id === b);
+    const involved = scene === t.sceneId || t.scene.people.some(p => p.id === a || p.id === b);
+    // Release expired reservations together, before choosing any replacements.
     if (!old || (!involved && old.until < t.time)) {
-      const seen = t.vars.duos || [];
-      t.duos[key] = {
-        // Nobody is out visiting in two places, or away when somebody comes.
-        on: (!seen.includes(key) || Math.random() < 0.5) && !Object.entries(t.duos).some(([k, d]) => k !== key && d.on && PAIRS[k].slice(0, 2).some((id) => id === a || id === b)),
-        until: t.time + 120,
-      };
+      pending.push({ key, a, b, unseen: !seen.includes(key), wait: old?.wait || 0 });
+    } else if (old.on) {
+      occupied.add(a);
+      occupied.add(b);
     }
-    if (t.duos[key].on && scene === t.sceneId && !(t.vars.duos || []).includes(key))
-      t.set("duos", [...(t.vars.duos || []), key]);
   }
+
+  pending.sort((a, b) => b.wait - a.wait || Number(b.unseen) - Number(a.unseen));
+  for (const { key, a, b, unseen, wait } of pending) {
+    const wants = unseen || wait > 0 || Math.random() < 0.5;
+    const on = wants && !occupied.has(a) && !occupied.has(b);
+    t.duos[key] = { on, until: t.time + 120, wait: wants && !on ? wait + 1 : 0 };
+    if (on) {
+      occupied.add(a);
+      occupied.add(b);
+    }
+  }
+  const visits = Object.keys(PAIRS).filter(key =>
+    t.duos[key]?.on && PAIRS[key][2] === t.sceneId && !seen.includes(key));
+  if (visits.length) t.set("duos", [...seen, ...visits]);
 }

@@ -97,11 +97,32 @@ export function tileSpeed(t, p, dx, dy = 0) {
 
 // First visits outrank repeats. Rotate within a tier when another resident
 // has already been offered a chance, even if the player walked on.
-export function nextVisitor(candidates, last) {
+export function nextVisitor(candidates, last, waits = {}) {
   const first = candidates.filter((c) => c.first);
   const pool = first.length ? first : candidates;
   const i = pool.findIndex((c) => c.id === last);
-  return pool.length ? pool[(i + 1) % pool.length] : null;
+  const order = [...pool.slice(i + 1), ...pool.slice(0, i + 1)];
+  return order.reduce((best, c) =>
+    !best || (waits[c.id] || 0) > (waits[best.id] || 0) ? c : best, null);
+}
+
+// Count only doors where the visitor could actually have been selected.
+// Keep credit across rain, urgent scenes and other ineligible visits.
+export function scheduleVisit(t, candidates) {
+  if (!candidates.length) return null;
+  const key = t.sceneId;
+  const waits = t.vars.visitWait?.[key] || {};
+  const chosen = nextVisitor(candidates, t.vars.lastVisitor?.[key], waits);
+  if (candidates.length > 1 || waits[chosen.id]) {
+    const next = { ...waits };
+    for (const c of candidates) {
+      if (c === chosen) delete next[c.id];
+      else next[c.id] = (next[c.id] || 0) + 1;
+    }
+    t.set("visitWait", { ...t.vars.visitWait, [key]: next });
+    t.set("lastVisitor", { ...t.vars.lastVisitor, [key]: chosen.id });
+  }
+  return chosen;
 }
 
 // This exchange is only possible on a real visit, never on trust alone.
