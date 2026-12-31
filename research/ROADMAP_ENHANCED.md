@@ -1,6 +1,6 @@
 # Sebas Works Late · Peta pengembangan enhanced
 
-Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02C, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
+Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02D, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
 
 ## 01 · NPC dan kehidupan kota
 
@@ -122,11 +122,35 @@ Tanda panah ganda tetap meminta pemain menghindar. Serangan dari belakang bisa m
 
 Jalankan node --test cek/guard.test.mjs untuk batas timing, biaya, arah dan input bersamaan. Jalankan node cek/guard.mjs untuk simulasi benturan proyektil dan emulasi sentuh Chrome. Tes juga memeriksa posisi tombol Block dan Dodge selama label berganti pada layar 844 × 420. Perangkat sentuh fisik dan kenyamanan pemain masih perlu diuji.
 
-## 02D–10 · Usulan berikutnya
+## 02D · Kalah, penyelamatan dan persediaan
+
+Tahap ini menguji jalur kalah B07, B09 dan B11 dari [kajian pertarungan](PERTARUNGAN_DAN_PENDAMPING.md).
+
+| Situasi | Sebelumnya | Sekarang |
+| --- | --- | --- |
+| Masuk duel setelah kalah melawan kawanan | Semua pertarungan hutan memakai satu penghitung. | Kawanan, duel pertama dan duel akhir masing-masing punya penghitung selama sesi bermain. Bonus HP dan kelonggaran waktu mengikuti pertarungan itu saja. |
+| Kalah di duel pertama | Kekalahan di tempat lain bisa mempercepat adegan lolos. | Dua kekalahan pertama memberi kesempatan ulang. Kekalahan ketiga memicu adegan lolos dan menandai `r4-down`. |
+| Kalah di duel akhir bersama pendamping | Roti baru diberikan setelah percakapan di kemah. | Saat tiba di kemah, `th-save` dan satu roti diberikan sebelum dialog. Kekalahan berikutnya memulai percobaan ulang tanpa hadiah kedua. `r6-won` tetap belum aktif. |
+| Menekan makan dan plester beruntun | Dua barang bisa habis selama satu animasi. | Selama 0,7 detik kedua aksi terkunci bersama di semua pertarungan. Barang yang sudah dipakai tetap terpakai setelah kalah. |
+
+### Cara memeriksa
+
+Jalankan `node cek/forest-retry.mjs 9447` dari folder proyek. Skrip memakai profil Chrome terpisah, mengatur tiga retry kawanan sebagai kondisi awal, lalu menjalankan logika duel dan adegan hutan. Proyektil memicu kekalahan saat HP tinggal satu. Skrip mempercepat dialog dan perpindahan karakter, memeriksa timer lama serta memuat ulang halaman lewat penyimpanan game.
+
+| Titik pemeriksaan | Roti | Plester |
+| --- | ---: | ---: |
+| Awal | 2 | 2 |
+| Makan lalu langsung menekan makan dan plester lagi | 1 | 2 |
+| Pakai plester setelah retry | 1 | 1 |
+| Diselamatkan di kemah | 2 | 1 |
+| Kalah kembali lalu muat ulang | 2 | 1 |
+
+Uji manual yang tersisa meliputi jalur lolos tanpa terkena pukulan, tempo adegan pada kecepatan normal dan kontrol sentuh setelah bangun di kemah.
+
+## 03–10 · Usulan berikutnya
 
 | Bab dan kajian | Percobaan pertama | Syarat untuk lanjut |
 | --- | --- | --- |
-| [02D Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Uji kalah, penyelamatan dan percobaan ulang di dua duel. | Pemain kembali memegang kontrol, adegan penting tidak ganda dan perubahan persediaan bisa dilacak. |
 | [03 Gerak dan kamera](GERAK_EKSPLORASI_MOTOR_KAMERA.md) | Bandingkan perjalanan pulang dengan berjalan dan naik motor. | Belokan terbaca dan pintu bisa dicapai dengan kedua cara. |
 | [04 Memancing](MEMANCING_DAN_EKOSISTEM_AIR.md) | Ukur jangkauan lemparan lalu uji riak dan pelampung. | Tiga lemparan bisa dimainkan dan dihentikan tanpa kehilangan kendali, termasuk saat hujan. |
 | [05 Warung](MEMASAK_SATE_WARUNG_DAN_MAKAN_BERSAMA.md) | Uji respons soal sendok dan serah terima porsi. | Pilihan duduk, bungkus dan batal tetap konsisten setelah muat ulang. |

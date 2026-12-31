@@ -678,7 +678,7 @@ const Sign = ({ of: { rows, color } }) => (
     {rows.flatMap((row, y) => [...row].map((c, x) => c === "#" && <rect key={`${x},${y}`} x={x} y={y} width="1.02" height="1.02" />))}
   </svg>
 );
-function Fight({ block, guardResult, foe, left, aim = null, due = null, meter, food, plaster = 0, only = null, bare, touch, onMove, now, guard, calm = null }) {
+function Fight({ over, usingItem, block, guardResult, foe, left, aim = null, due = null, meter, food, plaster = 0, only = null, bare, touch, onMove, now, guard, calm = null }) {
   const shown = MOVES.filter(
     (m) =>
       (!only || only.includes(m.id)) &&
@@ -707,7 +707,12 @@ function Fight({ block, guardResult, foe, left, aim = null, due = null, meter, f
             key={m.id}
             type="button"
             className={`prompt is-${m.id}${(m.id === "swing" && now) || (m.id === "block" && guard) ? " is-now" : ""}${m.id === due ? " is-due" : ""}`}
-            disabled={(m.id === "call" && meter < 100) || (m.id === "focus" && calm < 100)}
+            disabled={
+              over ||
+              (usingItem && (m.id === "eat" || m.id === "patch")) ||
+              (m.id === "call" && meter < 100) ||
+              (m.id === "focus" && calm < 100)
+            }
             // On the way down, not on the way up: a dodge can't wait for a finger.
             onPointerDown={(e) => {
               e.preventDefault();
@@ -771,7 +776,7 @@ export default function Game() {
   const [notes, setNotes] = useState([]);
   const [action, setAction] = useState(null);
   const [fight, setFight] = useState(null);
-  const canBlock = Boolean(playing && fight && !open);
+  const canBlock = Boolean(playing && fight && !fight.over && !open);
   useEffect(() => {
     if (!canBlock) block.clear();
   }, [canBlock, block]);

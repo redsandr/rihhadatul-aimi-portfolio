@@ -780,25 +780,31 @@ export function forest() {
     },
     lose(t, f) {
       const s = t.scene.state;
-      // Nobody is asked for a third time to win what can't be won.
-      if (f.kind === "duel" && s.fails > 1) return t.after(0.6, () => t.direct((q) => escapes(q, f)));
-      // The first time he goes down out there, somebody has been counting candles.
-      if (f.kind === "last" && !on(t, "th-save") && f.boss && f.ciri)
-        return t.after(0.6, () =>
-          t.direct((q) => rescue(q, f, { oak: OAK, camp: CAMP, clear: () => ((s.fight = null), (s.wait = 4), t.vitals(null)) })),
-        );
-      t.after(1.1, () =>
+      if (s.fight !== f || f.lossScheduled) return;
+      f.lossScheduled = true;
+      const current = () => t.scene.state === s && s.fight === f;
+      const escape = f.kind === "duel" && f.fails >= 2;
+      const save = f.kind === "last" && !on(t, "th-save") && f.boss && f.ciri;
+      t.after(escape || save ? 0.6 : 1.1, () => {
+        if (!current()) return;
+        if (escape) return t.direct((q) => escapes(q, f));
+        if (save)
+          return t.direct((q) =>
+            rescue(q, f, { oak: OAK, camp: CAMP, clear: () => ((s.fight = null), (s.wait = 4), t.vitals(null)) }),
+          );
         t.wipe(() => {
-          s.fails = (s.fails || 0) + 1;
+          if (!current()) return;
+          s.retries[f.kind] = f.fails + 1;
           Object.assign(t.me, t.free(OAK.x - 30, OAK.y + 60));
           t.snap();
           s.eyes = f.kind === "duel" ? null : lairs(OAK, f.kind === "pack" ? 12 : 6, t);
-          s.fight = ring.start(t, f.kind, s.fails);
+          s.fight = ring.start(t, f.kind, s.retries[f.kind]);
+          ring.show(t, s.fight);
           if (s.fight.ciri)
             t.speak(s.fight.ciri, "Up. Again. I’ve got you.", "worried");
           else t.think("Again. Slower. Let them come to me.");
-        }),
-      );
+        });
+      });
     },
     thrown: (t, f) => t.direct((q) => escapes(q, f)),
   });
@@ -830,7 +836,7 @@ export function forest() {
     state: {
       fight: null,
       wait: 0,
-      fails: 0,
+      retries: {},
       goat: { x: GOAT[0][0], y: GOAT[0][1], i: 0, dir: 1 },
       order: [],
       show: -1,
@@ -984,15 +990,15 @@ export function forest() {
       if (!s.fight && near && !s.wait) {
         for (const [id, kind] of [["r4-down", "duel"], ["r6-won", "last"]])
           if (s.iron && !on(t, id) && on(t, kind === "duel" ? "r4-met" : "r6-on")) {
-            s.fight = ring.start(t, kind, s.fails);
+            s.fight = ring.start(t, kind, s.retries[kind]);
             Object.assign(s.fight.boss, { x: s.iron.x, y: s.iron.y });
             return void (s.iron = null);
           }
         if (step(t, "pk-on", "pk-won")) {
-          const set = () => (s.fight = ring.start(t, "pack", s.fails));
+          const set = () => (s.fight = ring.start(t, "pack", s.retries.pack));
           return t.direct(function* (q) {
             // They have been waiting for him, and he knows how many there are.
-            if (s.fails) {
+            if (s.retries.pack) {
               s.eyes = lairs(OAK, 12, q);
               q.on.sound("howl");
               yield 1.1;

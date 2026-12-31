@@ -1348,6 +1348,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     if (kind === "unblock") return guard(t, f, false);
     if (f.save && /strike|call|block|swing/.test(kind)) return now(f, t);
     if (f.over || f.duo || f.save || (f.broken > 0 && kind !== "eat")) return;
+    if ((kind === "eat" || kind === "patch") && f.eating > f.time) return;
     if (kind === "block") return guard(t, f, true);
     const { me } = t;
     if (kind === "focus") {
@@ -1471,6 +1472,8 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     t.vitals(
       f && !f.gone
         ? {
+            over: Boolean(f.over),
+            usingItem: f.eating > f.time,
             hp: f.hp,
             full: f.full,
             steady: f.steady,

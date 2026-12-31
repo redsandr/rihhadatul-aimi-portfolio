@@ -213,12 +213,15 @@ export function* rescue(t, f, { oak, camp, clear }) {
   });
   yield () => !t.pending;
   yield 1.1;
-  t.on.flag("th-save");
+  // Commit the gift before dialogue can interrupt the rescue.
+  if (!t.flags.has("th-save")) {
+    t.on.flag("th-save");
+    t.give("bread");
+  }
   yield t.hears("theresa");
   yield () => !t.held;
   yield 0.3;
   yield t.says(mill, "I’ll go in front and see that the road’s clear. There’s bread in your pocket. Don’t ask when.", "warm");
-  t.give("bread");
   yield t.goes(mill, camp.x - 90, camp.y + 200, 92);
   t.stage = t.stage.filter((p) => p !== mill);
   her.sit = null;
