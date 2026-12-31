@@ -3702,11 +3702,16 @@ mark {
 .breath i {
   width: 16px;
   height: 5px;
-  background: #49332f;
+  background: linear-gradient(to right, #9fd0e8 var(--filled), #49332f var(--filled));
 }
-.breath .is-on {
-  background: #9fd0e8;
+.moves .prompt .guard-label {
+  width: 3em;
+  justify-content: center;
+  white-space: nowrap;
 }
+.moves .is-block[data-result="Parry"] { color: #172f2e; background: #a3ebc8; }
+.moves .is-block[data-result="Held"] { color: #182a3c; background: #a7d4ed; }
+.moves .is-block[data-result="Broken"] { color: #321c17; background: #ffae85; }
 /* Two feet, and at most two buttons. */
 .stance-pad {
   display: flex;

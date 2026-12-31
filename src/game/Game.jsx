@@ -21,6 +21,7 @@ import { ProfilePanel } from "./Profile.jsx";
 import { puzzles } from "./puzzles.jsx";
 import { lastThing } from "./terakhir.js";
 import { seats } from "./town/along.js";
+import { blockInput } from "./guard.js";
 import { LAB, putAway, thinking, useProgress } from "./progress.js";
 import { alone, tonight } from "./malam.js";
 import { hasMusic, moment, setMusic, tune } from "./music.js";
@@ -661,7 +662,9 @@ function Hearts({ hp, full, breath = null, lungs = 4, firm = null }) {
     </span>
     {breath !== null && (
       <span className="breath" role="img" aria-label={`Breath: ${breath} of ${lungs}${firm ? ". Braced." : ""}`}>
-        {Array.from({ length: lungs }, (_, i) => <i key={i} className={i < breath ? "is-on" : ""} />)}
+        {Array.from({ length: lungs }, (_, i) => (
+          <i key={i} style={{ "--filled": Math.round(Math.max(0, Math.min(1, breath - i)) * 100) + "%" }} />
+        ))}
         {firm !== null && <b className={firm ? "is-on" : ""} title="Stand still and take one" />}
       </span>
     )}
@@ -675,7 +678,7 @@ const Sign = ({ of: { rows, color } }) => (
     {rows.flatMap((row, y) => [...row].map((c, x) => c === "#" && <rect key={`${x},${y}`} x={x} y={y} width="1.02" height="1.02" />))}
   </svg>
 );
-function Fight({ foe, left, aim = null, due = null, meter, food, plaster = 0, only = null, bare, touch, onMove, now, guard, calm = null }) {
+function Fight({ block, guardResult, foe, left, aim = null, due = null, meter, food, plaster = 0, only = null, bare, touch, onMove, now, guard, calm = null }) {
   const shown = MOVES.filter(
     (m) =>
       (!only || only.includes(m.id)) &&
@@ -708,12 +711,25 @@ function Fight({ foe, left, aim = null, due = null, meter, food, plaster = 0, on
             // On the way down, not on the way up: a dodge can't wait for a finger.
             onPointerDown={(e) => {
               e.preventDefault();
-              if (m.id === "block") e.currentTarget.setPointerCapture?.(e.pointerId);
-              onMove(m.id);
+              if (m.id === "block") {
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+                block.press(e.pointerId);
+              } else onMove(m.id);
             }}
             // A sword stays up for as long as somebody holds it up.
-            {...(m.id === "block" && { onPointerUp: () => onMove("unblock"), onPointerCancel: () => onMove("unblock"), onLostPointerCapture: () => onMove("unblock") })}
-            onClick={(e) => e.detail === 0 && onMove(m.id === "block" && guard ? "unblock" : m.id)}
+            {...(m.id === "block" && {
+              onPointerUp: (e) => block.release(e.pointerId),
+              onPointerCancel: (e) => block.release(e.pointerId),
+              onLostPointerCapture: (e) => block.release(e.pointerId),
+              "aria-label": guardResult ? "Block, " + guardResult : "Block",
+              "aria-pressed": Boolean(guard),
+              "data-result": guardResult || undefined,
+            })}
+            onClick={(e) => {
+              if (e.detail !== 0) return;
+              if (m.id === "block") block.toggle();
+              else onMove(m.id);
+            }}
           >
             {(m.id === "call" || m.id === "focus") && (
               <i style={{ transform: `scaleX(${(m.id === "call" ? meter : calm) / 100})` }} aria-hidden="true" />
@@ -721,7 +737,9 @@ function Fight({ foe, left, aim = null, due = null, meter, food, plaster = 0, on
             <span>
               {!touch && <kbd>{m.key}</kbd>}
               {ANSWER[m.id] && <Sign of={ANSWER[m.id]} />}
-              {m.id === "swing" && now ? "Now!" : m.id === "swing" && bare ? "Punch" : m.name}
+              {m.id === "block" ? (
+                <span className="guard-label">{guardResult || m.name}</span>
+              ) : m.id === "swing" && now ? "Now!" : m.id === "swing" && bare ? "Punch" : m.name}
               {m.id === "eat" ? ` ${food}` : ""}
             </span>
           </button>
@@ -735,6 +753,7 @@ export default function Game() {
   const canvas = useRef(null);
   const bubbles = useRef(null);
   const world = useRef(null);
+  const block = useMemo(() => blockInput((action) => world.current?.duck(action)), []);
   const panel = useRef(null);
   const tracker = useRef(null);
   const progress = useProgress();
@@ -752,6 +771,10 @@ export default function Game() {
   const [notes, setNotes] = useState([]);
   const [action, setAction] = useState(null);
   const [fight, setFight] = useState(null);
+  const canBlock = Boolean(playing && fight && !open);
+  useEffect(() => {
+    if (!canBlock) block.clear();
+  }, [canBlock, block]);
   // An evening out with somebody, and whose page the notebook opens on.
   const [trip, setTrip] = useState(null);
   const [dreaming, setDreaming] = useState(false);
@@ -1187,7 +1210,9 @@ export default function Game() {
       const move = now.fight && MOVES.find((m) => m.codes.includes(e.code));
       if (move) {
         e.preventDefault();
-        if (!e.repeat) world.current?.[move.id === "swing" ? "swing" : "duck"](move.id);
+        if (move.id === "block") {
+          if (!e.repeat) block.press(e.code);
+        } else if (!e.repeat) world.current?.[move.id === "swing" ? "swing" : "duck"](move.id);
         return;
       }
       if (now.asked) {
@@ -1227,16 +1252,18 @@ export default function Game() {
       if (e.code === "KeyC" && canFilm(now)) world.current?.aimLens(!now.lens);
     };
     // Letting go of the block, or of the whole window.
-    const off = (e) => {
-      if (e.type === "blur" || MOVES.some((m) => m.id === "block" && m.codes.includes(e.code))) world.current?.duck("unblock");
-    };
+    const off = (e) => block.release(e.code);
+    const hidden = () => { if (document.hidden) block.clear(); };
+    document.addEventListener("visibilitychange", hidden);
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", off);
-    window.addEventListener("blur", off);
+    window.addEventListener("blur", block.clear);
     return () => {
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", off);
-      window.removeEventListener("blur", off);
+      window.removeEventListener("blur", block.clear);
+      document.removeEventListener("visibilitychange", hidden);
+      block.clear();
     };
   }, []);
 
@@ -1788,6 +1815,7 @@ export default function Game() {
           {fight && !open && (
             <Fight
               {...fight}
+              block={block}
               touch={touch}
               onMove={(id) => {
                 world.current?.[id === "swing" ? "swing" : "duck"](id);

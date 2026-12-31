@@ -10,6 +10,7 @@ import { apart, assist, drawPartner, partner, skill, SLAB, spare, turnTo } from 
 import { answerTo, drawSign, headOver, readThreats, threatensPlayer } from "./reads.js";
 import { helpers } from "./help.js";
 import { assistPhase, beginAssist, CLOSES, glanceTarget, resolveAssist } from "./combatCues.js";
+import { blockCost, guardContact } from "../guard.js";
 import { lesson } from "./lesson.js";
 import { sheets } from "./shots.js";
 import {
@@ -52,8 +53,6 @@ export const WAVES = {
 };
 const HOP = 0.26;
 const BREATH = 4;
-// Up at the last moment, the sword doesn't stop a blow, it turns it.
-const TIMELY = 0.2;
 const REBOUND = 0.3;
 const BROKEN = 0.95;
 const FOCUS = 24; // seconds until he can do it again
@@ -299,22 +298,30 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
   // The sword was up. Was it up in time, and is there enough of him behind it?
   const holds = (f, t, from) => {
     const { me } = t;
-    const side = from.x >= me.x ? 1 : -1;
+    const kind = KINDS[from.kind];
+    const boss = from === f.boss;
+    const big = boss || kind?.poise || from.falls;
+    const result = guardContact(f, from.x - me.x, big, answerTo(from, f) === "dodge");
     // Nobody holds off mist, or cold, or a wardrobe coming down.
-    if (answerTo(from, f) === "dodge") {
+    if (result === "dodge") {
+      f.guardFeedback = null;
       f.guard = false;
       if (!f.told) t.think(f.stick || f.bare ? "I can’t stop THAT with this. Out of the way, next time." : "A sword doesn’t stop THAT. Out of the way, next time.");
       f.told = true;
       return false;
     }
-    if (side !== f.dir && Math.abs(from.x - me.x) > 9 && !from.falls) return false;
-    const kind = KINDS[from.kind];
-    const boss = from === f.boss;
-    const big = boss || kind?.poise || from.falls;
+    if (result === "behind") {
+      f.guardFeedback = null;
+      return false;
+    }
+    f.guardFeedback = {
+      text: result === "parry" ? "Parry" : result === "held" ? "Held" : "Broken",
+      until: f.time + (result === "broken" ? BROKEN : 0.65),
+    };
     const n = level(from);
     const at = [me.x + f.dir * (n === 0 ? 4 : 15), me.y - [50, 32, 20, 30][n]];
     f.level = n;
-    if (f.time - f.guardAt < TIMELY + (f.fails ? 0.05 : 0) + (f.kit.timely ? 0.07 : 0)) {
+    if (result === "parry") {
       // Exactly then.
       Object.assign(f, { turned: f.time + 0.38, stood: f.time + 0.5, breath: Math.min(f.lungs, f.breath + 1), slow: t.reduced ? 0 : 0.3 });
       t.on.sound("parry");
@@ -329,8 +336,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       f.proud = true;
       return true;
     }
-    const cost = (big ? 1.7 : 0.8) * (f.kit.brace ? 0.65 : 1);
-    if (f.breath < cost) {
+    if (result === "broken") {
       Object.assign(f, { guard: false, broken: BROKEN, breath: 0 });
       f.push = [-f.dir * 210, 0];
       t.on.sound("breaks");
@@ -342,7 +348,7 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
       // A small one only gets through. A big one gets him as well.
       return !big;
     }
-    f.breath -= cost;
+    f.breath -= blockCost(big, f.kit.brace);
     f.puffed = f.time + 0.5;
     f.nick = f.time;
     f.push = [-f.dir * (big ? 215 : 105) * (f.kit.brace ? 0.55 : 1), 0];
@@ -979,10 +985,10 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     f.focus = Math.max(0, f.focus - dt);
     if (f.guard && (f.hurt > 0.8 || f.held || f.roll > 0 || f.hop > 0 || f.heavy > 0 || f.duo)) f.guard = false;
     if (f.guard) {
-      const q = near([...f.foes, ...(f.boss ? [f.boss] : [])].filter((h) => /tell|leap|sweep|slam|wind|dash|raise|exhale|under/.test(h.mode)), me);
+      const q = guardTarget(t, f);
       if (q && dist(q, me) < 170) f.level = level(q);
       // He can walk backwards behind it. Turning round takes him a moment.
-      const close = near([...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])], me);
+      const close = near([...f.foes, ...(f.boss ? [f.boss] : [])].filter(h => threatensPlayer(h, f, me)), me);
       const wrong = close && dist(close, me) < 130 && (close.x - me.x) * f.dir < -12;
       f.about = wrong ? (f.about || 0) + dt : 0;
       if (f.about > 0.45) Object.assign(f, { dir: -f.dir, about: 0 });
@@ -1271,13 +1277,23 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
     }
     f.shots = f.shots.filter((q) => q.life > 0);
   };
+  const guardTarget = (t, f) => {
+    const all = [...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])];
+    const threats = all.filter((h) => threatensPlayer(h, f, t.me));
+    const active = near(threats.filter((h) => /^(leap|sweep|slam|dash|exhale)$/.test(h.mode)), t.me);
+    const cue = readThreats(f, t.me, KINDS);
+    return active || (cue?.sign === "hold" && cue) || near(threats, t.me) || near(f.shots, t.me);
+  };
   // Up with it, facing whatever means it most.
   const guard = (t, f, on) => {
     f.hold = on;
-    if (!on) return void (f.guard = false);
+    if (!on) {
+      f.about = 0;
+      f.guard = false;
+      return;
+    }
     if (f.over || f.guard || f.duo || f.save || f.held || f.broken > 0 || f.swing > 0.12 || f.heavy > 0 || f.roll > 0 || f.hop > 0.05 || f.hurt > 0.8) return;
-    const all = [...f.foes.filter((h) => h.up >= 1), ...(f.boss ? [f.boss] : [])];
-    const q = near(all.filter((h) => /tell|leap|sweep|slam|wind|dash|raise|inhale|exhale/.test(h.mode)), t.me) || near(all, t.me) || near(f.shots, t.me);
+    const q = guardTarget(t, f);
     if (q && dist(q, t.me) < 170) f.dir = q.x >= t.me.x ? 1 : -1;
     Object.assign(f, { guard: true, guardAt: f.time, level: q ? level(q) : 1, swing: 0 });
     t.on.sound("cloth");
@@ -1458,7 +1474,8 @@ export function bout({ at: [cx, cy], size = 98, trunk = null, win, lose, thrown,
             hp: f.hp,
             full: f.full,
             steady: f.steady,
-            breath: Math.floor(f.breath),
+            breath: Math.floor(f.breath * 20) / 20,
+            guardResult: f.guardFeedback?.until > f.time && !f.save && !f.over ? f.guardFeedback.text : null,
             lungs: f.lungs,
             firm: f.kit.brace ? !f.firm : null,
             meter: f.mates.length && f.kind !== "duel" ? Math.round(f.meter) : null,

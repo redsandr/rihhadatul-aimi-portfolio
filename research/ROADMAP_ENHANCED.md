@@ -1,6 +1,6 @@
 # Sebas Works Late · Peta pengembangan enhanced
 
-Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02B, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
+Acuan awal proyek ini adalah [sepuluh kajian mekanik](MECHANICS_MASTER.md). Nomor 01–10 mengikuti urutan daftar kajian agar gampang dilacak. Setelah 02C, semua tahap di halaman ini masih usulan. Sebagian mekanik dasar sudah ada di game asli. Tiap tahap menguji satu perbaikan di atasnya. Urutan ini bisa berubah mengikuti hasil bermain.
 
 ## 01 · NPC dan kehidupan kota
 
@@ -96,11 +96,37 @@ Saat dua lawan mengincar Sebas, perhatikan tanda yang diapit kurung putih. Misal
 - Jalankan node cek/combat-cues.mjs untuk memeriksa piksel tanda kurung, arah hindar otomatis dan manual, serta sergapan dua musuh melalui simulasi pertarungan. Tes bel menghitung panggilan bunyi, bukan tingkat keterdengaran.
 - Belum ada pengamatan pemain baru untuk menentukan apakah mereka memahami tanda pada layar kecil. Ini masih bagian dari uji B06 dan B10.
 
-## 02C–10 · Usulan berikutnya
+## 02C · Block, parry dan napas
+
+Tahap ini mengerjakan skenario B04 dan B05 dari [kajian pertarungan](PERTARUNGAN_DAN_PENDAMPING.md). Perhitungan pertahanan dan sumber input ada di [guard.js](../src/game/guard.js). Biaya pertahanan, pemulihan napas dan waktu parry tetap mengikuti aturan semula.
+
+### Yang terlihat saat bermain
+
+Tahan C atau sentuh Block saat serangan yang bisa ditahan datang dari depan. Tombol akan menampilkan hasil benturan sebentar. Teks tetap terbaca saat suara dimatikan.
+
+| Hasil | Pemicu | Dampak |
+| --- | --- | --- |
+| Parry | Pertahanan baru diangkat kurang dari 0,20 detik sebelum terkena. Tambahan 0,05 detik berlaku setelah kalah dan 0,07 detik dari latihan yang sesuai. | Memulihkan hingga 1 napas dan menambah 18 meter. |
+| Held | Pertahanan sudah terangkat lebih lama dan napas cukup. | Menghabiskan 0,8 napas untuk serangan ringan atau 1,7 untuk serangan berat. Meter bertambah 5. |
+| Broken | Napas kurang untuk menahan serangan biasa. | Napas habis dan pertahanan patah selama 0,95 detik. Serangan besar juga bisa melukai Sebas. |
+
+Tanda panah ganda tetap meminta pemain menghindar. Serangan dari belakang bisa melewati pertahanan. Saat mengangkat Block, Sebas mengutamakan serangan aktif dan ancaman yang bisa ditahan. Tipuan dan serangan yang ditujukan ke pendamping tidak diprioritaskan.
+
+### Cara mencoba
+
+1. Buka bagian Lawan di Test Room. Pilih pertarungan dengan beberapa lawan. Tahan C lebih awal, kemudian coba menekannya mendekati benturan berikutnya. Bandingkan Held dan Parry.
+2. Perhatikan ruas napas terakhir. Kini 1,5 napas terlihat sebagai satu ruas penuh dan setengah ruas. Dengan 1,5 napas, serangan berat biasa mematahkan pertahanan. Dengan brace, biayanya turun menjadi 1,105 sehingga pertahanan bertahan.
+3. Tahan C sambil menyentuh Block. Lepaskan satu sumber dan pastikan pertahanan bertahan sampai sumber terakhir dilepas. Coba geser jari keluar lalu lepaskan, pindah jendela, dan hindari serangan berikutnya. Periksa apakah pertahanan terangkat lagi tanpa diminta.
+
+### Verifikasi
+
+Jalankan node --test cek/guard.test.mjs untuk batas timing, biaya, arah dan input bersamaan. Jalankan node cek/guard.mjs untuk simulasi benturan proyektil dan emulasi sentuh Chrome. Tes juga memeriksa posisi tombol Block dan Dodge selama label berganti pada layar 844 × 420. Perangkat sentuh fisik dan kenyamanan pemain masih perlu diuji.
+
+## 02D–10 · Usulan berikutnya
 
 | Bab dan kajian | Percobaan pertama | Syarat untuk lanjut |
 | --- | --- | --- |
-| [02C Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Uji Block, parry, napas dan pembatalan sentuhan. | Melepas atau membatalkan sentuhan tidak meninggalkan pertahanan aktif. Pemain dapat membedakan menahan dan menangkis. |
+| [02D Pertarungan](PERTARUNGAN_DAN_PENDAMPING.md) | Uji kalah, penyelamatan dan percobaan ulang di dua duel. | Pemain kembali memegang kontrol, adegan penting tidak ganda dan perubahan persediaan bisa dilacak. |
 | [03 Gerak dan kamera](GERAK_EKSPLORASI_MOTOR_KAMERA.md) | Bandingkan perjalanan pulang dengan berjalan dan naik motor. | Belokan terbaca dan pintu bisa dicapai dengan kedua cara. |
 | [04 Memancing](MEMANCING_DAN_EKOSISTEM_AIR.md) | Ukur jangkauan lemparan lalu uji riak dan pelampung. | Tiga lemparan bisa dimainkan dan dihentikan tanpa kehilangan kendali, termasuk saat hujan. |
 | [05 Warung](MEMASAK_SATE_WARUNG_DAN_MAKAN_BERSAMA.md) | Uji respons soal sendok dan serah terima porsi. | Pilihan duduk, bungkus dan batal tetap konsisten setelah muat ulang. |
